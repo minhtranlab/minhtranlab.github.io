@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#eef2fb">
+<title>Study with Mr Minh</title>
+<meta name="description" content="All of Mr Minh's study apps in one place. Tap an app to open it.">
+<style>
+  :root {
+    --ink: #1f2937;
+    --muted: #4b5563;
+    --focus: #1d4ed8;
+    --icon: 72px;
+    --label: 12px;
+    --gap-x: 12px;
+    --gap-y: 26px;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: light; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    background-color: #f3f5fb;
+    /* calm light wallpaper: soft colour washes on pale grey-blue */
+    background-image:
+      radial-gradient(60rem 40rem at 0% 0%, #dfe8fb 0%, transparent 60%),
+      radial-gradient(50rem 36rem at 100% 10%, #fde9dc 0%, transparent 55%),
+      radial-gradient(56rem 40rem at 50% 110%, #dcf3ef 0%, transparent 60%);
+    background-attachment: fixed;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .screen {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    max-width: 920px;
+    margin: 0 auto;
+    padding: max(28px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+  }
+  header { text-align: center; margin: 12px 0 34px; }
+  h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.01em; }
+  header p { margin: 6px 0 0; font-size: 15px; color: var(--muted); }
+
+  .grid {
+    list-style: none; margin: 0; padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--gap-x);
+    row-gap: var(--gap-y);
+    justify-items: center;
+  }
+  .app {
+    display: flex; flex-direction: column; align-items: center;
+    width: 100%;
+    text-decoration: none; color: var(--ink);
+    border-radius: 18px;
+    outline: none;
+  }
+  .tile {
+    width: min(var(--icon), 100%);
+    aspect-ratio: 1 / 1;
+    border-radius: 22.5%;
+    overflow: hidden;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .10), 0 6px 16px rgba(15, 23, 42, .12);
+    transition: transform .14s ease, box-shadow .14s ease;
+  }
+  .tile img { display: block; width: 100%; height: 100%; }
+  .name {
+    margin-top: 7px;
+    font-size: var(--label);
+    line-height: 1.25;
+    font-weight: 500;
+    text-align: center;
+    max-width: calc(var(--icon) + 22px);
+    overflow-wrap: anywhere;
+  }
+  a.app:active .tile { transform: scale(.9); box-shadow: 0 1px 2px rgba(15, 23, 42, .12); }
+  a.app:focus-visible .tile { outline: 3px solid var(--focus); outline-offset: 3px; }
+  @media (hover: hover) { a.app:hover .tile { transform: translateY(-2px); } }
+
+  .app.soon { cursor: default; }
+  .soon .tile { position: relative; overflow: visible; box-shadow: none; }
+  .soon .tile img { opacity: .4; border-radius: 22.5%; filter: grayscale(1); }
+  .soon .name { color: var(--muted); }
+  .badge {
+    position: absolute; top: -7px; right: -9px;
+    padding: 2px 7px;
+    font-size: 11px; font-weight: 700; line-height: 1.4;
+    color: #fff; background: #475569;
+    border: 2px solid #f3f5fb;
+    border-radius: 999px;
+  }
+
+  .dock-wrap { margin-top: auto; padding-top: 48px; display: flex; justify-content: center; }
+  .dock {
+    display: inline-flex; align-items: center; gap: 12px;
+    padding: 10px 20px 10px 10px;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, .62);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    backdrop-filter: blur(18px) saturate(1.4);
+    box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 8px 24px rgba(15, 23, 42, .10);
+    border: 1px solid rgba(255, 255, 255, .7);
+    color: var(--ink); text-decoration: none;
+    font-size: 16px; font-weight: 600;
+    transition: transform .14s ease;
+  }
+  .dock img { width: 44px; height: 44px; border-radius: 22.5%; display: block; }
+  .dock:active { transform: scale(.96); }
+  .dock:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+  .dock .arrow { color: var(--muted); font-weight: 500; }
+
+  @media (min-width: 600px) {
+    :root { --icon: 84px; --label: 13px; --gap-x: 18px; --gap-y: 34px; }
+    .screen { padding-left: 40px; padding-right: 40px; padding-top: 56px; }
+    header { margin-bottom: 52px; }
+    h1 { font-size: 30px; }
+    .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1024px) {
+    :root { --icon: 96px; --label: 14px; --gap-x: 26px; }
+    .screen { padding-top: 80px; }
+    h1 { font-size: 34px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tile, .dock { transition: none; }
+    a.app:active .tile, a.app:hover .tile, .dock:active { transform: none; }
+  }
+</style>
+</head>
+<body>
+<main class="screen">
+  <header>
+    <h1>Study with Mr Minh</h1>
+    <p>Tap an app to open it.</p>
+  </header>
+
+  <ul class="grid" id="apps" aria-label="Apps"></ul>
+
+  <nav class="dock-wrap" aria-label="About">
+    <a class="dock" href="/about/">
+      <img src="icons/about.svg" alt="">
+      <span>About your tutor</span><span class="arrow" aria-hidden="true">›</span>
+    </a>
+  </nav>
+</main>
+
+<script src="apps.js"></script>
+<script>
+  (function () {
+    var list = document.getElementById("apps");
+    (window.APPS || []).forEach(function (app) {
+      var li = document.createElement("li");
+      li.style.width = "100%";
+      var el = document.createElement(app.soon ? "div" : "a");
+      el.className = "app" + (app.soon ? " soon" : "");
+      if (app.soon) {
+        el.setAttribute("aria-label", app.name + ", coming soon");
+      } else {
+        el.href = app.url;
+      }
+      var tile = document.createElement("span");
+      tile.className = "tile";
+      var img = document.createElement("img");
+      img.src = app.icon;
+      img.alt = "";
+      img.width = 96; img.height = 96;
+      tile.appendChild(img);
+      if (app.soon) {
+        var b = document.createElement("span");
+        b.className = "badge";
+        b.textContent = "Soon";
+        b.setAttribute("aria-hidden", "true");
+        tile.appendChild(b);
+      }
+      var name = document.createElement("span");
+      name.className = "name";
+      name.textContent = app.name;
+      if (app.soon) name.setAttribute("aria-hidden", "true");
+      el.appendChild(tile);
+      el.appendChild(name);
+      li.appendChild(el);
+      list.appendChild(li);
+    });
+  })();
+</script>
+<noscript><p style="text-align:center">Please turn on JavaScript to see the apps.</p></noscript>
+</body>
+</html>

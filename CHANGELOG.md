@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-01
+- Added the student portal `study/` (iPad-style grid of app icons, "About your tutor" at the bottom; apps listed in `study/apps.js`) and a basic About page `about/`. Both noindex; not linked from the home page yet.
+
 ## 2026-11-26
 - Moved "Math illustrations" from `math/` to `illustrations/` (MSB Brain request, ticket #11): `/math/` becomes the Math Skill Bank app. Home card, README and the `tools/matrix-house-explorer.html` forward now point to `illustrations/`.
 - "18 Năm Nuôi Con" moved to `nuoicon/` (v4.7: child strengths and weak spots, single dad or mom, family ease label). The old address `nuoi-con/` forwards there.
