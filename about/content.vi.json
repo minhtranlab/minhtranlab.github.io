@@ -1,0 +1,219 @@
+{
+  "lang": "vi",
+  "meta": {
+    "title": "Tôi là Minh · Một người thích dạy học",
+    "back": "← Back to apps",
+    "back_url": "/study/"
+  },
+  "intro": {
+    "name": "Tôi là Minh",
+    "tagline": "Một người thích dạy học.",
+    "text": "Từ 2014, tôi đã đồng hành cùng hàng nghìn bạn trẻ trên hành trình học tập của các bạn, giúp các bạn tới gần hơn với mục tiêu học tập của mình.",
+    "photo": ""
+  },
+  "profile": {
+    "title": "Profile của tôi",
+    "axis_from": 2005,
+    "axis_to": 2027,
+    "items": [
+      {
+        "years": "2005–2007",
+        "title": "THPT Chuyên Hà Nội – Amsterdam, chuyên Anh",
+        "bullets": [],
+        "from": 2005.0,
+        "to": 2007.0
+      },
+      {
+        "years": "2007–2009",
+        "title": "A-level Toán, Kinh tế, Thống kê, Kế toán — Cambridge Tutors College, London",
+        "bullets": [],
+        "from": 2007.0,
+        "to": 2009.0
+      },
+      {
+        "years": "2009–2012",
+        "title": "Cử nhân Kinh tế — University College London (UCL)",
+        "bullets": [],
+        "from": 2009.0,
+        "to": 2012.0
+      },
+      {
+        "years": "2012–2013",
+        "title": "Thạc sĩ Rủi ro & Tài chính — London School of Economics (LSE)",
+        "bullets": [],
+        "from": 2012.0,
+        "to": 2013.0
+      },
+      {
+        "years": "2014–2021",
+        "title": "TALEED Academy — giáo viên; Trưởng bộ phận học thuật (2018–2019)",
+        "bullets": [
+          "Hơn 5.000 giờ dạy (IELTS, SAT, GMAT, GRE, IMAT, thi đầu vào Phần Lan)",
+          "Xây hệ thống bài tập tự chấm online: học sinh học theo tốc độ riêng, có phản hồi cho từng người",
+          "Soạn giáo trình, bộ luyện tập và đề kiểm tra cuối khoá cho các khoá luyện thi",
+          "Đào tạo giáo viên mới",
+          "Tổ chức sự kiện tới 200 khách",
+          "Dẫn đoàn học sinh đi Sapa, Hà Nội, Singapore (tới 30 học sinh)"
+        ],
+        "from": 2014.0,
+        "to": 2021.0
+      },
+      {
+        "years": "2015–nay",
+        "title": "Gia sư Toán",
+        "bullets": [
+          "IB: Math AA, Math AI",
+          "A-level: Maths, Further Maths (Pure, Mechanics, Statistics)",
+          "AP: Calculus AB/BC, Statistics",
+          "SAT",
+          "IGCSE/GCSE, MYP và các lớp nhỏ hơn",
+          "Tự thi: SAT 1500/1600 · GRE 327/340 · IELTS 8.0",
+          {
+            "text": "Trước đây từng dạy: ACT, Kinh tế, Toán tài chính, IELTS, GMAT, GRE",
+            "muted": true
+          }
+        ],
+        "from": 2015.0,
+        "to": 2026.95
+      },
+      {
+        "years": "Cuối 2024–nay",
+        "title": "Fun Academy — co-founder",
+        "bullets": [
+          "Thiết kế chương trình toán tiểu học sử dụng phần mềm Matific của Úc",
+          "Xây chương trình toán Math Universe Journey cho các bé tiểu học",
+          "Nội địa hoá chương trình Úc, bổ sung những khoảng trống so với chương trình Việt Nam",
+          "Từng trực tiếp dạy toán lớp 1; nay lui về hậu trường làm chương trình để các thầy cô đứng lớp"
+        ],
+        "from": 2024.75,
+        "to": 2026.95
+      }
+    ]
+  },
+  "teaching": {
+    "title": "Phong cách dạy học của tôi",
+    "intro": "Từ những lớp luyện thi chuẩn hoá, đến những lớp kèm toán theo yêu cầu; từ những lớp học lớn 50 người, đến những nhóm nhỏ 1 kèm 1; từ các bạn sinh viên đến các bạn nhỏ cấp 2, tôi luôn tìm cách phù hợp nhất với người học để biến trải nghiệm học tập của các em trở nên **vui** hơn và **có ích** hơn một chút.",
+    "questions": [
+      {
+        "q": "Thế nào là vui?",
+        "a": [
+          "Không phải cứ vào lớp là chơi trò chơi, làm các hoạt động bên lề là vui (tuy là lâu lâu cũng có). Vui của mình ở đây là niềm vui trong môn học. Ví dụ, nếu đang giải một bài toán trừu tượng, thay vì chỉ đưa ra các bước giải, tôi có thể illustrate vấn đề đó thành hình ảnh (dùng biểu đồ hoặc vẽ hình minh hoạ) để học sinh thấy à đây là cái mình đang làm. Biến việc giải bài của bạn đâu đó có thêm một chút ý nghĩa thay vì chỉ đi tìm một con chữ x lạnh lẽo. Một số chủ đề có thể xem giả lập (ví dụ như thống kê, xác suất). Các con có thể tính ra xác suất của việc này là 1/3 nhưng ý nghĩa của nó thực sự là gì? Thực ra đấy cũng chính là câu hỏi của tôi, mình giải cái này, để làm gì nhỉ? Và khi tôi tự trả lời được theo một cách nào đó, thì chính tôi cũng cảm thấy hào hứng, và chia sẻ lại với các em."
+        ]
+      },
+      {
+        "q": "Vậy thế nào là có ích?",
+        "a": [
+          "Mục tiêu của việc học là gì? Xa xôi hơn thì là trở thành những con người có năng lực, nhân cách, đạo đức để có thể sinh hoạt trong xã hội này đúng với tiềm năng của mình. Nhưng cụ thể gần gũi, thì có lẽ dễ cân đo đong đếm nhất vẫn là thước đo điểm số.",
+          "Đúng là điểm số không phải là thước đo hoàn hảo để đong đếm một con người, nhưng vẫn là một chỉ báo để ta nhận ra mình có đang đi đúng hướng hay không.",
+          "Là người dẫn dắt, tôi xác định mục tiêu phù hợp cho các em, và đưa ra các chiến thuật học hợp lý để đưa các em tiến gần hơn tới mục tiêu đề ra đó.",
+          "Trong phần lớn thời gian, thầy trò xây nền tảng — \"nâng thể lực\" — và hạn chế dùng mẹo. Đến gần kỳ thi thì tất nhiên có mẹo, cách giải nhanh, chiến thuật để đạt điểm tối ưu so với năng lực. Tôi không tin vào học nhanh: học nhanh thì kết quả thường không sâu."
+        ]
+      },
+      {
+        "q": "Một buổi học diễn ra thế nào?",
+        "a": [
+          "Việc chính của người thầy diễn ra **trước** buổi học: sưu tầm, chọn lọc bài tập hay, chọn nội dung hợp với điểm mạnh, điểm yếu và mục tiêu của từng em tại thời điểm đó.",
+          "Thầy tránh kiểu vào lớp nói ngay: \"Hôm nay học chủ đề ABC, công thức là thế này, các con làm bài đi.\" Câu chuyện luôn bắt đầu từ thứ các con đã biết, rồi dẫn dần đến một bài toán mà những gì đã biết không còn đủ — lúc đó mới cần công cụ mới. Ví dụ học **đạo hàm**: các con đã biết độ dốc của đường thẳng. Vậy độ dốc của đường cong thì sao? Các con làm một hoạt động khám phá, cho hai điểm tiến lại gần nhau để tính độ dốc — rồi mới đến công thức. Nói chung là **tạo ra nhu cầu trước, rồi mới cung cấp kiến thức**.",
+          "Buổi học giống như một vở diễn: có dẫn chuyện, có tình huống, và các con là một phần của \"show\". Thầy như người dẫn chương trình: đưa ra hoạt động, câu đố, câu hỏi tư duy. Sau đó là chuỗi bài tập đã chọn lọc từ dễ đến khó — **bài tập để dạy, không phải để đánh đố**."
+        ]
+      },
+      {
+        "q": "Nếu con làm sai thì sao?",
+        "a": [
+          "Trong môi trường Á Đông, nhiều bạn sợ sai — vì sai là bị phê bình, bị phạt. Chính tôi cũng từng là người như vậy. Tôi muốn cho các con **cơ hội được sai**. Các con thử đi thử lại; mỗi lần thử, thầy gợi ý, đặt câu hỏi để các con tự nghĩ và tự tìm ra lời giải. Thầy biết nhưng thầy không nói. Tự tìm được thì kiến thức ấy là của mình. Bạn nào chưa tìm được thì thầy hướng dẫn theo cách khác — mỗi bạn một kiểu."
+        ]
+      },
+      {
+        "q": "Con tôi có hợp học với thầy không?",
+        "a": [
+          "Điểm mạnh nhất của tôi là đem những kiến thức học thuật diễn giải bằng ngôn ngữ đời thường — vẫn đủ chiều sâu, nhưng gần gũi hơn sách vở.",
+          "**Hợp nhất:** (1) những bạn thông minh nhưng chưa có động lực, chưa được hướng dẫn phương pháp phù hợp, hoặc thấy việc học ở trường hơi gò ép · (2) những bạn chưa xuất sắc nhưng rất chăm chỉ, sẵn sàng hoàn thành bài tập thầy giao.",
+          "**Có lẽ chưa hợp:** (1) những bạn học chuyên, thi học sinh giỏi quốc gia — các bạn cần một cách học học thuật, chuyên sâu hơn · (2) những bạn vừa chưa chăm vừa còn yếu — có lẽ người giúp được các bạn nhiều nhất chính là các anh chị phụ huynh của bạn."
+        ]
+      },
+      {
+        "q": "Sau khi học, con sẽ khác ở đâu?",
+        "a": [
+          "**Điểm số phải tiến bộ** — đó là chắc chắn.",
+          "**Hiểu mình đang làm gì.** Nhiều em làm bài mà không thực sự hiểu, chỉ làm để đối phó. Tôi cũng từng như vậy. Tôi hướng dẫn các em vừa làm vừa hiểu — để khi gặp bài khó, các em vẫn có vài bước để bắt đầu.",
+          "**Hiểu bản thân hơn.** Hiểu mình muốn gì, mạnh gì, yếu gì — để sau này có những lựa chọn sáng suốt hơn. Và thấy rằng: sai không có gì đáng ngại, sai thì sửa thôi."
+        ]
+      }
+    ]
+  },
+  "story": {
+    "title": "Vì sao tôi lại theo nghề dạy học?",
+    "short": "Nếu trả lời ngắn gọn, thì đó là mình đi theo tiếng gọi từ bên trong.",
+    "more": "Đọc tiếp",
+    "paragraphs": [
+      "Phiên bản dài dòng thì lắt léo hơn thế. Học tập trong môi trường trường chuyên lớp chọn, mình lớn lên với việc học và thi. Ai hỏi sau này làm gì, mình cũng chịu chả biết, cứ học đã rồi tính sau. Và mình để môi trường bạn bè kéo mình đi.",
+      "Bạn bè nhiều người chọn kinh tế. Ừ thì ngành này có vẻ hot, rồi thì nó cũng chung chung không cụ thể, sau này học xong ra làm cái gì cũng được.",
+      "Đúng là làm cái gì cũng được, và thế nên là chẳng biết làm cái gì cả.",
+      "Thực ra trong quá trình học, mình đã có lần bắt được một suy nghĩ loé lên trong đầu.",
+      "Hôm ấy, trong giờ học kinh tế, thầy mình một tay cầm câu hỏi, một tay cầm đáp án. Thầy đọc câu hỏi, nhìn đáp án, và đọc câu trả lời. Mình ngồi dưới, nghĩ, ủa nếu dạy học mà thế này thì có khi mình còn làm tốt hơn ấy chứ.",
+      "Đấy có lẽ là lần bắt được suy nghĩ dạy học đầu tiên của mình.",
+      "Sau này, trong các cuộc nói chuyện với bạn bè, các câu hỏi sau này mày làm gì cũng xuất hiện. Và cũng có lúc mình nói ra ê hay là tao làm thầy giáo nhỉ, tất nhiên là với một giọng điệu dò xét chứ chưa có gì rõ ràng. Nhưng đáp lại thì luôn là những nhận xét có phần thiếu ủng hộ, kiểu làm thầy thì …nghèo lắm :))) rồi thì đi du học thế này ai lại đi dạy học… Và chính bản thân mình cũng có những tiếng nói phản biện kiểu như thế trong đầu. Nên là, thôi đi, chắc suy nghĩ vẩn vơ thôi.",
+      "Nhưng…",
+      "Nói vậy chứ cũng có những người bạn nghe mình nói và cũng hỗ trợ. Có bạn thì giới thiệu một người em đến để mình dạy kèm môn Kinh tế (tuy là chỉ được có 1 buổi), có em thì nhờ mình chỉ bài (cái này thì nhiều buổi).",
+      "Đặc biệt, có 1 lần, có một người bạn giới thiệu một người bạn khác ở Việt Nam đang có nhu cầu ôn thi IELTS speaking. Biết mình thi speaking điểm cũng cao, nên ngỏ ý nhờ mình kèm.",
+      "Thế là, ok, mình thử thôi. Lôi hết tài liệu cũ, rồi kinh nghiệm học từ xưa, và những gì mình đang có lúc ấy, rồi chuẩn bị tài liệu, rồi lên lớp học với bạn. Mà hồi ấy là còn đang ở nước ngoài, nên liên lạc qua Skype, học hoàn toàn online nhé.",
+      "Ấy thế mà chả hiểu sao bạn ấy thi được 7.0 speaking, đủ điểm luôn, mừng lắm. Mình thì tất nhiên rất vui vì giúp được bạn, nhưng vui hơn cả là nghĩ, ô, có khi mình cũng dạy được ấy chứ.",
+      "Nó giống như những tia sáng chớm nở thuở bình minh sự nghiệp.",
+      "Hồi ở nước ngoài thì cũng đi nhìn ngó cả mấy việc dạy học, nhưng thấy yêu cầu bằng cấp sư phạm, mình học kinh tế tài chính trái ngành nghề nên còn chưa đủ điều kiện nộp hồ sơ. Ấy thế nên mình cũng chỉ xin những công việc thân quen như bao bạn khác: kinh tế, ngân hàng, tư vấn, bảo hiểm, kiểm toán…",
+      "Sau một thời gian không thực sự quá thành công với công việc ở nước ngoài thì mình về nước. Tất nhiên, về Việt Nam thì vẫn nộp hồ sơ cho mấy công việc kia, nhưng mình có thêm một suy nghĩ. À giờ thì mình ở Việt Nam rồi, sân nhà rồi, sao không dạy thêm một chút ngoài giờ nhỉ. Mình có tiếng Anh, điểm IELTS tốt, lại đã từng …dạy được 1 bạn thi được 7.0, tại sao không thử.",
+      "Thế là bên cạnh xin việc chính thì mình cũng đi nộp CV cho một số trung tâm dạy ngoại ngữ. Lúc ấy có 2 công việc chính đã offer. Một bên là một công ty bảo hiểm, chuyên làm về định giá các gói bảo hiểm, offer lương cao phết. Một công ty kia thì là intern ở công ty chứng khoán phụ trách khách hàng lớn, lương thì bèo hơn, lại bị chia đôi vì là intern. Thế nhưng, khi mình hỏi, nếu em muốn đi dạy thêm buổi tối có được không, thì công ty đầu thì bảo làm bận lắm tối không về sớm được đâu, chỉ mỗi bên số 2 nói là ok được thôi, thị trường 3h đóng cửa rồi, 5h em về thoải mái.",
+      "Thế là dù chưa được một offer dạy thêm nào, mình vẫn quyết định chọn công ty số 2 để làm :))) Giờ nghĩ lại thì có lẽ là mình cũng theo đuổi con tim phết đấy, chỉ là lúc ấy thì chưa nhận ra đâu.",
+      "Rồi thì cũng có chỗ offer dạy học thật. Chỗ này startup, không có training gì đâu, cứ tuyển về là cho giáo viên dạy thôi. Nhưng mình lúc ấy không quan tâm, có lớp thì làm thôi, và tự chuẩn bị bài giảng của mình. Buổi đầu tiên, mình nhớ là tầm tuần thứ 3, tháng 4, năm 2014.",
+      "Lần đầu tiên đi dạy một lớp có mười mấy học sinh một cách nghiêm túc. Giờ mình không nhớ cụ thể buổi hôm ấy diễn ra ra sao, nội dung gì, dạy thế nào. Mình chỉ còn nhớ hôm ấy là một trải nghiệm tuyệt vời đỉnh của nóc. Mình nhớ là lớp học rất vui. Cả trò và thầy đều phấn khích. Tối hôm đấy về chat trong nhóm bạn bè mình đã nói rất nhiều, kiểu những keyword như là “hào hứng” “tuyệt vời” “năng lượng”. Bạn bè nó cũng bảo, ờ thấy mày cũng hợp đấy. Và đấy, cuộc đời dạy học có lẽ chính thức bắt đầu từ đây đấy.",
+      "Thế nhưng những cái phấn khởi ban đầu đấy cũng chỉ đủ đưa mình dạy được 3-4 buổi là …hết vốn. Bao nhiêu kinh nghiệm học tiếng Anh thì cũng chỉ gói gém lại vài buổi thôi, chứ mình có học gì về sư phạm đâu mà biết phương pháp và hệ thống dạy học sao cho hiệu quả.",
+      "May thay lúc ấy lại có một người bạn giới thiệu mình tới một cô giáo, đang mở lớp đào tạo kĩ năng sư phạm miễn phí. Trời ơi, mình cắp sách đến tham gia ngay. Hồi ấy học ở quận 5, cứ thứ 7 là cắp xe chạy qua quận 5 học, rồi tối về lại Bình Thạnh, hình như là 5-6 tháng trời. Lớp học hình như có mỗi mình là người Bắc, lại là con trai :))) Nhưng mình cảm thấy chẳng vấn đề gì, nội dung học tập phù hợp, đúng cái mình cần, nên cứ thế học thôi. Mình tiếp thu được nhiều kinh nghiệm hay, và quan trọng là học được gì là ứng dụng ngay trong lớp thật của mình ở tuần sau. Cái nào dùng được thì dùng tiếp, không có ích thì bỏ.",
+      "Sáng đi làm ở công ty chứng khoán, thì lấy thời gian soạn bài tiếng Anh. Chiều tan ca là phi về chỗ tiếng Anh dạy đến tối, rồi về nhà. Nghĩ lại cũng thấy khá là chăm chỉ ấy chứ nhỉ.",
+      "Dạy ở trung tâm được tầm hơn 1 tháng thì bên ấy muốn mình qua làm full time.",
+      "Một quyết định lớn.",
+      "Liệu có nên từ bỏ con đường tài chính (có vẻ danh giá) và những gì mình đã học bao năm qua để nhảy sang một con đường nghe có vẻ hơi kém hào nhoáng và mình thì chẳng có mấy kinh nghiệm gì hay chăng?",
+      "Mình đã suy nghĩ cả tối.",
+      "Một vài suy nghĩ mình còn nhớ: nếu mình ở lại công ty chứng khoán, giỏi lắm thì được như sếp mình (một người rất siêu). Thế nhìn vào sếp bây giờ, mình có muốn cuộc sống 10 năm nữa giống ảnh không? - è hèm, không muốn.",
+      "Rồi thì nếu mình làm ngành tài chính này này, mình cảm giác mình sẽ trở thành một nhân viên ở mức bình thường thôi. Nhưng nếu mình dạy học, mình có thể trở thành một người thầy giỏi nhất. Thế có muốn không? - nghe cũng hay đấy chứ, và mình tin vào khả năng đó. Đến giờ cũng vẫn tin ấy, tin là mình có thể là một người thầy giỏi.",
+      "Và thế là mình quyết định, ok, thử xem sao. Cùng lắm thì trở lại, có sao đâu :)))",
+      "Ấy thế mà ngày hôm nay, hơn 12 năm rồi, vẫn …đang thử dạy học đấy.",
+      "Nhưng cái thử của hôm nay thì khác cái thử của 12 năm trước rồi. Sau này dạy học rồi thì thử là thử dạy môn khác, cách thức khác, hoặc là đối tượng học sinh khác.",
+      "Ví dụ như là ngày xưa mới làm thì dạy tiếng Anh là chủ yếu. Rồi thì trung tâm cần người dạy toán, bảo anh Minh chuyên học toán anh dạy giúp đi. Thế là từ đó dạy thử cả toán. Rồi thử từ toán dễ, lên toán khó, và toán khó hơn. Cứ thế mình lại được khám phá lại những nội dung kiến thức mà trước đây mình học (vẹt), đào sâu hơn, đi tìm ý nghĩa của những con số, con chữ, hình ảnh, mà trước kia chỉ học để thi lấy điểm cao. Giờ đây, mình dạy các em, mà dường như là được học lại một lần nữa vậy.",
+      "Dần dần cuộc đời dạy học rẽ về hướng dạy nhóm nhỏ và 1-1. Lúc này thì cái việc dạy nó cũng thay đổi. Đối tượng học sinh khác hơn, trình độ khác hơn, nội dung cũng đa dạng. Thế là mỗi ca mình lại được xử lý theo một cách gì đó khác.",
+      "Năm 2026 này thì mình thử nhiều nhất có lẽ là về ứng dụng AI trong việc tạo ra các công cụ dạy học cho chính mình. Ví dụ như project gần nhất là tạo ra một bộ platform để dạy, học sinh và thầy cùng truy cập, cùng xem, cùng vẽ được trên đó, trao đổi, ghi lại, ra bài tập, hệ thống hoá kĩ năng, điểm mạnh điểm yếu, để chính các em cũng quan sát được tiến độ của mình, và thầy thì có thể ra quyết định chính xác và nhanh hơn, chọn bài gì, số lượng, nội dung…",
+      "Vẫn là học thêm điều gì đó mới, nhưng không phải kiểu học giống như 2014 nữa. Vẫn là khám phá, vẫn vui, và tất nhiên vẫn hướng về việc có ích."
+    ]
+  },
+  "now": {
+    "title": "Hiện tại & ngoài giờ dạy",
+    "lines": [
+      {
+        "label": "Đang tập trung:",
+        "text": "Fun Academy · dạy kèm · tập thể dục."
+      },
+      {
+        "label": "Đang học:",
+        "text": "cơ thể và dinh dưỡng; tiếng Trung (HSK4, 265/300) — sau khi thi HSK4 thì mất động lực một thời gian, gần đây tôi đang tự làm một app học HSK5, học đến đâu làm đến đó."
+      },
+      {
+        "label": "Ngoài giờ dạy:",
+        "text": "chạy bộ, đạp xe, pickleball · dinh dưỡng · nuôi con · tiếng Trung · uống trà."
+      }
+    ],
+    "hsk5_link": ""
+  },
+  "contact": {
+    "title": "Liên hệ",
+    "zalo_qr": "",
+    "items": [
+      {
+        "label": "Facebook",
+        "text": "facebook.com/tqminh13",
+        "url": "https://www.facebook.com/tqminh13"
+      },
+      {
+        "label": "Khu vực",
+        "text": "Bình Thạnh, TP. Hồ Chí Minh"
+      }
+    ]
+  }
+}
