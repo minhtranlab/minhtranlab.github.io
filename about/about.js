@@ -8,7 +8,14 @@
   var LANGS = ["vi"];
   var LANG_NAMES = { vi: "VI", en: "EN" };
 
-  // One colour per timeline period: [shade, darker dash].
+  // TEMPORARY (ticket #8): names of the 3 font pairings, shown in a small label when ?font= is in the address.
+  var FONT_NAMES = {
+    "1": "Font 1 · Noto Serif Display + Be Vietnam Pro",
+    "2": "Font 2 · Playfair Display + Nunito Sans",
+    "3": "Font 3 · Fraunces + Literata"
+  };
+
+  // One colour per timeline period: [shade, darker].
   var COLOURS = [
     ["#f5cba7", "#c9743a"], ["#f1dd8f", "#a88a12"], ["#bfd8f1", "#3f78b5"], ["#d8ccf1", "#6b54b0"],
     ["#f4bdbd", "#b94848"], ["#bfe3cb", "#2f8a52"], ["#ade0e2", "#24828a"], ["#e9d1b3", "#8f6a3c"]
@@ -40,7 +47,155 @@
     });
     return node;
   }
-  function wrap() { return el("div", "wrap"); }
+  function wrap(extra) { return el("div", "wrap" + (extra ? " " + extra : "")); }
+
+  // ---------- timeline: one maths x-axis ----------
+  function buildTimeline(P) {
+    var items = P.items, n = items.length;
+    var x0 = P.axis_from, x1 = P.axis_to;
+    function pos(y) { return (y - x0) / (x1 - x0) * 100; }   // % along the year scale
+
+    var tl = el("div", "tl"); tl.tabIndex = 0;
+    tl.setAttribute("role", "region");
+    tl.setAttribute("aria-roledescription", "timeline");
+    tl.setAttribute("aria-label", P.title);
+
+    // ◀ 1 / 8 ▶
+    var nav = el("div", "tl-nav");
+    var prev = el("button"); prev.type = "button"; prev.textContent = "◀"; prev.setAttribute("aria-label", "Mốc trước");
+    var count = el("span", "tl-count"); count.setAttribute("aria-hidden", "true");
+    var next = el("button"); next.type = "button"; next.textContent = "▶"; next.setAttribute("aria-label", "Mốc sau");
+    nav.append(prev, count, next);
+
+    // the axis
+    var chart = el("div", "chart");
+    var plot = el("div", "plot"); chart.appendChild(plot);
+    var domain = el("div", "domain");
+    var endA = el("div", "end"), endB = el("div", "end");
+    plot.appendChild(domain);
+    // lanes: periods that overlap go on separate thin bands just above the axis
+    var laneEnd = [], bandBtns = [];
+    items.forEach(function (it, i) {
+      var lane = 0;
+      while (laneEnd[lane] != null && laneEnd[lane] > it.from + 0.01) lane++;
+      laneEnd[lane] = it.to;
+      var b = el("button", "band-btn"); b.type = "button";
+      b.style.left = pos(it.from) + "%";
+      b.style.width = Math.max(1.4, pos(it.to) - pos(it.from)) + "%";
+      b.style.top = (56 - 14 - lane * 13) + "px";
+      b.setAttribute("aria-label", it.years + ": " + it.title.replace(/\*\*/g, ""));
+      var s = el("span"); s.style.background = COLOURS[i % COLOURS.length][0];
+      b.appendChild(s);
+      b.addEventListener("click", function () { go(i, true); });
+      plot.appendChild(b); bandBtns.push(b);
+    });
+    var axis = el("div", "axis-line"); axis.setAttribute("aria-hidden", "true"); plot.appendChild(axis);
+    for (var y = Math.ceil(x0); y < x1; y++) {
+      var major = (y % 5 === 0);
+      var t = el("div", "tick" + (major ? "" : " minor")); t.style.left = pos(y) + "%"; t.setAttribute("aria-hidden", "true");
+      plot.appendChild(t);
+      if (major) {
+        var lab = el("span", "tlabel"); lab.style.left = pos(y) + "%"; lab.setAttribute("aria-hidden", "true");
+        lab.append(el("span", "short", "'" + String(y).slice(2)), el("span", "full", String(y)));
+        plot.appendChild(lab);
+      }
+    }
+    plot.append(endA, endB);
+
+    // one panel per milestone, shown under its own spot on the axis
+    var panels = el("div", "panels"); panels.setAttribute("aria-live", "polite");
+    var panelEls = items.map(function (it, i) {
+      var c = COLOURS[i % COLOURS.length];
+      var p = el("div", "panel"); p.hidden = true;
+      p.style.setProperty("--c", c[0]); p.style.setProperty("--dot", c[1]);
+      var caret = el("div", "caret");
+      var box = el("div", "panel-box");
+      var yrs = el("span", "years fx", it.years); yrs.style.background = c[0];
+      var h = el("h3", "fx", it.title);
+      h.style.transitionDelay = reduce ? "0s" : ".08s";
+      box.append(yrs, h);
+      if (it.bullets && it.bullets.length) {
+        var ul = el("ul");
+        it.bullets.forEach(function (b, k) {
+          var muted = typeof b === "object";
+          var li = el("li", "fx" + (muted ? " muted" : ""), muted ? b.text : b);
+          li.style.transitionDelay = reduce ? "0s" : (0.3 + k * 0.12) + "s";
+          ul.appendChild(li);
+        });
+        box.appendChild(ul);
+      }
+      p.append(caret, box);
+      panels.appendChild(p);
+      return p;
+    });
+
+    tl.append(nav, chart, panels);
+
+    var cur = -1;
+    function place() {
+      if (cur < 0) return;
+      var it = items[cur], p = panelEls[cur];
+      var W = plot.clientWidth, PW = panels.clientWidth, w = p.offsetWidth;
+      var centre = (pos(it.from) + pos(it.to)) / 2 / 100 * W;
+      var left = Math.max(0, Math.min(centre - w / 2, PW - w));
+      p.style.marginLeft = left + "px";
+      p.querySelector(".caret").style.left = Math.max(14, Math.min(centre - left, w - 14)) + "px";
+    }
+    function go(i, fromUser) {
+      i = Math.max(0, Math.min(n - 1, i));
+      if (i === cur) return;
+      var it = items[i], c = COLOURS[i % COLOURS.length];
+      if (cur >= 0) { panelEls[cur].hidden = true; panelEls[cur].classList.remove("on"); }
+      cur = i;
+      var p = panelEls[i];
+      p.hidden = false;
+      domain.style.left = pos(it.from) + "%";
+      domain.style.width = (pos(it.to) - pos(it.from)) + "%";
+      domain.style.background = c[0] + "a0";
+      endA.style.left = pos(it.from) + "%";
+      endB.style.left = pos(it.to) + "%";
+      endB.classList.toggle("open", /nay|now/i.test(it.years));
+      bandBtns.forEach(function (b, k) { b.classList.toggle("cur", k === i); });
+      count.textContent = (i + 1) + " / " + n;
+      prev.disabled = i === 0; next.disabled = i === n - 1;
+      place();
+      if (reduce) p.classList.add("on");
+      else { void p.offsetWidth; requestAnimationFrame(function () { p.classList.add("on"); }); }
+    }
+    prev.addEventListener("click", function () { go(cur - 1, true); });
+    next.addEventListener("click", function () { go(cur + 1, true); });
+    window.addEventListener("resize", place);
+
+    // swipe on phone
+    var sx = null, sy = null;
+    tl.addEventListener("touchstart", function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    tl.addEventListener("touchend", function (e) {
+      if (sx == null) return;
+      var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > 1.3 * Math.abs(dy)) go(cur + (dx < 0 ? 1 : -1), true);
+      sx = null;
+    }, { passive: true });
+
+    // arrow keys while the timeline is on screen
+    var inView = false;
+    document.addEventListener("keydown", function (e) {
+      if (!inView || e.altKey || e.ctrlKey || e.metaKey) return;
+      var t = e.target && e.target.tagName;
+      if (t === "INPUT" || t === "TEXTAREA") return;
+      if (e.key === "ArrowRight") { go(cur + 1, true); e.preventDefault(); }
+      else if (e.key === "ArrowLeft") { go(cur - 1, true); e.preventDefault(); }
+    });
+
+    // first milestone appears when the timeline scrolls into view
+    function start() { if (cur < 0) { go(0); } tl.classList.add("ready"); }
+    if (reduce || !("IntersectionObserver" in window)) { start(); inView = true; }
+    else {
+      new IntersectionObserver(function (es) {
+        es.forEach(function (e) { inView = e.isIntersecting; if (e.isIntersecting) start(); });
+      }, { threshold: 0.25 }).observe(tl);
+    }
+    return { node: tl, go: go };
+  }
 
   function build(C) {
     var page = document.getElementById("page");
@@ -69,73 +224,17 @@
     var prof = el("section", "profile");
     var hw = wrap(); hw.appendChild(el("h2", null, P.title)); prof.appendChild(hw);
     var band = el("div", "band");
-    var axis = el("div", "axis"); axis.setAttribute("aria-hidden", "true");
-    var aw = wrap(); axis.appendChild(aw);
-    var lanes = el("div", "lanes"); aw.appendChild(lanes);
-    var span = P.axis_to - P.axis_from;
-    var segs = [];
-    P.items.forEach(function (it, i) {
-      var lane = el("div", "lane");
-      var seg = el("div", "seg");
-      seg.style.left = ((it.from - P.axis_from) / span * 100) + "%";
-      seg.style.width = Math.max(1.2, (it.to - it.from) / span * 100) + "%";
-      seg.style.background = COLOURS[i % COLOURS.length][0];
-      lane.appendChild(seg); lanes.appendChild(lane); segs.push(seg);
-    });
-    var ticks = el("div", "ticks");
-    for (var y = P.axis_from; y < P.axis_to; y += 5) {
-      var t = el("span", null, String(y)); t.style.left = ((y - P.axis_from) / span * 100) + "%"; ticks.appendChild(t);
-    }
-    aw.appendChild(ticks);
-    band.appendChild(axis);
-
-    var iw = wrap(); var list = el("ol", "items"); iw.appendChild(list); band.appendChild(iw);
-    var itemEls = [];
-    P.items.forEach(function (it, i) {
-      var c = COLOURS[i % COLOURS.length];
-      var li = el("li", "item"); li.style.setProperty("--dot", c[1]);
-      var yrs = el("span", "years", it.years); yrs.style.background = c[0];
-      li.append(yrs, el("h3", null, it.title));
-      if (it.bullets && it.bullets.length) {
-        var ul = el("ul");
-        it.bullets.forEach(function (b, k) {
-          var muted = typeof b === "object";
-          var bl = el("li", "bul" + (muted ? " muted" : ""), muted ? b.text : b);
-          bl.style.transitionDelay = reduce ? "0s" : (0.25 + k * 0.12) + "s";
-          ul.appendChild(bl);
-        });
-        li.appendChild(ul);
-      }
-      list.appendChild(li); itemEls.push(li);
-    });
+    var bw = wrap(); band.appendChild(bw);
     prof.appendChild(band);
     page.appendChild(prof);
-
-    function reveal(i) {
-      // a period never shows before the ones above it
-      for (var k = 0; k <= i; k++) { itemEls[k].classList.add("on"); segs[k].classList.add("on"); }
-    }
-    if (reduce || !("IntersectionObserver" in window)) {
-      itemEls.forEach(function (_, i) { reveal(i); });
-    } else {
-      // reveal each period when it scrolls in; outline the one being read
-      var show = new IntersectionObserver(function (es) {
-        es.forEach(function (e) { if (e.isIntersecting) { reveal(itemEls.indexOf(e.target)); show.unobserve(e.target); } });
-      }, { rootMargin: "0px 0px -18% 0px" });
-      var focus = new IntersectionObserver(function (es) {
-        es.forEach(function (e) {
-          if (!e.isIntersecting) return;
-          var i = itemEls.indexOf(e.target);
-          segs.forEach(function (s, k) { s.classList.toggle("active", k === i); });
-        });
-      }, { rootMargin: "-35% 0px -55% 0px" });
-      itemEls.forEach(function (x) { show.observe(x); focus.observe(x); });
-    }
+    bw.appendChild(buildTimeline(P).node);   // built after it is on the page so widths can be measured
 
     // 3. teaching style
     var T = C.teaching;
     var teach = el("section", "teach wrap");
-    teach.append(el("h2", null, T.title), el("p", "teach-intro", T.intro));
+    var tsplit = el("div", "split"); teach.appendChild(tsplit);
+    var tside = el("div", "side");
+    tside.append(el("h2", null, T.title), el("p", "teach-intro", T.intro));
     var qs = el("div", "qs");
     T.questions.forEach(function (q) {
       var d = el("details"); d.setAttribute("name", "hoi");
@@ -148,13 +247,15 @@
         if (d.open) qs.querySelectorAll("details[open]").forEach(function (o) { if (o !== d) o.open = false; });
       });
     });
-    teach.appendChild(qs);
+    tsplit.append(tside, qs);
     page.appendChild(teach);
 
     // 4. story
     var S = C.story;
     var story = el("section", "story wrap");
-    story.append(el("h2", null, S.title), el("p", "story-short", S.short));
+    var ssplit = el("div", "split"); story.appendChild(ssplit);
+    var sside = el("div", "side");
+    sside.append(el("h2", null, S.title), el("p", "story-short", S.short));
     var long = el("div", "story-long"); long.id = "story-more"; long.hidden = true;
     S.paragraphs.forEach(function (p) { long.appendChild(el("p", null, p)); });
     var btn = el("button", "more", S.more); btn.type = "button";
@@ -163,12 +264,14 @@
       long.hidden = false; long.classList.add("on"); btn.setAttribute("aria-expanded", "true"); btn.hidden = true;
       var first = long.querySelector("p"); if (first) { first.tabIndex = -1; first.focus({ preventScroll: true }); }
     });
-    story.append(btn, long);
+    sside.appendChild(btn);
+    ssplit.append(sside, long);
     page.appendChild(story);
 
-    // 5. now
+    // 5. now  +  6. contact (side by side on a computer)
+    var pair = wrap("pair");
     var N = C.now;
-    var now = el("section", "now wrap");
+    var now = el("section", "now");
     now.appendChild(el("h2", null, N.title));
     var dl = el("dl", "facts");
     N.lines.forEach(function (l) {
@@ -179,11 +282,9 @@
       dd.appendChild(a); r.appendChild(dd); dl.appendChild(r);
     }
     now.appendChild(dl);
-    page.appendChild(now);
 
-    // 6. contact
     var K = C.contact;
-    var con = el("section", "contact wrap");
+    var con = el("section", "contact");
     con.appendChild(el("h2", null, K.title));
     var cl = el("dl", "facts");
     if (K.zalo_qr) {
@@ -197,10 +298,15 @@
       row.append(el("dt", null, it.label), d2); cl.appendChild(row);
     });
     con.appendChild(cl);
-    page.appendChild(con);
+    pair.append(now, con);
+    page.appendChild(pair);
 
     var foot = el("footer"); var fw = wrap(); var b2 = el("a", "back", C.meta.back); b2.href = C.meta.back_url;
     fw.appendChild(b2); foot.appendChild(fw); page.appendChild(foot);
+
+    // temporary label naming the font, only while comparing (?font=1/2/3)
+    var f = new URLSearchParams(location.search).get("font");
+    if (FONT_NAMES[f]) document.body.appendChild(el("div", "fontnote", FONT_NAMES[f]));
   }
 
   function langSwitch(cur) {

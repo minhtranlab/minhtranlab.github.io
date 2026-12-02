@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-03
+- About page v2 (design only): wider on computers, x-axis timeline with ◀ ▶ (also arrow keys and swipe), temporary font switch `?font=1/2/3`. Words unchanged.
+
 ## 2026-12-02
 - About page `about/` v1 (Vietnamese): opening, timeline, teaching style questions, "Vì sao tôi lại theo nghề dạy học?" with "Đọc tiếp", now and contact. Text in `about/content.vi.json`; VI/EN switch built but hidden. Still noindex, not linked from the home page.
 - Student portal `study/`: SAT Verbal is live (`/satverbal/`); icons now in 3 labelled rows (SAT · Math · Tests), rows come from the `group` field in `study/apps.js`.
