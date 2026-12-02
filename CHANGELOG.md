@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 - Added "Bấm chữ · Letter Keys" (`tools/bam-chu.html`), a keyboard letter game for young children: each key shows the letter, reads it aloud, then a word with a picture (5 words per letter; English words only for F, J, W, Z). Listed under Kids & Games.
+- Bấm chữ: recorded voices in `tools/bam-chu-audio/` (193 mp3: Vietnamese VieNeu "Đoan Trang", English Kokoro af_heart) so sound no longer depends on the device's own voices; listening check page `tools/bam-chu-audio/nghe-thu.html`.
 
 ## 2026-12-01
 - Added the student portal `study/` (iPad-style grid of app icons, "About your tutor" at the bottom; apps listed in `study/apps.js`) and a basic About page `about/`. Both noindex; not linked from the home page yet.
