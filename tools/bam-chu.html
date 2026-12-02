@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bấm chữ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300..800&display=swap" rel="stylesheet">
+<style>
+  :root{ --paper:#F3EDE2; --ink:#1F2A44; --a:#E5483A; --b:#3255A4; }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:"Lexend", system-ui, sans-serif;
+    overflow:hidden; user-select:none; -webkit-user-select:none; cursor:default;
+  }
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35  0 0 0 0 .28  0 0 0 0 .2  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity:.28;mix-blend-mode:multiply;
+  }
+
+  .stage{
+    height:100%; display:grid; grid-template-columns:1fr 1fr;
+    column-gap:8vw; align-items:center; padding:4vh 7vw;
+  }
+  .stage .letter{justify-self:end}
+  .stage .side{justify-self:start}
+  .stage.solo{grid-template-columns:1fr}
+  .stage.solo .letter{justify-self:center}
+  .stage.solo .side{display:none}
+
+  .letter{
+    position:relative; font-size:min(58vh,34vw); line-height:1;
+    font-weight:700; transform:rotate(var(--r,0deg));
+  }
+  .letter span{display:block}
+  .letter .off{
+    position:absolute;inset:0;color:var(--b);
+    transform:translate(.022em,.016em);mix-blend-mode:multiply;opacity:.5;
+  }
+  .letter .main{position:relative;color:var(--a)}
+
+  .side{display:flex;flex-direction:column;align-items:center;gap:3.5vh;opacity:0}
+  .pic{width:min(40vh,30vw);height:min(40vh,30vw)}
+  .pic svg{width:100%;height:100%;overflow:visible;
+    filter:drop-shadow(.6vh .5vh 0 color-mix(in srgb, var(--b) 30%, transparent))}
+  .word{font-size:min(10vh,6.2vw);font-weight:600;letter-spacing:.02em;white-space:nowrap}
+  .word b{color:var(--a);font-weight:800}
+  .stage.noart .word{font-size:min(14vh,8.5vw)}
+  .dots{display:grid;grid-template-columns:repeat(5,1fr);gap:2.2vh}
+  .dots i{width:min(7vh,4.5vw);height:min(7vh,4.5vw);border-radius:50%;background:var(--a);
+    box-shadow:.5vh .4vh 0 color-mix(in srgb, var(--b) 40%, transparent)}
+
+  .in .letter{animation:stamp .42s cubic-bezier(.2,.9,.25,1.25) both}
+  .reveal .side{opacity:1}
+  .reveal .pic{animation:pop .5s cubic-bezier(.2,.9,.3,1.35) both}
+  .reveal .word,.reveal .dots{animation:rise .45s .1s ease-out both}
+  @keyframes stamp{
+    0%{opacity:0;transform:scale(1.3) rotate(var(--r,0deg))}
+    55%{opacity:1;transform:scale(.96) rotate(var(--r,0deg))}
+    100%{transform:scale(1) rotate(var(--r,0deg))}
+  }
+  @keyframes pop{0%{opacity:0;transform:scale(.6) rotate(-6deg)}100%{opacity:1;transform:none}}
+  @keyframes rise{0%{opacity:0;transform:translateY(2vh)}100%{opacity:1;transform:none}}
+
+  .start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  .start .big{font-size:min(30vh,22vw);font-weight:700;line-height:1;color:var(--ink)}
+  .start .big em{font-style:normal;color:var(--a)}
+  .start .big em:last-child{color:var(--b)}
+  .hint{position:fixed;left:0;right:0;bottom:5vh;text-align:center;font-weight:300;
+    font-size:clamp(16px,2.4vh,24px);color:color-mix(in srgb,var(--ink) 55%,transparent);transition:opacity .6s}
+  .hint.gone{opacity:0}
+  .fs{position:fixed;top:2.5vh;right:2.5vh;font:400 13px/1 "Lexend",sans-serif;letter-spacing:.03em;
+    background:none;border:1.5px solid color-mix(in srgb,var(--ink) 30%,transparent);
+    color:color-mix(in srgb,var(--ink) 60%,transparent);padding:8px 12px;border-radius:999px;cursor:pointer}
+  .fs:hover{border-color:var(--ink);color:var(--ink)}
+  .warn{position:fixed;top:2.5vh;left:2.5vh;font-size:13px;font-weight:300;
+    color:color-mix(in srgb,var(--ink) 55%,transparent);max-width:44ch;margin:0}
+
+  @media (orientation:portrait){
+    .stage{grid-template-columns:1fr;grid-template-rows:1fr 1fr;row-gap:4vh;padding:6vh 6vw}
+    .stage .letter,.stage .side{justify-self:center}
+    .stage .letter{align-self:end}
+    .stage .side{align-self:start}
+    .letter{font-size:min(34vh,56vw)}
+    .pic{width:min(24vh,46vw);height:min(24vh,46vw)}
+    .word{font-size:min(7vh,10vw)}
+    .stage.noart .word{font-size:min(9vh,13vw)}
+    .dots i{width:min(5vh,9vw);height:min(5vh,9vw)}
+  }
+</style>
+</head>
+<body>
+
+<div class="start" id="start"><div class="big"><em>A</em>b<em>c</em></div></div>
+<main class="stage solo" id="stage" hidden></main>
+<p class="hint" id="hint">bấm một phím bất kỳ</p>
+<button class="fs" id="fs">toàn màn hình</button>
+<p class="warn" id="warn" hidden></p>
+
+<script>
+/* ================= MÀU ================= */
+const P = {
+  red:'#E5483A', blue:'#3255A4', pink:'#F07FA6', green:'#2F8F6B', yellow:'#F4B63F',
+  orange:'#E86A2C', teal:'#3BA3A0', ink:'#1F2A44', paper:'#F3EDE2', cream:'#FFF8EE',
+  deepgreen:'#1E6B4E', mustard:'#D9961A', brown:'#8B5A3C', tan:'#D9A877',
+  sky:'#BFD6EA', lime:'#A9C34A', skin:'#F2C9A0', grey:'#5B6B88'
+};
+const PAIRS = [
+  [P.red,P.blue],[P.blue,P.pink],[P.green,P.yellow],[P.ink,P.pink],
+  [P.orange,P.teal],[P.red,P.yellow],[P.teal,P.pink],[P.blue,P.yellow]
+];
+
+/* ================= CHỮ & TỪ =================
+   Từ tiếng Anh (đọc bằng giọng tiếng Anh) nằm trong danh sách EN. */
+const LETTERS = {
+  A:{say:'a',  words:['ÁO','ANH ĐÀO','AO','ẢNH','ÁO MƯA']},
+  B:{say:'bờ', words:['BÓNG BAY','BÚT','BÁNH','BÚP BÊ','BÒ']},
+  C:{say:'cờ', words:['CÁ','CAM','CUA','CÂY','CÚ']},
+  D:{say:'dờ', words:['DỪA','DƯA HẤU','DÉP','DÂU','DÊ']},
+  E:{say:'e',  words:['EM BÉ','ẾCH','EM GÁI','ÉN','EM TRAI']},
+  F:{say:'',   words:['FISH','FLOWER','FROG','FIRE','FOX']},
+  G:{say:'gờ', words:['GÀ','GẤU','GỐI','GƯƠNG','GẤC']},
+  H:{say:'hờ', words:['HOA','HỘP','HỔ','HÀNH','HƯƠU']},
+  I:{say:'i',  words:['IM LẶNG','ỈU XÌU']},
+  J:{say:'',   words:['JAM','JUICE','JACKET','JELLYFISH','JET']},
+  K:{say:'ca', words:['KẸO','KEM','KÍNH','KÉO','KIẾN']},
+  L:{say:'lờ', words:['LÁ','LÊ','LỬA','LỢN','LỌ']},
+  M:{say:'mờ', words:['MÈO','MÂY','MƯA','MẶT TRỜI','MŨ']},
+  N:{say:'nờ', words:['NẤM','NA','NƠ','NẾN','NỒI']},
+  O:{say:'o',  words:['ONG','Ô','ỐC','ÔNG','ỚT']},
+  P:{say:'pờ', words:['PIN','PHỞ','PHÁO HOA','PHAO','PIZZA']},
+  Q:{say:'quờ',words:['QUÀ','QUẢ BÓNG','QUẢ TRỨNG','QUẠT','QUẦN']},
+  R:{say:'rờ', words:['RÙA','RẮN','RỪNG','RAU','RỔ']},
+  S:{say:'sờ', words:['SAO','SÁCH','SỮA','SƯ TỬ','SÓC']},
+  T:{say:'tờ', words:['TÁO','TIM','TÀU','TÔM','TÚI']},
+  U:{say:'u',  words:['ỦNG','UỐNG NƯỚC']},
+  V:{say:'vờ', words:['VỊT','VÁY','VOI','VÕNG','VÍ']},
+  W:{say:'',   words:['WATER','WATERMELON','WINDOW','WHALE','WORM']},
+  X:{say:'xờ', words:['XE','XOÀI','XÔ','XƯƠNG RỒNG','XÚC XÍCH']},
+  Y:{say:'i dài', words:['Y TÁ','YÊU','YÊN XE','YẾM','YO-YO']},
+  Z:{say:'',   words:['ZIGZAG','ZERO','ZEBRA','ZOO','ZIPPER']}
+};
+const EN = new Set(['FISH','FLOWER','FROG','FIRE','FOX','JAM','JUICE','JACKET','JELLYFISH','JET',
+  'WATER','WATERMELON','WINDOW','WHALE','WORM','ZIGZAG','ZERO','ZEBRA','ZOO','ZIPPER']);
+/* Từ bắt đầu bằng Ô, Ơ, Ê, Ư... thì chữ to hiện đúng chữ đó và đọc đúng tên */
+const NAMES = {'Ô':'ô','Ơ':'ơ','Ê':'ê','Ư':'ư','Ă':'á','Â':'ớ','Đ':'đờ'};
+const SPEAK = {'PIZZA':'pi da','YO-YO':'yô yô'};
+function firstLetter(w){ return w.normalize('NFD').replace(/[\u0300\u0301\u0303\u0309\u0323]/g,'').normalize('NFC')[0]; }
+const NUMS = ['không','một','hai','ba','bốn','năm','sáu','bảy','tám','chín'];
+const SYM = {
+  '=':'dấu bằng','-':'dấu trừ','+':'dấu cộng','.':'dấu chấm',',':'dấu phẩy','?':'dấu hỏi',
+  '!':'dấu chấm than','/':'dấu gạch chéo','*':'dấu sao',':':'dấu hai chấm',';':'dấu chấm phẩy',
+  '(':'mở ngoặc',')':'đóng ngoặc','[':'mở ngoặc vuông',']':'đóng ngoặc vuông',
+  '<':'dấu bé hơn','>':'dấu lớn hơn','@':'a còng','#':'dấu thăng','%':'phần trăm',
+  '&':'và','$':'đô la','_':'gạch dưới','~':'dấu ngã','^':'dấu mũ','"':'ngoặc kép',"'":'dấu nháy'
+};
+
+/* ================= TRANH ================= */
+const shirt = c => `<path d="M70 42 L40 54 L20 88 L46 100 L56 84 L56 170 L144 170 L144 84 L154 100 L180 88 L160 54 L130 42 Q100 64 70 42Z" fill="${c}"/>
+  <path d="M84 46 Q100 60 116 46" stroke="${P.paper}" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>`;
+const face = ({hair=P.ink, back='', top='', mouth='M88 136 Q100 146 112 136', eyes=''}={}) => `${back}
+  ${hair ? `<circle cx="100" cy="106" r="60" fill="${hair}"/>` : ''}
+  <circle cx="100" cy="118" r="50" fill="${P.skin}"/>
+  ${eyes || `<circle cx="82" cy="114" r="5" fill="${P.ink}"/><circle cx="118" cy="114" r="5" fill="${P.ink}"/>`}
+  <circle cx="72" cy="130" r="8" fill="${P.pink}" opacity=".6"/><circle cx="128" cy="130" r="8" fill="${P.pink}" opacity=".6"/>
+  <path d="${mouth}" stroke="${P.ink}" stroke-width="4" fill="none" stroke-linecap="round"/>${top}`;
+const TREE = `<rect x="90" y="110" width="20" height="62" rx="4" fill="${P.brown}"/>
+  <circle cx="70" cy="106" r="30" fill="${P.deepgreen}"/><circle cx="130" cy="106" r="30" fill="${P.deepgreen}"/>
+  <circle cx="100" cy="78" r="44" fill="${P.green}"/>`;
+const cloud = (c,dy=0) => `<g transform="translate(0 ${dy})" fill="${c}"><circle cx="70" cy="110" r="30"/>
+  <circle cx="108" cy="94" r="40"/><circle cx="144" cy="114" r="26"/><rect x="40" y="108" width="128" height="34" rx="17"/></g>`;
+const egg = `<ellipse cx="100" cy="112" rx="46" ry="60" fill="#EBC992"/>
+  <path d="M74 96 Q76 78 88 68" stroke="${P.cream}" stroke-width="7" fill="none" stroke-linecap="round"/>`;
+function naScales(){
+  let s='';
+  for(let y=70;y<=160;y+=17) for(let x=48;x<=152;x+=19){
+    const cx=x+(((y/17)|0)%2?9:0), dx=cx-100, dy=y-112;
+    if(dx*dx+dy*dy<46*46) s+=`<path d="M${cx-8} ${y} Q${cx} ${y+11} ${cx+8} ${y}" stroke="${P.deepgreen}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+  }
+  return s;
+}
+function star(cx,cy,R,r){
+  const p=[]; for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r:R;p.push((cx+rr*Math.cos(a)).toFixed(1)+','+(cy+rr*Math.sin(a)).toFixed(1));}
+  return p.join(' ');
+}
+function rays(){
+  let s=''; for(let i=0;i<12;i++){const a=i*Math.PI/6, x1=100+54*Math.cos(a), y1=100+54*Math.sin(a), x2=100+76*Math.cos(a), y2=100+76*Math.sin(a);
+    s+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${P.orange}" stroke-width="8" stroke-linecap="round"/>`;}
+  return s;
+}
+function petals(cx,cy,d,r,c){
+  let s=''; for(let i=0;i<5;i++){const a=-Math.PI/2+i*2*Math.PI/5; s+=`<circle cx="${(cx+d*Math.cos(a)).toFixed(1)}" cy="${(cy+d*Math.sin(a)).toFixed(1)}" r="${r}" fill="${c}"/>`;}
+  return s;
+}
+
+const ART = {
+  /* A */
+  'ÁO': shirt(P.blue),
+  'ÁO MƯA': shirt(P.yellow) + `<path d="M70 42 Q100 10 130 42 Q100 58 70 42Z" fill="${P.mustard}"/>`,
+  'ANH ĐÀO': `<path d="M78 112 Q86 64 112 42 M124 122 Q118 74 112 42" stroke="${P.deepgreen}" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M112 42 Q136 26 156 40 Q134 58 112 42Z" fill="${P.green}"/>
+    <circle cx="76" cy="134" r="26" fill="${P.red}"/><circle cx="126" cy="144" r="26" fill="${P.red}"/>
+    <circle cx="66" cy="124" r="6" fill="${P.cream}" opacity=".7"/><circle cx="116" cy="134" r="6" fill="${P.cream}" opacity=".7"/>`,
+  'AO': `<ellipse cx="100" cy="124" rx="84" ry="42" fill="${P.blue}"/>
+    <path d="M40 120 Q50 114 60 120 M120 140 Q130 134 140 140" stroke="${P.sky}" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="82" cy="118" r="20" fill="${P.green}"/><path d="M82 118 L102 108 L102 124Z" fill="${P.blue}"/>
+    <circle cx="132" cy="110" r="10" fill="${P.pink}"/><circle cx="132" cy="110" r="4" fill="${P.yellow}"/>`,
+  'ẢNH': `<rect x="34" y="48" width="132" height="108" rx="6" fill="${P.ink}"/><rect x="44" y="58" width="112" height="88" fill="${P.sky}"/>
+    <circle cx="130" cy="82" r="12" fill="${P.yellow}"/><path d="M44 146 L84 96 L108 124 L122 108 L156 146Z" fill="${P.green}"/>`,
+  /* B */
+  'BÓNG BAY': `<path d="M128 122 Q118 150 126 190" stroke="${P.ink}" stroke-width="3" fill="none"/>
+    <ellipse cx="132" cy="72" rx="36" ry="44" fill="${P.blue}"/>
+    <path d="M100 134 Q88 158 102 190" stroke="${P.ink}" stroke-width="3" fill="none"/>
+    <ellipse cx="88" cy="84" rx="44" ry="52" fill="${P.red}" style="mix-blend-mode:multiply"/>
+    <path d="M82 136 L94 136 L88 144Z" fill="${P.red}"/>
+    <path d="M62 70 Q64 52 80 44" stroke="${P.paper}" stroke-width="7" fill="none" stroke-linecap="round" opacity=".85"/>`,
+  'BÚT': `<g transform="rotate(-35 100 100)"><rect x="40" y="84" width="100" height="32" fill="${P.yellow}"/>
+    <rect x="40" y="84" width="100" height="10" fill="${P.mustard}"/>
+    <path d="M140 84 L176 100 L140 116Z" fill="${P.tan}"/><path d="M164 95 L176 100 L164 105Z" fill="${P.ink}"/>
+    <rect x="22" y="84" width="20" height="32" rx="4" fill="${P.pink}"/><rect x="38" y="84" width="6" height="32" fill="${P.grey}"/></g>`,
+  'BÁNH': `<path d="M30 168 L170 168" stroke="${P.ink}" stroke-width="5" stroke-linecap="round"/>
+    <rect x="42" y="100" width="116" height="64" rx="6" fill="${P.pink}"/>
+    <path d="M42 112 L42 104 Q42 94 54 94 L146 94 Q158 94 158 104 L158 112 Q148 126 138 112 Q128 126 118 112 Q108 126 98 112 Q88 126 78 112 Q68 126 58 112 Q50 124 42 112Z" fill="${P.cream}"/>
+    <rect x="94" y="58" width="12" height="36" rx="3" fill="${P.blue}"/>
+    <path d="M100 30 Q112 46 100 56 Q88 46 100 30Z" fill="${P.yellow}"/>`,
+  'BÚP BÊ': face({hair:P.yellow, back:`<circle cx="44" cy="126" r="18" fill="${P.yellow}"/><circle cx="156" cy="126" r="18" fill="${P.yellow}"/>`,
+    top:`<path d="M76 62 Q100 46 124 62" stroke="${P.red}" stroke-width="8" fill="none" stroke-linecap="round"/>`}),
+  /* C */
+  'CUA': `<path d="M62 116 L40 82 M138 116 L160 82" stroke="${P.red}" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="40" cy="74" r="18" fill="${P.red}"/><circle cx="160" cy="74" r="18" fill="${P.red}"/>
+    <path d="M40 74 L28 56 L50 62Z M160 74 L172 56 L150 62Z" fill="${P.paper}"/>
+    <path d="M56 126 L28 140 M56 136 L30 158 M144 126 L172 140 M144 136 L170 158" stroke="${P.red}" stroke-width="6" stroke-linecap="round"/>
+    <path d="M88 96 L84 72 M112 96 L116 72" stroke="${P.red}" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="100" cy="122" rx="50" ry="34" fill="${P.red}"/>
+    <circle cx="84" cy="70" r="7" fill="${P.ink}"/><circle cx="116" cy="70" r="7" fill="${P.ink}"/>`,
+  'CÂY': TREE,
+  /* D */
+  'DỪA': `<circle cx="100" cy="114" r="58" fill="${P.green}"/><ellipse cx="100" cy="70" rx="30" ry="14" fill="${P.lime}"/>
+    <path d="M72 120 Q74 96 90 84" stroke="${P.cream}" stroke-width="6" fill="none" stroke-linecap="round" opacity=".6"/>
+    <path d="M108 70 L124 22" stroke="${P.pink}" stroke-width="7" stroke-linecap="round"/>`,
+  'DƯA HẤU': `<path d="M24 86 A76 76 0 0 0 176 86 Z" fill="${P.green}"/><path d="M36 86 A64 64 0 0 0 164 86 Z" fill="${P.cream}"/>
+    <path d="M42 86 A58 58 0 0 0 158 86 Z" fill="${P.red}"/>
+    <g fill="${P.ink}"><ellipse cx="80" cy="104" rx="3" ry="5"/><ellipse cx="100" cy="114" rx="3" ry="5"/><ellipse cx="120" cy="104" rx="3" ry="5"/><ellipse cx="90" cy="128" rx="3" ry="5"/><ellipse cx="112" cy="130" rx="3" ry="5"/></g>`,
+  'DÙ': `<path d="M100 100 L100 160 Q100 176 86 176 Q74 176 74 164" stroke="${P.ink}" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M100 40 L100 28" stroke="${P.ink}" stroke-width="5" stroke-linecap="round"/>
+    <path d="M28 100 Q28 40 100 40 Q172 40 172 100 Q154 88 136 100 Q118 88 100 100 Q82 88 64 100 Q46 88 28 100Z" fill="${P.red}"/>
+    <path d="M100 40 Q78 60 64 100 M100 40 Q122 60 136 100" stroke="${P.paper}" stroke-width="3" fill="none" opacity=".5"/>`,
+  'DÂU': `<path d="M100 174 C58 152 38 102 52 78 Q100 60 148 78 C162 102 142 152 100 174Z" fill="${P.red}"/>
+    <g fill="${P.yellow}"><ellipse cx="78" cy="100" rx="3" ry="5"/><ellipse cx="100" cy="94" rx="3" ry="5"/><ellipse cx="122" cy="100" rx="3" ry="5"/><ellipse cx="88" cy="122" rx="3" ry="5"/><ellipse cx="112" cy="122" rx="3" ry="5"/><ellipse cx="100" cy="146" rx="3" ry="5"/></g>
+    <path d="M66 76 L82 54 L92 70 L100 46 L108 70 L118 54 L134 76 Q100 90 66 76Z" fill="${P.green}"/>`,
+  /* E */
+  'EM BÉ': face({hair:null, top:`<path d="M94 70 Q96 56 110 60" stroke="${P.ink}" stroke-width="4" fill="none" stroke-linecap="round"/>`}),
+  'EGG': egg,
+  'EARTH': `<circle cx="100" cy="106" r="62" fill="${P.blue}"/>
+    <path d="M58 76 Q80 54 104 72 Q100 98 78 104 Q54 100 58 76Z M112 118 Q142 102 154 128 Q144 156 118 152 Q102 136 112 118Z M120 60 Q134 54 140 66 Q130 76 120 60Z" fill="${P.green}"/>`,
+  /* F */
+  'FROG': `<ellipse cx="100" cy="132" rx="64" ry="40" fill="${P.green}"/>
+    <circle cx="70" cy="88" r="22" fill="${P.green}"/><circle cx="130" cy="88" r="22" fill="${P.green}"/>
+    <circle cx="70" cy="88" r="11" fill="${P.paper}"/><circle cx="130" cy="88" r="11" fill="${P.paper}"/>
+    <circle cx="72" cy="89" r="5" fill="${P.ink}"/><circle cx="128" cy="89" r="5" fill="${P.ink}"/>
+    <path d="M76 130 Q100 148 124 130" stroke="${P.ink}" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="62" cy="128" r="7" fill="${P.pink}" opacity=".6"/><circle cx="138" cy="128" r="7" fill="${P.pink}" opacity=".6"/>`,
+  /* G */
+  'GẤU': `<circle cx="58" cy="62" r="22" fill="${P.brown}"/><circle cx="142" cy="62" r="22" fill="${P.brown}"/>
+    <circle cx="58" cy="62" r="10" fill="${P.tan}"/><circle cx="142" cy="62" r="10" fill="${P.tan}"/>
+    <circle cx="100" cy="112" r="60" fill="${P.brown}"/><ellipse cx="100" cy="134" rx="26" ry="20" fill="${P.tan}"/>
+    <ellipse cx="100" cy="126" rx="9" ry="6" fill="${P.ink}"/>
+    <circle cx="78" cy="102" r="6" fill="${P.ink}"/><circle cx="122" cy="102" r="6" fill="${P.ink}"/>`,
+  'GỐI': `<path d="M36 66 Q100 52 164 66 Q176 110 164 154 Q100 168 36 154 Q24 110 36 66Z" fill="${P.blue}"/>
+    <g fill="${P.cream}" opacity=".85">${[70,100,130].map(x=>[86,112,138].map(y=>`<circle cx="${x}" cy="${y}" r="5"/>`).join('')).join('')}</g>`,
+  'GƯƠNG': `<rect x="92" y="164" width="16" height="22" rx="4" fill="${P.mustard}"/>
+    <ellipse cx="100" cy="98" rx="56" ry="70" fill="${P.mustard}"/><ellipse cx="100" cy="98" rx="44" ry="58" fill="${P.sky}"/>
+    <path d="M78 68 L94 52 M76 92 L108 60" stroke="${P.cream}" stroke-width="5" stroke-linecap="round"/>`,
+  /* H */
+  'HOA': `<path d="M100 110 L100 182" stroke="${P.green}" stroke-width="6" stroke-linecap="round"/>
+    <path d="M100 156 Q126 132 148 144 Q126 166 100 156Z" fill="${P.green}"/>
+    ${petals(100,86,30,24,P.pink)}<circle cx="100" cy="86" r="17" fill="${P.yellow}"/>`,
+  'HỘP': `<path d="M40 88 L100 66 L160 88 L100 110Z" fill="${P.tan}"/>
+    <path d="M40 88 L100 110 L100 176 L40 154Z" fill="#C08A55"/><path d="M160 88 L100 110 L100 176 L160 154Z" fill="${P.brown}"/>
+    <path d="M70 77 L130 99" stroke="${P.cream}" stroke-width="8" opacity=".6"/>`,
+  /* I */
+  'ICE CREAM': `<path d="M68 100 L132 100 L100 180Z" fill="#E3A857"/>
+    <path d="M76 112 L116 152 M92 104 L122 134 M124 112 L84 152 M108 104 L78 134" stroke="${P.brown}" stroke-width="3" opacity=".6"/>
+    <circle cx="100" cy="76" r="38" fill="${P.pink}"/><path d="M62 92 Q72 104 82 94 Q92 106 102 94 Q112 106 122 94 Q132 104 138 90 L138 100 L62 100Z" fill="${P.pink}"/>
+    <circle cx="104" cy="34" r="10" fill="${P.red}"/><path d="M104 26 Q108 14 118 12" stroke="${P.deepgreen}" stroke-width="3" fill="none"/>`,
+  'IGLOO': `<path d="M24 162 A76 76 0 0 1 176 162Z" fill="#DCE8F0"/>
+    <path d="M36 128 L164 128 M54 102 L146 102 M76 84 L124 84 M70 102 L70 128 M110 102 L110 128 M96 84 L96 102 M50 128 L50 162 M140 128 L140 162 M100 128 L100 140" stroke="${P.sky}" stroke-width="4"/>
+    <path d="M80 162 L80 140 A20 20 0 0 1 120 140 L120 162Z" fill="${P.ink}"/>`,
+  /* J */
+  'JAM': `<rect x="56" y="74" width="88" height="98" rx="14" fill="${P.red}"/>
+    <rect x="52" y="56" width="96" height="24" rx="6" fill="${P.mustard}"/>
+    <rect x="72" y="104" width="56" height="36" rx="4" fill="${P.cream}"/>
+    <path d="M100 132 C88 126 84 116 92 112 Q100 110 100 118 Q100 110 108 112 C116 116 112 126 100 132Z" fill="${P.red}"/>`,
+  'JUICE': `<path d="M112 60 L134 24" stroke="${P.pink}" stroke-width="7" stroke-linecap="round"/>
+    <path d="M62 56 L138 56 L128 176 L72 176Z" fill="${P.orange}"/><path d="M62 56 L138 56 L136 74 L64 74Z" fill="${P.yellow}"/>
+    <circle cx="140" cy="60" r="18" fill="${P.yellow}"/><circle cx="140" cy="60" r="12" fill="${P.orange}" opacity=".5"/>`,
+  'JACKET': shirt(P.green) + `<path d="M100 56 L100 170" stroke="${P.deepgreen}" stroke-width="4"/>`,
+  /* K */
+  'KẸO': `<path d="M66 100 L28 74 L34 100 L28 126Z M134 100 L172 74 L166 100 L172 126Z" fill="${P.pink}"/>
+    <ellipse cx="100" cy="100" rx="40" ry="30" fill="${P.pink}"/>
+    <path d="M78 76 Q90 100 78 124 M100 70 Q112 100 100 130 M122 76 Q134 100 122 124" stroke="${P.cream}" stroke-width="5" fill="none"/>`,
+  'KÍNH': `<path d="M24 92 L38 96 M176 92 L162 96" stroke="${P.ink}" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="66" cy="104" r="30" fill="${P.sky}" stroke="${P.ink}" stroke-width="8"/>
+    <circle cx="134" cy="104" r="30" fill="${P.sky}" stroke="${P.ink}" stroke-width="8"/>
+    <path d="M94 98 Q100 90 106 98" stroke="${P.ink}" stroke-width="7" fill="none"/>
+    <path d="M52 96 L64 84 M120 96 L132 84" stroke="${P.cream}" stroke-width="5" stroke-linecap="round"/>`,
+  /* L */
+  'LÊ': `<path d="M100 54 Q98 40 106 30" stroke="${P.ink}" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M104 40 Q124 22 146 34 Q126 52 104 40Z" fill="${P.green}"/>
+    <path d="M100 54 C84 54 82 80 76 94 C52 114 54 170 100 170 C146 170 148 114 124 94 C118 80 116 54 100 54Z" fill="${P.lime}"/>
+    <path d="M70 130 Q70 112 82 102" stroke="${P.cream}" stroke-width="6" fill="none" stroke-linecap="round" opacity=".7"/>`,
+  'LỬA': `<path d="M100 26 C120 68 158 86 152 132 C148 164 124 178 100 178 C76 178 52 164 48 132 C44 100 70 90 76 62 C86 84 94 70 100 26Z" fill="${P.orange}"/>
+    <path d="M100 92 C110 112 126 124 122 146 C118 164 110 172 100 172 C90 172 80 164 78 146 C76 128 92 116 100 92Z" fill="${P.yellow}"/>`,
+  /* M */
+  'MÂY': cloud(P.sky),
+  'MƯA': cloud(P.grey,-34) + `<g fill="${P.blue}">${[[64,128],[100,140],[136,128],[82,166],[118,170]].map(([x,y])=>`<path d="M${x} ${y} q9 15 0 22 q-9 -7 0 -22Z"/>`).join('')}</g>`,
+  'MẶT TRỜI': rays() + `<circle cx="100" cy="100" r="44" fill="${P.yellow}"/>`,
+  'MŨ': `<path d="M48 132 Q48 58 100 58 Q152 58 152 132Z" fill="${P.red}"/>
+    <path d="M48 118 L152 118 L152 132 L48 132Z" fill="${P.ink}"/>
+    <ellipse cx="100" cy="134" rx="76" ry="12" fill="${P.red}"/><circle cx="100" cy="56" r="10" fill="${P.yellow}"/>`,
+  /* N */
+  'NẤM': `<path d="M78 104 L122 104 L128 166 Q100 178 72 166 Z" fill="${P.yellow}"/>
+    <path d="M26 112 C26 58 62 32 100 32 C138 32 174 58 174 112 Q100 100 26 112Z" fill="${P.red}"/>
+    <circle cx="68" cy="70" r="11" fill="${P.paper}"/><circle cx="114" cy="52" r="8" fill="${P.paper}"/>
+    <circle cx="142" cy="84" r="10" fill="${P.paper}"/><circle cx="96" cy="86" r="6" fill="${P.paper}"/>
+    <path d="M40 174 Q100 164 160 174" stroke="${P.ink}" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+  'NA': `<circle cx="100" cy="112" r="60" fill="${P.green}"/>${naScales()}
+    <path d="M100 54 L100 34" stroke="${P.ink}" stroke-width="6" stroke-linecap="round"/>
+    <path d="M100 42 Q124 18 150 32 Q126 54 100 42Z" fill="${P.deepgreen}"/>`,
+  'NƠ': `<path d="M100 100 L40 62 Q26 100 40 138Z M100 100 L160 62 Q174 100 160 138Z" fill="${P.pink}"/>
+    <path d="M92 104 L76 170 L92 160 M108 104 L124 170 L108 160" stroke="${P.pink}" stroke-width="10" fill="none" stroke-linejoin="round"/>
+    <circle cx="100" cy="100" r="16" fill="${P.red}"/>`,
+  'NẾN': `<path d="M100 28 Q114 48 100 62 Q86 48 100 28Z" fill="${P.yellow}"/><path d="M100 60 L100 76" stroke="${P.ink}" stroke-width="4"/>
+    <rect x="78" y="76" width="44" height="96" rx="5" fill="${P.blue}"/>
+    <path d="M78 84 Q78 76 86 76 L114 76 Q122 76 122 84 L122 98 Q116 106 112 96 L112 90 Q104 100 100 92 Q94 104 88 94 L84 92 Q80 100 78 96Z" fill="${P.cream}"/>`,
+  'NỒI': `<path d="M30 104 L44 104 M156 104 L170 104" stroke="${P.ink}" stroke-width="10" stroke-linecap="round"/>
+    <path d="M40 92 L160 92 L152 160 Q100 174 48 160Z" fill="${P.grey}"/>
+    <ellipse cx="100" cy="90" rx="66" ry="14" fill="${P.blue}"/><rect x="90" y="66" width="20" height="14" rx="5" fill="${P.ink}"/>`,
+  /* O */
+  'ONG': `<ellipse cx="86" cy="66" rx="20" ry="30" fill="${P.blue}" opacity=".5" transform="rotate(-22 86 66)"/>
+    <ellipse cx="118" cy="66" rx="20" ry="30" fill="${P.teal}" opacity=".55" transform="rotate(18 118 66)"/>
+    <clipPath id="beeclip"><ellipse cx="100" cy="114" rx="58" ry="40"/></clipPath>
+    <ellipse cx="100" cy="114" rx="58" ry="40" fill="${P.yellow}"/>
+    <g clip-path="url(#beeclip)" fill="${P.ink}"><rect x="86" y="60" width="15" height="110"/><rect x="118" y="60" width="15" height="110"/></g>
+    <path d="M157 114 L176 114" stroke="${P.ink}" stroke-width="5" stroke-linecap="round"/><circle cx="64" cy="106" r="5" fill="${P.ink}"/>`,
+  'OWL': `<path d="M52 42 L68 78 L86 58Z M148 42 L132 78 L114 58Z" fill="${P.brown}"/>
+    <ellipse cx="100" cy="114" rx="54" ry="64" fill="${P.brown}"/><ellipse cx="100" cy="140" rx="32" ry="34" fill="${P.tan}"/>
+    <path d="M86 132 l7 7 l7 -7 l7 7 l7 -7 M86 150 l7 7 l7 -7 l7 7 l7 -7" stroke="${P.brown}" stroke-width="3" fill="none" stroke-linejoin="round"/>
+    <circle cx="80" cy="94" r="20" fill="${P.paper}"/><circle cx="120" cy="94" r="20" fill="${P.paper}"/>
+    <circle cx="82" cy="96" r="9" fill="${P.ink}"/><circle cx="118" cy="96" r="9" fill="${P.ink}"/>
+    <path d="M93 110 L107 110 L100 122Z" fill="${P.orange}"/>`,
+  'OCTOPUS': `${[48,72,96,120,144].map((x,i)=>`<path d="M${x+4} 108 q${i%2?12:-12} 30 0 50 q${i%2?-10:10} 14 2 26" stroke="${P.pink}" stroke-width="14" fill="none" stroke-linecap="round"/>`).join('')}
+    <ellipse cx="100" cy="84" rx="56" ry="50" fill="${P.pink}"/>
+    <circle cx="80" cy="88" r="8" fill="${P.ink}"/><circle cx="120" cy="88" r="8" fill="${P.ink}"/>
+    <path d="M90 106 Q100 114 110 106" stroke="${P.ink}" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+  /* P */
+  'PIN': `<rect x="84" y="34" width="32" height="16" rx="3" fill="${P.ink}"/>
+    <rect x="56" y="46" width="88" height="130" rx="12" fill="${P.ink}"/>
+    <path d="M56 58 Q56 46 68 46 L132 46 Q144 46 144 58 L144 96 L56 96Z" fill="${P.orange}"/>
+    <path d="M100 116 L100 148 M84 132 L116 132" stroke="${P.cream}" stroke-width="7" stroke-linecap="round"/>`,
+  'PIZZA': `<path d="M100 178 L38 56 Q100 30 162 56Z" fill="#F2C14E"/>
+    <path d="M38 56 Q100 30 162 56 L154 72 Q100 48 46 72Z" fill="#D98A3A"/>
+    <g fill="${P.red}"><circle cx="86" cy="88" r="12"/><circle cx="120" cy="96" r="11"/><circle cx="100" cy="132" r="10"/></g>
+    <g fill="${P.green}"><circle cx="106" cy="76" r="4"/><circle cx="94" cy="112" r="4"/><circle cx="112" cy="150" r="3"/></g>`,
+  /* Q */
+  'QUÀ': `<rect x="46" y="94" width="108" height="78" fill="${P.red}"/><rect x="40" y="76" width="120" height="26" fill="#C93A2E"/>
+    <rect x="92" y="76" width="16" height="96" fill="${P.yellow}"/>
+    <ellipse cx="80" cy="62" rx="22" ry="12" fill="${P.yellow}" transform="rotate(20 80 62)"/>
+    <ellipse cx="120" cy="62" rx="22" ry="12" fill="${P.yellow}" transform="rotate(-20 120 62)"/><circle cx="100" cy="72" r="9" fill="${P.mustard}"/>`,
+  'QUẢ BÓNG': `<circle cx="100" cy="106" r="60" fill="${P.blue}"/>
+    <path d="M44 86 Q100 120 156 86 M54 146 Q100 116 146 146 M100 46 Q76 106 100 166" stroke="${P.cream}" stroke-width="7" fill="none"/>`,
+  'QUẢ TRỨNG': egg,
+  /* R */
+  'RÙA': `<path d="M150 104 L176 98 M160 150 L170 162 M40 150 L30 162 M36 120 L22 124" stroke="${P.lime}" stroke-width="16" stroke-linecap="round"/>
+    <circle cx="170" cy="100" r="18" fill="${P.lime}"/><circle cx="176" cy="96" r="4" fill="${P.ink}"/>
+    <path d="M36 136 Q36 62 100 62 Q164 62 164 136Z" fill="${P.green}"/>
+    <path d="M74 88 L100 78 L126 88 L126 114 L100 124 L74 114Z M36 120 L74 114 M164 120 L126 114 M100 62 L100 78 M100 124 L100 136" stroke="${P.deepgreen}" stroke-width="4" fill="none"/>`,
+  'RẮN': `<path d="M28 160 Q60 112 90 142 Q120 172 140 124 Q152 92 132 72" stroke="${P.green}" stroke-width="24" fill="none" stroke-linecap="round"/>
+    <circle cx="128" cy="62" r="20" fill="${P.green}"/><circle cx="122" cy="56" r="4" fill="${P.ink}"/>
+    <path d="M110 66 L96 64 M96 64 L90 58 M96 64 L90 70" stroke="${P.red}" stroke-width="3" stroke-linecap="round"/>`,
+  'RỪNG': `<g transform="translate(-14 46) scale(.62)">${TREE}</g><g transform="translate(90 46) scale(.62)">${TREE}</g><g transform="translate(25 14) scale(.78)">${TREE}</g>`,
+  /* S */
+  'SAO': `<polygon points="${star(100,106,74,32)}" fill="${P.yellow}" stroke="${P.yellow}" stroke-width="12" stroke-linejoin="round"/>
+    <circle cx="86" cy="104" r="5" fill="${P.ink}"/><circle cx="114" cy="104" r="5" fill="${P.ink}"/>
+    <path d="M90 120 Q100 128 110 120" stroke="${P.ink}" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+  'SÁCH': `<path d="M100 64 Q66 46 26 56 L26 162 Q66 152 100 170 Q134 152 174 162 L174 56 Q134 46 100 64Z" fill="${P.blue}"/>
+    <path d="M100 70 Q70 54 36 62 L36 152 Q70 144 100 160Z M100 70 Q130 54 164 62 L164 152 Q130 144 100 160Z" fill="${P.cream}"/>
+    <path d="M50 84 L86 88 M50 102 L86 106 M50 120 L80 124 M114 88 L150 84 M114 106 L150 102 M114 124 L144 120" stroke="${P.sky}" stroke-width="4" stroke-linecap="round"/>`,
+  'SỮA': `<path d="M58 70 L80 38 L120 38 L142 70Z" fill="${P.blue}"/><rect x="88" y="26" width="24" height="14" fill="${P.blue}"/>
+    <rect x="58" y="70" width="84" height="104" fill="${P.cream}" stroke="${P.blue}" stroke-width="4"/>
+    <rect x="58" y="118" width="84" height="30" fill="${P.blue}"/>
+    <path d="M100 82 Q112 98 100 108 Q88 98 100 82Z" fill="${P.sky}"/>`,
+  /* T */
+  'TÁO': `<path d="M100 66 Q98 46 108 32" stroke="${P.ink}" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M104 50 Q128 26 154 38 Q130 62 104 50Z" fill="${P.green}"/>
+    <path d="M100 66 C70 46 34 62 38 106 C42 150 74 174 100 162 C126 174 158 150 162 106 C166 62 130 46 100 66Z" fill="${P.red}"/>
+    <path d="M60 94 Q62 78 76 70" stroke="${P.paper}" stroke-width="8" fill="none" stroke-linecap="round" opacity=".85"/>`,
+  'TIM': `<path d="M100 170 C40 128 28 92 44 68 C60 46 92 50 100 76 C108 50 140 46 156 68 C172 92 160 128 100 170Z" fill="${P.red}"/>
+    <path d="M58 86 Q62 70 76 66" stroke="${P.cream}" stroke-width="7" fill="none" stroke-linecap="round" opacity=".7"/>`,
+  'TÀU': `<path d="M100 34 L100 116" stroke="${P.ink}" stroke-width="5"/><path d="M104 38 L150 106 L104 106Z" fill="${P.yellow}"/>
+    <path d="M96 52 L62 106 L96 106Z" fill="${P.cream}" stroke="${P.ink}" stroke-width="2"/>
+    <path d="M30 116 L170 116 L150 152 L50 152Z" fill="${P.red}"/>
+    <path d="M20 166 Q40 154 60 166 Q80 178 100 166 Q120 154 140 166 Q160 178 180 166" stroke="${P.blue}" stroke-width="6" fill="none" stroke-linecap="round"/>`,
+  /* U */
+  'ỦNG': `<g transform="translate(26 6)"><path d="M58 46 L96 46 L96 138 L130 138 Q148 138 148 156 L148 170 L58 170Z" fill="${P.red}"/></g>
+    <path d="M44 52 L82 52 L82 140 L116 140 Q134 140 134 158 L134 172 L44 172Z" fill="${P.yellow}"/>
+    <rect x="40" y="46" width="46" height="12" rx="4" fill="${P.mustard}"/>`,
+  /* V */
+  'VỊT': `<path d="M20 160 Q50 150 80 160 Q110 170 140 160 Q160 152 180 160" stroke="${P.blue}" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <ellipse cx="110" cy="126" rx="58" ry="34" fill="${P.yellow}"/><circle cx="72" cy="80" r="28" fill="${P.yellow}"/>
+    <path d="M46 80 L18 88 L46 96Z" fill="${P.orange}"/><circle cx="68" cy="74" r="4.5" fill="${P.ink}"/>
+    <path d="M100 122 Q126 102 150 124 Q124 142 100 122Z" fill="${P.mustard}"/>`,
+  'VÁY': `<path d="M80 34 L84 56 M120 34 L116 56" stroke="${P.pink}" stroke-width="6" stroke-linecap="round"/>
+    <path d="M78 54 L122 54 L126 92 L162 172 L38 172 L74 92Z" fill="${P.pink}"/>
+    <rect x="72" y="86" width="56" height="12" rx="4" fill="${P.red}"/>
+    <path d="M60 148 Q70 140 80 148 M100 156 Q110 148 120 156 M128 140 Q136 134 144 140" stroke="${P.cream}" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+  /* W */
+  'WATER': `<path d="M100 30 C120 72 152 100 152 132 C152 160 130 178 100 178 C70 178 48 160 48 132 C48 100 80 72 100 30Z" fill="${P.blue}"/>
+    <path d="M72 138 Q72 116 86 104" stroke="${P.cream}" stroke-width="7" fill="none" stroke-linecap="round" opacity=".7"/>`,
+  'WINDOW': `<path d="M36 40 Q64 80 40 150 L54 150 Q74 90 64 40Z M164 40 Q136 80 160 150 L146 150 Q126 90 136 40Z" fill="${P.red}"/>
+    <rect x="48" y="46" width="104" height="110" fill="${P.sky}" stroke="${P.ink}" stroke-width="8"/>
+    <path d="M100 46 L100 156 M48 100 L152 100" stroke="${P.ink}" stroke-width="6"/>
+    <rect x="34" y="36" width="132" height="10" rx="4" fill="${P.ink}"/>`,
+  /* X */
+  'XE': `<path d="M24 136 L24 112 Q26 98 44 96 L62 96 L80 68 Q85 62 95 62 L132 62 Q142 62 148 70 L166 96 Q178 98 178 112 L178 136Z" fill="${P.blue}"/>
+    <path d="M70 96 L86 72 L110 72 L110 96Z M120 96 L120 72 L138 72 L154 96Z" fill="${P.paper}"/>
+    <circle cx="60" cy="140" r="20" fill="${P.ink}"/><circle cx="60" cy="140" r="7" fill="${P.paper}"/>
+    <circle cx="144" cy="140" r="20" fill="${P.ink}"/><circle cx="144" cy="140" r="7" fill="${P.paper}"/>
+    <rect x="164" y="104" width="12" height="8" rx="3" fill="${P.yellow}"/>`,
+  'XOÀI': `<path d="M118 40 Q140 24 160 36 Q140 52 118 40Z" fill="${P.green}"/>
+    <ellipse cx="96" cy="112" rx="50" ry="64" fill="${P.yellow}" transform="rotate(28 96 112)"/>
+    <path d="M60 116 Q60 92 78 78" stroke="${P.cream}" stroke-width="7" fill="none" stroke-linecap="round" opacity=".7"/>`,
+  'XÔ': `<path d="M56 78 Q100 6 144 78" stroke="${P.ink}" stroke-width="6" fill="none"/>
+    <path d="M52 76 L148 76 L134 172 L66 172Z" fill="${P.teal}"/><ellipse cx="100" cy="76" rx="48" ry="10" fill="${P.deepgreen}"/>
+    <path d="M62 110 L138 110" stroke="${P.cream}" stroke-width="5" opacity=".5"/>`,
+  'XƯƠNG RỒNG': `<path d="M84 112 L64 112 L64 82 M116 98 L136 98 L136 70" stroke="${P.green}" stroke-width="22" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="82" y="44" width="36" height="110" rx="18" fill="${P.green}"/>
+    <path d="M100 60 L100 140" stroke="${P.deepgreen}" stroke-width="3"/>
+    <path d="M60 146 L140 146 L130 182 L70 182Z" fill="${P.orange}"/><rect x="54" y="140" width="92" height="12" rx="3" fill="#C9541F"/>
+    <circle cx="100" cy="42" r="8" fill="${P.pink}"/>`,
+  /* Y */
+  'Y TÁ': face({hair:P.ink, top:`<path d="M60 70 L140 70 L132 40 L68 40Z" fill="${P.cream}" stroke="${P.sky}" stroke-width="3"/>
+    <path d="M100 46 L100 64 M91 55 L109 55" stroke="${P.red}" stroke-width="6" stroke-linecap="round"/>`}),
+  'YO-YO': `<path d="M100 22 L100 74" stroke="${P.ink}" stroke-width="3"/><circle cx="100" cy="18" r="7" fill="none" stroke="${P.ink}" stroke-width="3"/>
+    <circle cx="100" cy="122" r="54" fill="${P.red}"/><circle cx="100" cy="122" r="36" fill="#C93A2E"/>
+    <circle cx="100" cy="122" r="10" fill="${P.yellow}"/>`,
+  /* Z */
+  'ZIGZAG': `<path d="M24 140 L56 70 L88 140 L120 70 L152 140 L176 88" stroke="${P.red}" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+  'ZERO': `<ellipse cx="100" cy="104" rx="46" ry="66" fill="none" stroke="${P.blue}" stroke-width="22"/>`
+};
+/* ---- đợt 2 ---- */
+const GREY='#8C9AB0', GREY2='#6F7E96', OFF='#ECE5D8', EDGE='#D9CFC0';
+const dotsIn = (cx,cy,R,step,r,c) => { let s=''; for(let y=cy-R;y<=cy+R;y+=step) for(let x=cx-R;x<=cx+R;x+=step){ const o=((y/step)|0)%2?step/2:0, X=x+o; if((X-cx)**2+(y-cy)**2<(R-6)**2) s+=`<circle cx="${X}" cy="${y}" r="${r}" fill="${c}"/>`; } return s; };
+const wave = (y,a,c) => { let d=`M10 ${y}`; for(let x=10;x<190;x+=30) d+=` Q${x+15} ${y+(((x-10)/30)%2?a:-a)} ${x+30} ${y}`; return `<path d="${d} L190 200 L10 200Z" fill="${c}"/>`; };
+Object.assign(ART, {
+  'BÒ': `<path d="M60 60 Q42 42 46 24 Q62 42 74 52Z M140 60 Q158 42 154 24 Q138 42 126 52Z" fill="${P.tan}"/>
+    <ellipse cx="42" cy="84" rx="22" ry="11" fill="${OFF}" stroke="${EDGE}" stroke-width="3" transform="rotate(-20 42 84)"/>
+    <ellipse cx="158" cy="84" rx="22" ry="11" fill="${OFF}" stroke="${EDGE}" stroke-width="3" transform="rotate(20 158 84)"/>
+    <path d="M56 58 Q100 42 144 58 Q156 100 142 140 L58 140 Q44 100 56 58Z" fill="${P.cream}" stroke="${EDGE}" stroke-width="3"/>
+    <path d="M118 54 Q142 58 146 84 Q128 92 118 74Z M58 100 Q70 96 72 112 Q62 120 54 112Z" fill="${P.ink}"/>
+    <circle cx="80" cy="96" r="6" fill="${P.ink}"/><circle cx="120" cy="96" r="6" fill="${P.ink}"/>
+    <ellipse cx="100" cy="146" rx="46" ry="28" fill="${P.pink}"/>
+    <ellipse cx="84" cy="146" rx="5" ry="8" fill="#C25A7C"/><ellipse cx="116" cy="146" rx="5" ry="8" fill="#C25A7C"/>`,
+  'DÊ': `<path d="M80 62 Q60 28 88 26 M120 62 Q140 28 112 26" stroke="${P.brown}" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <ellipse cx="50" cy="86" rx="22" ry="9" fill="${EDGE}" transform="rotate(15 50 86)"/><ellipse cx="150" cy="86" rx="22" ry="9" fill="${EDGE}" transform="rotate(-15 150 86)"/>
+    <path d="M90 150 L100 188 L110 150Z" fill="${EDGE}"/>
+    <path d="M66 64 Q100 48 134 64 L124 144 Q100 166 76 144Z" fill="${OFF}" stroke="${EDGE}" stroke-width="3"/>
+    <circle cx="84" cy="96" r="6" fill="${P.ink}"/><circle cx="116" cy="96" r="6" fill="${P.ink}"/>
+    <ellipse cx="100" cy="140" rx="22" ry="14" fill="${EDGE}"/>
+    <path d="M92 137 L96 142 M108 137 L104 142" stroke="${P.ink}" stroke-width="3" stroke-linecap="round"/>`,
+  'ÉN': `<path d="M96 104 Q70 40 24 52 Q56 72 84 116Z" fill="${P.blue}"/>
+    <path d="M112 104 Q146 46 186 60 Q152 80 124 116Z" fill="${P.blue}"/>
+    <path d="M130 114 L180 146 L150 120 L170 160 L120 124Z" fill="${P.ink}"/>
+    <ellipse cx="104" cy="114" rx="38" ry="18" fill="${P.ink}"/><ellipse cx="102" cy="122" rx="24" ry="8" fill="${P.cream}"/>
+    <circle cx="70" cy="108" r="17" fill="${P.ink}"/><circle cx="64" cy="118" r="6" fill="${P.red}"/>
+    <path d="M55 103 L40 108 L55 113Z" fill="${P.ink}"/><circle cx="66" cy="104" r="3" fill="${P.cream}"/>`,
+  'ELEPHANT': `<ellipse cx="50" cy="96" rx="34" ry="44" fill="${GREY2}"/><ellipse cx="150" cy="96" rx="34" ry="44" fill="${GREY2}"/>
+    <path d="M100 110 Q98 150 116 170 Q124 178 132 170" stroke="${GREY}" stroke-width="24" fill="none" stroke-linecap="round"/>
+    <circle cx="100" cy="92" r="48" fill="${GREY}"/>
+    <path d="M78 122 Q70 136 80 144 M122 122 Q130 136 120 144" stroke="${P.cream}" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <circle cx="82" cy="86" r="6" fill="${P.ink}"/><circle cx="118" cy="86" r="6" fill="${P.ink}"/>`,
+  'FOX': `<path d="M42 68 L48 22 L86 52Z M158 68 L152 22 L114 52Z" fill="${P.orange}"/>
+    <path d="M52 58 L54 34 L72 50Z M148 58 L146 34 L128 50Z" fill="${P.ink}"/>
+    <path d="M34 64 Q100 40 166 64 Q152 122 100 162 Q48 122 34 64Z" fill="${P.orange}"/>
+    <path d="M44 90 Q76 98 100 120 Q124 98 156 90 Q146 128 100 162 Q54 128 44 90Z" fill="${P.cream}"/>
+    <circle cx="100" cy="154" r="8" fill="${P.ink}"/>
+    <circle cx="78" cy="86" r="6" fill="${P.ink}"/><circle cx="122" cy="86" r="6" fill="${P.ink}"/>`,
+  'GẤC': `<circle cx="100" cy="116" r="58" fill="${P.red}"/>${dotsIn(100,116,58,14,3,'#B8321F')}
+    <path d="M100 58 L100 40" stroke="${P.deepgreen}" stroke-width="6" stroke-linecap="round"/>
+    <path d="M100 60 L76 46 L90 64 L100 48 L110 64 L124 46Z" fill="${P.green}"/>`,
+  'HỔ': `<circle cx="52" cy="60" r="20" fill="${P.orange}"/><circle cx="148" cy="60" r="20" fill="${P.orange}"/>
+    <circle cx="52" cy="60" r="9" fill="${P.ink}"/><circle cx="148" cy="60" r="9" fill="${P.ink}"/>
+    <circle cx="100" cy="112" r="62" fill="${P.orange}"/>
+    <path d="M100 52 L100 74 M84 54 L88 72 M116 54 L112 72 M40 102 L60 106 M38 122 L58 120 M160 102 L140 106 M162 122 L142 120" stroke="${P.ink}" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="84" cy="140" rx="20" ry="16" fill="${P.cream}"/><ellipse cx="116" cy="140" rx="20" ry="16" fill="${P.cream}"/>
+    <path d="M91 125 L109 125 L100 136Z" fill="${P.pink}"/>
+    <circle cx="80" cy="102" r="7" fill="${P.ink}"/><circle cx="120" cy="102" r="7" fill="${P.ink}"/>`,
+  'HÀNH': `<path d="M92 66 L80 18 M100 62 L102 12 M108 66 L122 22" stroke="${P.green}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M100 60 C142 80 158 122 142 152 C130 172 70 172 58 152 C42 122 58 80 100 60Z" fill="#B5528A"/>
+    <path d="M100 66 Q78 110 86 166 M100 66 Q122 110 114 166" stroke="#D987B3" stroke-width="4" fill="none"/>
+    <path d="M88 168 L84 184 M100 170 L100 186 M112 168 L116 184" stroke="${P.tan}" stroke-width="3" stroke-linecap="round"/>`,
+  'HƯƠU': `<path d="M76 66 L64 30 M68 46 L48 38 M66 36 L56 18 M124 66 L136 30 M132 46 L152 38 M134 36 L144 18" stroke="${P.brown}" stroke-width="7" stroke-linecap="round"/>
+    <ellipse cx="52" cy="84" rx="22" ry="10" fill="#C08A55" transform="rotate(-25 52 84)"/><ellipse cx="148" cy="84" rx="22" ry="10" fill="#C08A55" transform="rotate(25 148 84)"/>
+    <path d="M70 70 Q100 54 130 70 Q136 120 112 164 Q100 172 88 164 Q64 120 70 70Z" fill="#C08A55"/>
+    <g fill="${P.cream}" opacity=".85"><circle cx="86" cy="78" r="4"/><circle cx="114" cy="80" r="4"/><circle cx="100" cy="70" r="3"/></g>
+    <circle cx="86" cy="106" r="6" fill="${P.ink}"/><circle cx="114" cy="106" r="6" fill="${P.ink}"/>
+    <ellipse cx="100" cy="158" rx="12" ry="9" fill="${P.ink}"/>`,
+  'ISLAND': `<ellipse cx="100" cy="162" rx="90" ry="22" fill="${P.blue}"/>
+    <path d="M38 162 Q100 118 162 162Z" fill="${P.yellow}"/>
+    <path d="M100 148 Q96 100 112 66" stroke="${P.brown}" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <g fill="${P.green}"><ellipse cx="88" cy="68" rx="28" ry="9" transform="rotate(22 88 68)"/><ellipse cx="138" cy="66" rx="28" ry="9" transform="rotate(-22 138 66)"/>
+    <ellipse cx="98" cy="50" rx="24" ry="8" transform="rotate(55 98 50)"/><ellipse cx="128" cy="50" rx="24" ry="8" transform="rotate(-55 128 50)"/></g>
+    <circle cx="110" cy="74" r="6" fill="${P.brown}"/><circle cx="120" cy="72" r="6" fill="${P.brown}"/>`,
+  'INSECT': `<path d="M62 96 L36 84 M58 120 L30 122 M64 144 L42 160 M138 96 L164 84 M142 120 L170 122 M136 144 L158 160" stroke="${P.ink}" stroke-width="5" stroke-linecap="round"/>
+    <path d="M92 48 Q84 30 72 28 M108 48 Q116 30 128 28" stroke="${P.ink}" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="100" cy="66" r="24" fill="${P.ink}"/>
+    <circle cx="100" cy="120" r="54" fill="${P.red}"/><path d="M100 68 L100 174" stroke="${P.ink}" stroke-width="5"/>
+    <g fill="${P.ink}"><circle cx="78" cy="102" r="10"/><circle cx="122" cy="102" r="10"/><circle cx="74" cy="140" r="8"/><circle cx="126" cy="140" r="8"/></g>
+    <circle cx="90" cy="60" r="4" fill="${P.cream}"/><circle cx="110" cy="60" r="4" fill="${P.cream}"/>`,
+  'ICE': `<g transform="rotate(-10 76 118)"><rect x="40" y="82" width="72" height="72" rx="14" fill="${P.sky}"/>
+      <path d="M54 98 L72 98 M54 98 L54 114" stroke="${P.cream}" stroke-width="6" stroke-linecap="round"/></g>
+    <g transform="rotate(12 126 96)"><rect x="94" y="62" width="66" height="66" rx="14" fill="#9CC3E2" style="mix-blend-mode:multiply"/>
+      <path d="M108 78 L124 78 M108 78 L108 92" stroke="${P.cream}" stroke-width="6" stroke-linecap="round"/></g>`,
+  'JELLYFISH': `${[60,80,100,120,140].map((x,i)=>`<path d="M${x} 98 q${i%2?10:-10} 18 0 34 q${i%2?-10:10} 16 0 34" stroke="#B98ED9" stroke-width="7" fill="none" stroke-linecap="round"/>`).join('')}
+    <path d="M42 100 Q42 38 100 38 Q158 38 158 100 Q144 92 129 100 Q114 92 100 100 Q86 92 71 100 Q56 92 42 100Z" fill="#B98ED9"/>
+    <circle cx="84" cy="74" r="6" fill="${P.ink}"/><circle cx="116" cy="74" r="6" fill="${P.ink}"/>
+    <path d="M92 86 Q100 92 108 86" stroke="${P.ink}" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+  'JET': `<path d="M92 92 L64 48 L82 48 L120 90Z" fill="${GREY2}"/>
+    <path d="M32 92 L22 58 L40 58 L60 88Z" fill="${P.red}"/>
+    <path d="M22 100 Q28 84 58 84 L160 84 Q182 86 184 100 Q182 114 160 116 L58 116 Q28 116 22 100Z" fill="${P.cream}" stroke="${GREY}" stroke-width="3"/>
+    <path d="M162 90 Q174 92 178 99 L162 99Z" fill="${P.sky}"/>
+    <g fill="${P.sky}">${[72,90,108,126,144].map(x=>`<circle cx="${x}" cy="98" r="5"/>`).join('')}</g>
+    <path d="M92 106 L62 152 L82 152 L122 108Z" fill="${P.blue}"/>`,
+  'KÉO': `<path d="M96 116 L74 24 Q80 18 87 26 L108 112Z" fill="#B8C2D0"/><path d="M104 116 L126 24 Q120 18 113 26 L92 112Z" fill="${GREY}"/>
+    <path d="M96 116 L82 134 M104 116 L118 134" stroke="${P.red}" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="72" cy="154" r="20" fill="none" stroke="${P.red}" stroke-width="10"/><circle cx="128" cy="154" r="20" fill="none" stroke="${P.red}" stroke-width="10"/>
+    <circle cx="100" cy="112" r="5" fill="${P.ink}"/>`,
+  'KIẾN': `<path d="M90 110 L74 128 L64 150 M96 112 L96 132 L90 154 M102 110 L118 128 L128 150" stroke="${P.ink}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M50 82 Q40 60 26 58 M60 80 Q62 56 50 44" stroke="${P.ink}" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="58" cy="96" r="20" fill="${P.ink}"/><circle cx="96" cy="102" r="15" fill="${P.ink}"/>
+    <ellipse cx="146" cy="108" rx="34" ry="26" fill="${P.ink}"/>
+    <circle cx="52" cy="92" r="4" fill="${P.cream}"/><path d="M132 96 Q140 90 150 92" stroke="${GREY}" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+  'LỢN': `<path d="M48 76 L46 32 L86 54Z M152 76 L154 32 L114 54Z" fill="#E0608F"/>
+    <circle cx="100" cy="110" r="60" fill="${P.pink}"/>
+    <ellipse cx="100" cy="128" rx="28" ry="19" fill="#E0608F"/>
+    <ellipse cx="90" cy="128" rx="5" ry="8" fill="#A83A65"/><ellipse cx="110" cy="128" rx="5" ry="8" fill="#A83A65"/>
+    <circle cx="78" cy="94" r="6" fill="${P.ink}"/><circle cx="122" cy="94" r="6" fill="${P.ink}"/>`,
+  'LỌ': `<path d="M84 52 L116 52 L112 68 Q150 92 146 132 Q142 172 100 176 Q58 172 54 132 Q50 92 88 68Z" fill="${P.teal}"/>
+    <rect x="78" y="42" width="44" height="12" rx="4" fill="${P.deepgreen}"/>
+    <path d="M56 118 L70 106 L84 118 L98 106 L112 118 L126 106 L140 118 L144 118" stroke="${P.cream}" stroke-width="5" fill="none" stroke-linejoin="round"/>
+    <circle cx="100" cy="146" r="8" fill="${P.yellow}"/>`,
+  'OCEAN': `<clipPath id="oceanclip"><circle cx="100" cy="100" r="74"/></clipPath>
+    <g clip-path="url(#oceanclip)"><rect x="0" y="0" width="200" height="200" fill="${P.sky}" opacity=".5"/>
+    <circle cx="140" cy="62" r="18" fill="${P.yellow}"/>${wave(96,10,P.sky)}${wave(122,10,P.blue)}${wave(150,10,'#24407A')}</g>`,
+  'PANDA': `<circle cx="54" cy="58" r="22" fill="${P.ink}"/><circle cx="146" cy="58" r="22" fill="${P.ink}"/>
+    <circle cx="100" cy="112" r="62" fill="${P.cream}" stroke="${EDGE}" stroke-width="3"/>
+    <ellipse cx="76" cy="106" rx="16" ry="21" fill="${P.ink}" transform="rotate(30 76 106)"/>
+    <ellipse cx="124" cy="106" rx="16" ry="21" fill="${P.ink}" transform="rotate(-30 124 106)"/>
+    <circle cx="78" cy="104" r="5" fill="${P.cream}"/><circle cx="122" cy="104" r="5" fill="${P.cream}"/>
+    <ellipse cx="100" cy="132" rx="10" ry="7" fill="${P.ink}"/>
+    <path d="M92 146 Q100 152 108 146" stroke="${P.ink}" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+  'PENGUIN': `<ellipse cx="50" cy="120" rx="12" ry="34" fill="${P.ink}" transform="rotate(20 50 120)"/>
+    <ellipse cx="150" cy="120" rx="12" ry="34" fill="${P.ink}" transform="rotate(-20 150 120)"/>
+    <ellipse cx="84" cy="178" rx="16" ry="7" fill="${P.orange}"/><ellipse cx="116" cy="178" rx="16" ry="7" fill="${P.orange}"/>
+    <ellipse cx="100" cy="106" rx="50" ry="72" fill="${P.ink}"/><ellipse cx="100" cy="122" rx="36" ry="54" fill="${P.cream}"/>
+    <circle cx="86" cy="84" r="5" fill="${P.ink}"/><circle cx="114" cy="84" r="5" fill="${P.ink}"/>
+    <path d="M90 94 L110 94 L100 106Z" fill="${P.orange}"/>`,
+  'PIANO': `<rect x="20" y="62" width="160" height="92" rx="8" fill="${P.ink}"/><rect x="20" y="62" width="160" height="14" rx="6" fill="${P.red}"/>
+    <rect x="30" y="88" width="140" height="56" fill="${P.cream}"/>
+    <g stroke="${P.ink}" stroke-width="2">${[1,2,3,4,5,6].map(i=>`<line x1="${30+i*20}" y1="88" x2="${30+i*20}" y2="144"/>`).join('')}</g>
+    <g fill="${P.ink}">${[1,2,4,5,6].map(i=>`<rect x="${30+i*20-6}" y="88" width="12" height="32" rx="2"/>`).join('')}</g>`,
+  'QUẠT': `<path d="M100 130 L100 170" stroke="${GREY2}" stroke-width="10"/><ellipse cx="100" cy="176" rx="42" ry="10" fill="${GREY2}"/>
+    <circle cx="100" cy="80" r="58" fill="${P.sky}" opacity=".45"/>
+    ${[0,120,240].map(a=>`<ellipse cx="100" cy="52" rx="15" ry="26" fill="${P.blue}" transform="rotate(${a} 100 80)"/>`).join('')}
+    <circle cx="100" cy="80" r="58" fill="none" stroke="${GREY}" stroke-width="5"/><circle cx="100" cy="80" r="11" fill="${P.ink}"/>`,
+  'QUẦN': `<path d="M54 46 L146 46 L158 176 L114 176 L100 92 L86 176 L42 176Z" fill="${P.blue}"/>
+    <rect x="52" y="38" width="96" height="16" rx="4" fill="#24407A"/>
+    <path d="M66 60 Q72 74 86 70 M134 60 Q128 74 114 70" stroke="${P.sky}" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+  'RAU': `<circle cx="100" cy="116" r="60" fill="${P.lime}"/>
+    <path d="M100 56 Q58 70 54 116 Q80 92 100 104 Q120 92 146 116 Q142 70 100 56Z" fill="${P.green}"/>
+    <path d="M100 104 L100 170 M100 130 L72 112 M100 130 L128 112 M100 152 L76 140 M100 152 L124 140" stroke="${P.cream}" stroke-width="4" stroke-linecap="round" opacity=".8"/>`,
+  'RỔ': `<circle cx="74" cy="82" r="20" fill="${P.red}"/><circle cx="112" cy="76" r="22" fill="${P.orange}"/><circle cx="144" cy="84" r="17" fill="${P.lime}"/>
+    <path d="M28 92 L172 92 L152 168 Q100 180 48 168Z" fill="${P.tan}"/>
+    <path d="M34 114 L166 114 M40 138 L160 138 M46 160 L154 160" stroke="${P.brown}" stroke-width="4"/>
+    <path d="M60 92 L66 170 M88 92 L90 176 M112 92 L110 176 M140 92 L134 170" stroke="${P.brown}" stroke-width="4"/>
+    <rect x="22" y="86" width="156" height="12" rx="6" fill="${P.brown}"/>`,
+  'SƯ TỬ': `${(()=>{let s='';for(let i=0;i<12;i++){const a=i*Math.PI/6;s+=`<circle cx="${(100+52*Math.cos(a)).toFixed(1)}" cy="${(108+52*Math.sin(a)).toFixed(1)}" r="26" fill="${P.orange}"/>`;}return s;})()}
+    <circle cx="68" cy="74" r="13" fill="${P.yellow}"/><circle cx="132" cy="74" r="13" fill="${P.yellow}"/>
+    <circle cx="100" cy="110" r="48" fill="${P.yellow}"/>
+    <ellipse cx="88" cy="132" rx="16" ry="12" fill="${P.cream}"/><ellipse cx="112" cy="132" rx="16" ry="12" fill="${P.cream}"/>
+    <path d="M92 118 L108 118 L100 128Z" fill="${P.brown}"/>
+    <circle cx="82" cy="100" r="6" fill="${P.ink}"/><circle cx="118" cy="100" r="6" fill="${P.ink}"/>`,
+  'SÓC': `<path d="M112 172 Q186 162 174 92 Q166 34 120 42 Q100 50 116 64 Q150 66 146 104 Q142 138 104 150Z" fill="#C9541F"/>
+    <ellipse cx="88" cy="138" rx="34" ry="36" fill="${P.orange}"/><ellipse cx="80" cy="146" rx="18" ry="24" fill="${P.cream}"/>
+    <path d="M66 70 L72 46 L88 66Z" fill="${P.orange}"/>
+    <circle cx="76" cy="92" r="26" fill="${P.orange}"/>
+    <circle cx="68" cy="88" r="5" fill="${P.ink}"/><circle cx="52" cy="98" r="4" fill="${P.ink}"/>
+    <ellipse cx="62" cy="140" rx="11" ry="13" fill="${P.brown}"/><path d="M50 132 Q62 122 74 132Z" fill="#6B4226"/>`,
+  'TÔM': `<path d="M142 52 Q90 20 46 34 M142 54 Q100 44 60 60" stroke="${P.orange}" stroke-width="3" fill="none"/>
+    <path d="M118 120 L106 138 M104 132 L90 148 M128 106 L118 122" stroke="${P.orange}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M142 62 Q174 100 142 140 Q112 166 72 150" stroke="${P.orange}" stroke-width="28" fill="none" stroke-linecap="round"/>
+    <path d="M160 92 L146 98 M160 116 L144 116 M150 138 L134 130 M130 152 L120 140 M106 160 L100 146" stroke="${P.cream}" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+    <path d="M72 150 L40 132 L46 156 L36 176 L66 164Z" fill="${P.orange}"/><circle cx="150" cy="58" r="5" fill="${P.ink}"/>`,
+  'TÚI': `<path d="M70 82 Q70 36 100 36 Q130 36 130 82" stroke="${P.brown}" stroke-width="8" fill="none"/>
+    <path d="M42 80 L158 80 L146 172 L54 172Z" fill="${P.red}"/>
+    <path d="M42 80 L158 80 L150 114 Q100 130 50 114Z" fill="#C93A2E"/><circle cx="100" cy="120" r="9" fill="${P.yellow}"/>`,
+  'UFO': `<path d="M82 118 L58 186 L142 186 L118 118Z" fill="${P.yellow}" opacity=".35"/>
+    <path d="M64 98 Q64 50 100 50 Q136 50 136 98Z" fill="${P.sky}"/>
+    <ellipse cx="100" cy="106" rx="78" ry="22" fill="${GREY}"/><ellipse cx="100" cy="100" rx="60" ry="10" fill="${GREY2}"/>
+    <g fill="${P.yellow}">${[48,74,100,126,152].map(x=>`<circle cx="${x}" cy="110" r="6"/>`).join('')}</g>
+    <path d="M84 66 Q88 58 96 56" stroke="${P.cream}" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+  'UNICORN': `<circle cx="58" cy="74" r="20" fill="${P.pink}"/><circle cx="50" cy="104" r="18" fill="#B98ED9"/><circle cx="56" cy="132" r="16" fill="${P.pink}"/>
+    <path d="M68 66 L62 30 L90 54Z M132 66 L138 30 L110 54Z" fill="${P.cream}" stroke="${EDGE}" stroke-width="3"/>
+    <path d="M64 62 Q100 46 136 62 Q146 120 128 160 Q100 178 72 160 Q54 120 64 62Z" fill="${P.cream}" stroke="${EDGE}" stroke-width="3"/>
+    <path d="M91 58 L100 8 L109 58Z" fill="${P.yellow}"/><path d="M93 46 L106 40 M95 32 L104 28" stroke="${P.mustard}" stroke-width="3"/>
+    <circle cx="74" cy="60" r="14" fill="${P.pink}"/><circle cx="90" cy="54" r="10" fill="#B98ED9"/>
+    <path d="M76 104 Q84 112 92 104 M108 104 Q116 112 124 104" stroke="${P.ink}" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="74" cy="126" r="8" fill="${P.pink}" opacity=".6"/><circle cx="126" cy="126" r="8" fill="${P.pink}" opacity=".6"/>
+    <ellipse cx="90" cy="150" rx="4" ry="6" fill="${EDGE}"/><ellipse cx="110" cy="150" rx="4" ry="6" fill="${EDGE}"/>`,
+  'UKULELE': `<g transform="rotate(-30 100 100)"><rect x="94" y="20" width="12" height="96" fill="${P.brown}"/>
+    <rect x="89" y="6" width="22" height="22" rx="4" fill="#6B4226"/>
+    <circle cx="100" cy="118" r="30" fill="#E3A857"/><circle cx="100" cy="156" r="38" fill="#E3A857"/>
+    <circle cx="100" cy="128" r="11" fill="${P.ink}"/><rect x="86" y="164" width="28" height="7" rx="2" fill="${P.brown}"/>
+    <g stroke="${P.cream}" stroke-width="1.5">${[96,99,102,105].map(x=>`<line x1="${x}" y1="22" x2="${x}" y2="166"/>`).join('')}</g></g>`,
+  'VÕNG': `<path d="M30 40 L30 180 M170 40 L170 180" stroke="${P.brown}" stroke-width="10" stroke-linecap="round"/>
+    <path d="M30 62 L48 84 M170 62 L152 84" stroke="${P.ink}" stroke-width="3"/>
+    <path d="M44 82 Q100 168 156 82 Q100 130 44 82Z" fill="${P.red}"/>
+    <path d="M60 100 Q100 150 140 100 M74 116 Q100 146 126 116" stroke="${P.yellow}" stroke-width="5" fill="none"/>`,
+  'VÍ': `<rect x="48" y="48" width="64" height="30" rx="4" fill="${P.blue}"/>
+    <rect x="32" y="62" width="136" height="94" rx="14" fill="${P.brown}"/>
+    <rect x="42" y="72" width="116" height="74" rx="8" fill="none" stroke="${P.tan}" stroke-width="2.5" stroke-dasharray="6 5"/>
+    <rect x="118" y="90" width="58" height="36" rx="10" fill="#6B4226"/><circle cx="156" cy="108" r="7" fill="${P.yellow}"/>`,
+  'WHALE': `<path d="M84 62 Q80 42 68 32 M84 62 Q86 38 96 28 M84 62 Q94 46 110 42" stroke="${P.sky}" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M28 120 Q28 66 94 66 Q150 66 160 110 L182 90 Q188 112 176 124 L188 142 Q168 142 156 130 Q140 160 90 160 Q28 160 28 120Z" fill="${P.blue}"/>
+    <path d="M38 132 Q60 152 100 152 Q130 152 146 138 Q120 146 96 144 Q60 144 38 132Z" fill="${P.sky}"/>
+    <circle cx="62" cy="110" r="6" fill="${P.ink}"/><path d="M44 128 Q54 134 64 130" stroke="${P.ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  'WORM': `${Array.from({length:9},(_,t)=>{const x=40+t*15, y=128+18*Math.sin(t*.9);return `<circle cx="${x}" cy="${y.toFixed(1)}" r="17" fill="${t%2?'#E0608F':P.pink}"/>`;}).join('')}
+    <circle cx="160" cy="${(128+18*Math.sin(8*.9)-6).toFixed(1)}" r="20" fill="${P.pink}"/>
+    <circle cx="166" cy="${(128+18*Math.sin(8*.9)-12).toFixed(1)}" r="4" fill="${P.ink}"/>
+    <path d="M160 ${(128+18*Math.sin(8*.9)+2).toFixed(1)} q8 6 14 0" stroke="${P.ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  'XÚC XÍCH': `<g transform="rotate(-14 100 86)"><rect x="28" y="68" width="144" height="36" rx="18" fill="#C9541F"/>
+      <path d="M48 78 L120 78" stroke="${P.cream}" stroke-width="5" stroke-linecap="round" opacity=".6"/></g>
+    <g transform="rotate(10 100 130)"><rect x="34" y="112" width="140" height="36" rx="18" fill="#B8452A"/>
+      <path d="M54 122 L124 122" stroke="${P.cream}" stroke-width="5" stroke-linecap="round" opacity=".6"/></g>`,
+  'YẾM': `<path d="M66 48 L42 24 M134 48 L158 24" stroke="${P.pink}" stroke-width="5" stroke-linecap="round"/>
+    <path d="M62 46 Q100 80 138 46 L152 60 Q140 80 146 100 Q150 162 100 174 Q50 162 54 100 Q60 80 48 60Z" fill="${P.sky}" stroke="${P.pink}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M100 148 C82 136 78 122 88 116 Q98 112 100 124 Q102 112 112 116 C122 122 118 136 100 148Z" fill="${P.red}"/>`,
+  'YOGURT': `<path d="M128 66 L150 26" stroke="${GREY}" stroke-width="7" stroke-linecap="round"/><ellipse cx="152" cy="22" rx="8" ry="12" fill="${GREY}" transform="rotate(30 152 22)"/>
+    <path d="M54 64 L146 64 L134 174 L66 174Z" fill="${P.cream}" stroke="${EDGE}" stroke-width="3"/>
+    <path d="M58 100 L142 100 L138 140 L62 140Z" fill="${P.pink}"/>
+    <path d="M100 132 C88 124 86 114 92 110 Q100 108 100 116 Q100 108 108 110 C114 114 112 124 100 132Z" fill="${P.cream}"/>
+    <ellipse cx="100" cy="64" rx="48" ry="8" fill="${P.pink}"/>`,
+  'ZEBRA': `<clipPath id="zebclip"><path d="M66 56 Q100 40 134 56 Q140 110 126 150 Q100 170 74 150 Q60 110 66 56Z"/></clipPath>
+    <path d="M68 62 L60 26 L90 50Z M132 62 L140 26 L110 50Z" fill="${P.cream}" stroke="${EDGE}" stroke-width="3"/>
+    <path d="M84 44 L88 22 L94 40 L100 16 L106 40 L112 22 L116 44Z" fill="${P.ink}"/>
+    <path d="M66 56 Q100 40 134 56 Q140 110 126 150 Q100 170 74 150 Q60 110 66 56Z" fill="${P.cream}" stroke="${EDGE}" stroke-width="3"/>
+    <g clip-path="url(#zebclip)" stroke="${P.ink}" stroke-width="9" fill="none">
+      <path d="M56 70 Q80 80 96 66 M144 70 Q120 80 104 66 M56 92 Q76 98 88 90 M144 92 Q124 98 112 90 M56 118 Q72 122 80 116 M144 118 Q128 122 120 116"/></g>
+    <ellipse cx="100" cy="148" rx="30" ry="20" fill="#3A3F4A"/>
+    <ellipse cx="90" cy="146" rx="4" ry="6" fill="${P.cream}"/><ellipse cx="110" cy="146" rx="4" ry="6" fill="${P.cream}"/>
+    <circle cx="82" cy="104" r="6" fill="${P.ink}"/><circle cx="118" cy="104" r="6" fill="${P.ink}"/>`,
+  'ZOO': `<path d="M58 104 L58 180 M78 104 L78 180 M98 104 L98 180 M118 104 L118 180 M138 104 L138 180" stroke="${P.ink}" stroke-width="5"/>
+    <rect x="30" y="72" width="22" height="112" rx="4" fill="${P.brown}"/><rect x="148" y="72" width="22" height="112" rx="4" fill="${P.brown}"/>
+    <path d="M22 84 Q100 22 178 84 L178 104 Q100 44 22 104Z" fill="${P.green}"/>
+    <text x="100" y="71" text-anchor="middle" font-family="Lexend, sans-serif" font-weight="700" font-size="17" fill="${P.cream}">ZOO</text>`,
+  'ZIPPER': `<rect x="66" y="16" width="32" height="172" rx="4" fill="${P.blue}"/><rect x="102" y="16" width="32" height="172" rx="4" fill="${P.blue}"/>
+    <g fill="${P.yellow}">${Array.from({length:14},(_,i)=>`<rect x="${i%2?100:92}" y="${20+i*12}" width="8" height="8" rx="1.5"/>`).join('')}</g>
+    <rect x="86" y="86" width="28" height="24" rx="5" fill="${GREY2}"/>
+    <rect x="93" y="106" width="14" height="38" rx="6" fill="${GREY}"/><rect x="97" y="126" width="6" height="12" rx="3" fill="${P.blue}"/>`
+});
+
+/* ---- đợt 3: từ tiếng Việt thay từ tiếng Anh ---- */
+Object.assign(ART, {
+  'DÉP': `<g transform="rotate(-12 70 110)"><ellipse cx="70" cy="110" rx="30" ry="62" fill="${P.orange}"/>
+      <path d="M70 70 L46 112 M70 70 L94 112" stroke="${P.blue}" stroke-width="9" stroke-linecap="round"/></g>
+    <g transform="rotate(12 134 104)"><ellipse cx="134" cy="104" rx="30" ry="62" fill="${P.yellow}"/>
+      <path d="M134 64 L110 106 M134 64 L158 106" stroke="${P.blue}" stroke-width="9" stroke-linecap="round"/></g>`,
+  'EM GÁI': face({hair:P.brown,
+    back:`<circle cx="40" cy="132" r="20" fill="${P.brown}"/><circle cx="160" cy="132" r="20" fill="${P.brown}"/>`,
+    top:`<path d="M100 62 L80 50 L80 74Z M100 62 L120 50 L120 74Z" fill="${P.pink}"/><circle cx="100" cy="62" r="6" fill="${P.red}"/>`}),
+  'EM TRAI': face({hair:null,
+    top:`<path d="M50 114 Q46 58 100 56 Q154 58 150 114 Q142 84 112 80 L118 68 L100 80 Q66 82 50 114Z" fill="${P.ink}"/>`}),
+  'IM LẶNG': face({hair:P.brown, mouth:'M96 140 Q100 144 104 140',
+    top:`<rect x="94" y="118" width="13" height="46" rx="6.5" fill="#E3B48A"/>
+      <path d="M148 98 Q158 104 156 116 M156 86 Q172 100 168 122" stroke="${P.sky}" stroke-width="4" fill="none" stroke-linecap="round"/>`}),
+  'ỈU XÌU': face({hair:P.ink, mouth:'M86 146 Q100 134 114 146',
+    eyes:`<path d="M74 112 Q82 118 90 112 M110 112 Q118 118 126 112" stroke="${P.ink}" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+    top:`<path d="M126 122 Q132 134 126 140 Q120 134 126 122Z" fill="${P.sky}"/>`}),
+  'ỐC': `<path d="M30 160 Q30 130 60 128 L150 128 Q170 128 172 160Z" fill="${P.lime}"/>
+    <path d="M150 130 L156 92 M160 132 L176 98" stroke="${P.lime}" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="156" cy="90" r="6" fill="${P.ink}"/><circle cx="176" cy="96" r="6" fill="${P.ink}"/>
+    <circle cx="94" cy="100" r="52" fill="${P.orange}"/>
+    <path d="M94 100 m0 -6 a6 6 0 1 1 -6 8 a14 14 0 1 1 22 -14 a24 24 0 1 1 -38 22 a34 34 0 1 1 52 -36" stroke="${P.brown}" stroke-width="6" fill="none" stroke-linecap="round"/>`,
+  'ÔNG': face({hair:null, mouth:'M90 142 Q100 148 110 142',
+    back:`<circle cx="54" cy="104" r="20" fill="${OFF}" stroke="${EDGE}" stroke-width="3"/><circle cx="146" cy="104" r="20" fill="${OFF}" stroke="${EDGE}" stroke-width="3"/>`,
+    top:`<circle cx="82" cy="114" r="13" fill="none" stroke="${P.ink}" stroke-width="4"/><circle cx="118" cy="114" r="13" fill="none" stroke="${P.ink}" stroke-width="4"/>
+      <path d="M95 112 L105 112" stroke="${P.ink}" stroke-width="4"/>
+      <path d="M78 134 Q90 126 100 132 Q110 126 122 134 Q110 140 100 136 Q90 140 78 134Z" fill="${OFF}" stroke="${EDGE}" stroke-width="2"/>`}),
+  'ỚT': `<path d="M126 50 Q130 30 146 26" stroke="${P.deepgreen}" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M112 58 Q136 50 140 70 Q140 130 60 172 Q46 176 52 164 Q104 120 104 72 Q104 60 112 58Z" fill="${P.red}"/>
+    <path d="M104 64 Q120 50 142 62 Q130 72 104 64Z" fill="${P.green}"/>
+    <path d="M114 84 Q112 110 92 132" stroke="${P.cream}" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>`,
+  'PHỞ': `<path d="M76 70 Q70 56 78 44 M100 66 Q94 50 102 38 M124 70 Q118 56 126 44" stroke="${EDGE}" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M118 96 L176 40 M128 98 L184 50" stroke="${P.brown}" stroke-width="5" stroke-linecap="round"/>
+    <path d="M26 100 L174 100 Q168 164 100 172 Q32 164 26 100Z" fill="${P.blue}"/>
+    <path d="M40 120 L160 120" stroke="${P.cream}" stroke-width="4" stroke-dasharray="8 8"/>
+    <ellipse cx="100" cy="100" rx="74" ry="14" fill="${P.tan}"/>
+    <path d="M50 98 Q70 92 90 100 Q110 92 130 100 Q144 94 152 100" stroke="${P.cream}" stroke-width="4" fill="none"/>
+    <ellipse cx="74" cy="98" rx="14" ry="5" fill="${P.brown}"/><ellipse cx="118" cy="96" rx="14" ry="5" fill="${P.brown}"/>
+    <g fill="${P.green}"><circle cx="96" cy="94" r="4"/><circle cx="138" cy="100" r="4"/><circle cx="60" cy="102" r="3"/></g>`,
+  'PHÁO HOA': `${[[70,74,P.red],[136,64,P.yellow],[112,136,P.pink]].map(([x,y,c])=>{let s='';for(let i=0;i<10;i++){const a=i*Math.PI/5;s+=`<line x1="${(x+12*Math.cos(a)).toFixed(1)}" y1="${(y+12*Math.sin(a)).toFixed(1)}" x2="${(x+34*Math.cos(a)).toFixed(1)}" y2="${(y+34*Math.sin(a)).toFixed(1)}" stroke="${c}" stroke-width="6" stroke-linecap="round"/><circle cx="${(x+44*Math.cos(a)).toFixed(1)}" cy="${(y+44*Math.sin(a)).toFixed(1)}" r="3.5" fill="${c}"/>`;}return s;}).join('')}`,
+  'PHAO': `<circle cx="100" cy="104" r="48" fill="none" stroke="${P.red}" stroke-width="36"/>
+    <circle cx="100" cy="104" r="48" fill="none" stroke="${P.cream}" stroke-width="36" stroke-dasharray="37.7 37.7" stroke-dashoffset="18"/>
+    <path d="M40 160 Q60 150 80 160 Q100 170 120 160 Q140 150 160 160" stroke="${P.blue}" stroke-width="6" fill="none" stroke-linecap="round"/>`,
+  'UỐNG NƯỚC': `<path d="M110 60 L132 22" stroke="${P.pink}" stroke-width="7" stroke-linecap="round"/>
+    <path d="M60 52 L140 52 L130 176 L70 176Z" fill="${P.sky}" opacity=".6"/>
+    <path d="M63 88 L137 88 L130 176 L70 176Z" fill="${P.blue}" opacity=".75"/>
+    <path d="M60 52 L140 52 L130 176 L70 176Z" fill="none" stroke="${GREY}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M80 108 L76 156" stroke="${P.cream}" stroke-width="6" stroke-linecap="round" opacity=".7"/>`,
+  'YÊU': `<path d="M100 170 C40 128 28 92 44 68 C60 46 92 50 100 76 C108 50 140 46 156 68 C172 92 160 128 100 170Z" fill="${P.pink}"/>
+    <path d="M160 40 C148 32 146 24 150 20 Q156 18 160 26 Q164 18 170 20 C174 24 172 32 160 40Z" fill="${P.red}"/>
+    <path d="M36 52 C28 46 26 40 29 37 Q34 36 36 42 Q38 36 43 37 C46 40 44 46 36 52Z" fill="${P.red}"/>
+    <path d="M58 86 Q62 70 76 66" stroke="${P.cream}" stroke-width="7" fill="none" stroke-linecap="round" opacity=".7"/>`,
+  'YÊN XE': `<circle cx="50" cy="138" r="32" fill="none" stroke="${P.ink}" stroke-width="7"/><circle cx="150" cy="138" r="32" fill="none" stroke="${P.ink}" stroke-width="7"/>
+    <path d="M50 138 L84 82 L136 86 L150 138 M84 82 L100 138 L136 86 M136 86 L132 62 L148 56" stroke="${P.teal}" stroke-width="7" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M100 138 L50 138" stroke="${P.teal}" stroke-width="7"/>
+    <path d="M60 70 Q84 58 104 68 Q100 80 70 80 Q58 80 60 70Z" fill="${P.red}"/>`
+});
+ART['Ô'] = ART['DÙ'];
+ART['ẾCH'] = ART['FROG'];
+
+/* dùng chung tranh */
+Object.assign(ART, {
+  'CÁ': `<path d="M132 100 L174 70 L166 100 L174 130Z" fill="${P.pink}"/>
+    <path d="M32 100 Q86 46 142 100 Q86 154 32 100Z" fill="${P.blue}"/>
+    <path d="M96 76 Q86 100 96 124" stroke="${P.paper}" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="64" cy="94" r="8" fill="${P.paper}"/><circle cx="65" cy="94" r="4" fill="${P.ink}"/>
+    <circle cx="30" cy="62" r="6" fill="none" stroke="${P.ink}" stroke-width="3"/><circle cx="20" cy="40" r="4" fill="none" stroke="${P.ink}" stroke-width="3"/>`,
+  'CAM': `<circle cx="100" cy="114" r="58" fill="${P.orange}"/>
+    <g fill="${P.mustard}" opacity=".7"><circle cx="76" cy="100" r="3"/><circle cx="120" cy="94" r="3"/><circle cx="96" cy="132" r="3"/><circle cx="132" cy="128" r="3"/><circle cx="70" cy="140" r="3"/></g>
+    <path d="M100 58 L102 42" stroke="${P.ink}" stroke-width="5" stroke-linecap="round"/>
+    <path d="M102 48 Q78 26 58 40 Q80 60 102 48Z" fill="${P.green}"/>`,
+  'GÀ': `<path d="M94 160 L94 184 M118 160 L118 184" stroke="${P.orange}" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="108" cy="120" rx="58" ry="48" fill="${P.yellow}"/><circle cx="70" cy="76" r="30" fill="${P.yellow}"/>
+    <path d="M54 52 q4 -16 14 -3 q6 -15 15 0 q9 -10 10 8 Z" fill="${P.red}"/>
+    <path d="M42 74 L22 82 L42 90Z" fill="${P.orange}"/><circle cx="62" cy="72" r="4.5" fill="${P.ink}"/>
+    <path d="M98 118 Q124 94 146 120 Q120 142 98 118Z" fill="${P.mustard}"/>`,
+  'LÁ': `<path d="M36 164 Q36 60 164 36 Q164 140 36 164Z" fill="${P.green}"/>
+    <path d="M40 160 Q100 104 158 42" stroke="${P.deepgreen}" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M78 120 L70 92 M100 98 L94 70 M122 76 L118 54 M86 112 L114 118 M108 90 L134 94" stroke="${P.deepgreen}" stroke-width="3.5" stroke-linecap="round"/>`,
+  'MÈO': `<path d="M48 82 L54 34 L86 60 Q100 56 114 60 L146 34 L152 82 Q162 102 158 126 Q150 168 100 170 Q50 168 42 126 Q38 102 48 82Z" fill="${P.ink}"/>
+    <ellipse cx="78" cy="108" rx="10" ry="12" fill="${P.yellow}"/><ellipse cx="122" cy="108" rx="10" ry="12" fill="${P.yellow}"/>
+    <rect x="76" y="99" width="4" height="18" rx="2" fill="${P.ink}"/><rect x="120" y="99" width="4" height="18" rx="2" fill="${P.ink}"/>
+    <path d="M93 128 L107 128 L100 136Z" fill="${P.pink}"/>
+    <path d="M86 136 L50 130 M86 142 L52 148 M114 136 L150 130 M114 142 L148 148" stroke="${P.paper}" stroke-width="2.5" stroke-linecap="round"/>`
+});
+Object.assign(ART, {
+  'FISH': ART['CÁ'], 'FLOWER': ART['HOA'], 'FIRE': ART['LỬA'], 'CÚ': ART['OWL'],
+  'KEM': ART['ICE CREAM'], 'ORANGE': ART['CAM'], 'UMBRELLA': ART['DÙ'],
+  'WATERMELON': ART['DƯA HẤU'], 'YACHT': ART['TÀU'], 'VOI': ART['ELEPHANT']
+});
+
+/* ================= GIỌNG ĐỌC ================= */
+const hasTTS = 'speechSynthesis' in window;
+let viVoice=null, enVoice=null;
+function pickVoices(){
+  const vs = speechSynthesis.getVoices();
+  /* Ưu tiên giọng cài sẵn trong máy (nói ngay, không cần mạng), rồi mới đến giọng online */
+  const best = re => vs.find(v=>re.test(v.lang) && v.localService && /premium|enhanced|natural/i.test(v.name))
+                  || vs.find(v=>re.test(v.lang) && v.localService)
+                  || vs.find(v=>re.test(v.lang)) || null;
+  viVoice = best(/^vi/i);
+  enVoice = best(/^en[-_]US/i) || best(/^en/i);
+}
+if(hasTTS){ pickVoices(); speechSynthesis.onvoiceschanged = ()=>{ if(!viVoice || !enVoice) pickVoices(); }; }
+
+/* Giọng online (vd. "Google Tiếng Việt") hay bị nghẽn khi bấm dồn dập.
+   Nếu một câu không chịu phát, chuyển sang giọng cài sẵn trong máy. */
+function demote(lang){
+  const re = lang==='en' ? /^en/i : /^vi/i;
+  const local = speechSynthesis.getVoices().find(v=>re.test(v.lang) && v.localService);
+  if(local){ if(lang==='en') enVoice=local; else viVoice=local; }
+}
+
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+let liveUtterance = null;   // giữ tham chiếu, tránh Chrome "đánh rơi" câu đang đọc
+function say(text, lang){
+  return new Promise(res=>{
+    if(!hasTTS || !text) return res();
+    const voice = lang==='en' ? enVoice : viVoice;
+    if(!voice && lang==='vi') return res();
+    let done=false, started=false;
+    const fin=()=>{ if(!done){done=true;res();} };
+    const u = new SpeechSynthesisUtterance(text);
+    liveUtterance = u;
+    u.lang = lang==='en' ? 'en-US' : 'vi-VN';
+    if(voice) u.voice = voice;
+    u.rate = .8; u.pitch = 1.05;
+    u.onstart = ()=>{ started=true; };
+    u.onend = fin;
+    u.onerror = e=>{ if(e.error!=='interrupted' && e.error!=='canceled') demote(lang); fin(); };
+    speechSynthesis.resume();
+    speechSynthesis.speak(u);
+    setTimeout(()=>{ if(!started) fin(); }, 1200);   // chưa phát được thì đi tiếp, không chặn hình
+    setTimeout(fin, 4000);
+  });
+}
+
+/* ================= HIỂN THỊ ================= */
+const stage = document.getElementById('stage');
+const counters = {};
+let lastPair=-1, token=0;
+
+function nextPair(){ let i; do{ i=Math.floor(Math.random()*PAIRS.length); }while(i===lastPair); lastPair=i; return PAIRS[i]; }
+
+async function show(ch){
+  const my = ++token;
+  if(hasTTS) speechSynthesis.cancel();
+  document.getElementById('start').hidden = true;
+  document.getElementById('hint').classList.add('gone');
+  stage.hidden = false;
+
+  const [a,b] = nextPair();
+  document.documentElement.style.setProperty('--a', a);
+  document.documentElement.style.setProperty('--b', b);
+  const r = (Math.random()*5-2.5).toFixed(1)+'deg';
+
+  let side='', cls='stage', first='', second='', lang='vi', big=ch;
+
+  if(/^[0-9]$/.test(ch)){
+    const n=+ch;
+    side = `<div class="dots">${'<i></i>'.repeat(n)}</div>`;
+    first = NUMS[n];
+    if(n===0) cls+=' solo';
+  } else if(SYM[ch]){
+    cls+=' solo'; first = SYM[ch];
+  } else {
+    const L = LETTERS[ch];
+    const i = counters[ch] = ((counters[ch] ?? -1) + 1) % L.words.length;
+    const w = L.words[i];
+    lang = EN.has(w) ? 'en' : 'vi';
+    const art = ART[w];
+    side = (art ? `<div class="pic"><svg viewBox="0 0 200 200">${art}</svg></div>` : '')
+         + `<div class="word"><b>${w[0]}</b>${w.slice(1)}</div>`;
+    if(!art) cls+=' noart';
+    const fl = firstLetter(w);
+    if(lang==='vi' && NAMES[fl]) big = fl;
+    first = lang==='en' ? ch : (NAMES[fl] || L.say);
+    second = lang==='en' ? w.toLowerCase().replace('-',' ') : (SPEAK[w] || w.toLowerCase());
+  }
+
+  stage.className = cls;
+  stage.innerHTML = `<div class="letter" style="--r:${r}"><span class="off">${esc(big)}</span><span class="main">${esc(big)}</span></div>
+    <div class="side">${side}</div>`;
+  void stage.offsetWidth;
+  stage.classList.add('in');
+
+  const reveal = ()=>{ if(my===token) stage.classList.add('reveal'); };
+  const fallback = setTimeout(reveal, 900);    // dù máy có nói hay không, tranh hiện chậm nhất sau 0,9 giây
+  await sleep(120);                            // bấm dồn dập: chỉ đọc phím cuối cùng
+  if(my!==token) return clearTimeout(fallback);
+  await say(first, lang);
+  if(my!==token) return clearTimeout(fallback);
+  await sleep(300);                            // nghỉ 0,3 giây giữa chữ cái và từ
+  if(my!==token) return clearTimeout(fallback);
+  clearTimeout(fallback); reveal();
+  await say(second, lang);
+}
+function esc(s){ return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* Safari/iPad chỉ cho nói nếu lần nói đầu tiên nằm ngay trong cú bấm: mở khoá một lần */
+let unlocked = false;
+function unlockTTS(){
+  if(unlocked || !hasTTS) return; unlocked = true;
+  const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u);
+}
+window.addEventListener('keydown', unlockTTS, true);
+window.addEventListener('pointerdown', unlockTTS, true);
+
+/* ================= PHÍM ================= */
+window.addEventListener('keydown', e=>{
+  if(e.metaKey || e.ctrlKey || e.altKey) return;
+  const raw = e.key || '';
+  const k = raw.length===1 ? raw.toUpperCase() : raw;
+  const ok = /^[A-Z0-9]$/.test(k) || SYM[raw];
+  if(ok || ['Tab',' ','Backspace','Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(raw)) e.preventDefault();
+  if(e.repeat || !ok) return;
+  show(SYM[raw] ? raw : k);
+});
+
+/* chạm màn hình (điện thoại): ra một chữ ngẫu nhiên */
+const KEYS = Object.keys(LETTERS);
+window.addEventListener('pointerdown', e=>{
+  if(e.target.closest('.fs')) return;
+  show(KEYS[Math.floor(Math.random()*KEYS.length)]);
+});
+
+document.getElementById('fs').addEventListener('click', ()=>{
+  if(!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.();
+});
+
+setTimeout(()=>{
+  if(hasTTS && !viVoice){
+    const w=document.getElementById('warn');
+    w.textContent='Máy này chưa có giọng đọc tiếng Việt — chữ vẫn hiện nhưng sẽ không nói.';
+    w.hidden=false;
+  }
+},1500);
+</script>
+</body>
+</html>

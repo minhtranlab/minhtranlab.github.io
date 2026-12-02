@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-02
+- Added "Bấm chữ · Letter Keys" (`tools/bam-chu.html`), a keyboard letter game for young children: each key shows the letter, reads it aloud, then a word with a picture (5 words per letter; English words only for F, J, W, Z). Listed under Kids & Games.
+
 ## 2026-12-01
 - Added the student portal `study/` (iPad-style grid of app icons, "About your tutor" at the bottom; apps listed in `study/apps.js`) and a basic About page `about/`. Both noindex; not linked from the home page yet.
 
