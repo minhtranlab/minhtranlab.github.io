@@ -15,7 +15,7 @@
     --focus: #1d4ed8;
     --icon: 72px;
     --label: 12px;
-    --gap-x: 12px;
+    --cols: 4;
     --gap-y: 26px;
   }
   * { box-sizing: border-box; }
@@ -48,14 +48,20 @@
   h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.01em; }
   header p { margin: 6px 0 0; font-size: 15px; color: var(--muted); }
 
+  .rows { display: flex; flex-direction: column; gap: var(--gap-y); }
+  .row h2 {
+    margin: 0 0 10px;
+    font-size: 13px; font-weight: 600; letter-spacing: .04em;
+    color: var(--muted);
+  }
   .grid {
     list-style: none; margin: 0; padding: 0;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    column-gap: var(--gap-x);
+    grid-template-columns: repeat(var(--cols), var(--icon));
+    justify-content: space-between;
     row-gap: var(--gap-y);
-    justify-items: center;
   }
+  .grid li { width: var(--icon); }
   .app {
     display: flex; flex-direction: column; align-items: center;
     width: 100%;
@@ -64,7 +70,7 @@
     outline: none;
   }
   .tile {
-    width: min(var(--icon), 100%);
+    width: var(--icon);
     aspect-ratio: 1 / 1;
     border-radius: 22.5%;
     overflow: hidden;
@@ -79,7 +85,8 @@
     line-height: 1.25;
     font-weight: 500;
     text-align: center;
-    max-width: calc(var(--icon) + 22px);
+    width: calc(var(--icon) + 20px);
+    margin: 0 -10px;
     overflow-wrap: anywhere;
   }
   a.app:active .tile { transform: scale(.9); box-shadow: 0 1px 2px rgba(15, 23, 42, .12); }
@@ -119,14 +126,14 @@
   .dock .arrow { color: var(--muted); font-weight: 500; }
 
   @media (min-width: 600px) {
-    :root { --icon: 84px; --label: 13px; --gap-x: 18px; --gap-y: 34px; }
+    :root { --icon: 84px; --label: 13px; --cols: 6; --gap-y: 34px; }
+    .row h2 { font-size: 14px; }
     .screen { padding-left: 40px; padding-right: 40px; padding-top: 56px; }
     header { margin-bottom: 52px; }
     h1 { font-size: 30px; }
-    .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   }
   @media (min-width: 1024px) {
-    :root { --icon: 96px; --label: 14px; --gap-x: 26px; }
+    :root { --icon: 96px; --label: 14px; }
     .screen { padding-top: 80px; }
     h1 { font-size: 34px; }
   }
@@ -143,7 +150,7 @@
     <p>Tap an app to open it.</p>
   </header>
 
-  <ul class="grid" id="apps" aria-label="Apps"></ul>
+  <div class="rows" id="apps"></div>
 
   <nav class="dock-wrap" aria-label="About">
     <a class="dock" href="/about/">
@@ -156,10 +163,25 @@
 <script src="apps.js"></script>
 <script>
   (function () {
-    var list = document.getElementById("apps");
-    (window.APPS || []).forEach(function (app) {
+    var rows = document.getElementById("apps");
+    var lists = {};
+    (window.APPS || []).forEach(function (app, i) {
+      var g = app.group || "Apps";
+      if (!lists[g]) {
+        var sec = document.createElement("section");
+        sec.className = "row";
+        var h = document.createElement("h2");
+        h.id = "row-" + i;
+        h.textContent = g;
+        var ul = document.createElement("ul");
+        ul.className = "grid";
+        ul.setAttribute("aria-labelledby", h.id);
+        sec.appendChild(h); sec.appendChild(ul);
+        rows.appendChild(sec);
+        lists[g] = ul;
+      }
+      var list = lists[g];
       var li = document.createElement("li");
-      li.style.width = "100%";
       var el = document.createElement(app.soon ? "div" : "a");
       el.className = "app" + (app.soon ? " soon" : "");
       if (app.soon) {
