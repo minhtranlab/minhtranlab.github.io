@@ -827,7 +827,7 @@ function ensureCtx(){
   return actx;
 }
 function loadClip(file){
-  if(!bufs[file]) bufs[file] = fetch(AUDIO_DIR+file+'?v=4').then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); })
+  if(!bufs[file]) bufs[file] = fetch(AUDIO_DIR+file+'?v=5').then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); })
     .then(b=>new Promise((ok,no)=>actx.decodeAudioData(b,ok,no))).catch(()=>{ delete bufs[file]; return null; });
   return bufs[file];
 }
