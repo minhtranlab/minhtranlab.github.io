@@ -1,7 +1,7 @@
 # Changelog
 
 ## 2026-12-03
-- Math illustrations: shared style kit `illustrations/kit/` (illus.css + illus.js: Fun Academy colours by function, Nunito, Next/Back steps with ← → keys, tabs Values / The rule / Try it closed at start, phone rule for readable labels, drag handles) and a working sample `illustrations/kit/_template.html` (not on the shelf). Existing illustrations unchanged.
+- Math illustrations: shared style kit `illustrations/kit/` (illus.css + illus.js: Fun Academy colours by function, Nunito, Next/Back steps with ← → keys, tabs Values / The rule / Try it closed at start, phone rule for readable labels, drag handles) and a working sample `illustrations/kit/template.html` (not on the shelf). Existing illustrations unchanged.
 - Bấm chữ: new "passcode" mode (button at the top). Digits stay on screen as a row (up to 12), each still read aloud; Enter or Space clears, with on-screen keycaps showing how. The chosen mode is remembered on that device.
 
 ## 2026-12-03
