@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sine Rule — The Ambiguous Case</title>
+<style>
+  :root{
+    --bg:#fafaf7; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+    --given:#2563eb; --arm:#ea580c; --t1:#0d9488; --t2:#db2777; --h:#9ca3af;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:1000px;margin:0 auto;padding:18px 18px 40px}
+  .home{display:inline-block;font-size:14px;font-weight:700;text-decoration:none;color:var(--muted);margin-bottom:8px}
+  .home:hover{color:var(--ink)}
+  h1{font-size:1.3rem;margin:0 0 12px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}
+  svg{width:100%;height:auto;display:block}
+  .layer{opacity:0;transition:opacity .6s ease}
+  .layer.on{opacity:1}
+
+  /* step bar */
+  .nav{display:flex;align-items:center;gap:12px;margin-top:10px}
+  .nav button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;
+    border-radius:10px;padding:10px 18px;cursor:pointer;min-width:100px}
+  .nav button:hover:not(:disabled){background:#f3f4f6}
+  .nav button:disabled{opacity:.35;cursor:default}
+  #next{background:var(--ink);color:#fff;border-color:var(--ink)}
+  #next:hover:not(:disabled){background:#374151}
+  .steplbl{flex:1;text-align:center;font-weight:600}
+  .dots{display:flex;gap:6px;justify-content:center;margin-top:4px}
+  .dots i{width:8px;height:8px;border-radius:50%;background:var(--line);transition:background .3s}
+  .dots i.on{background:var(--ink)}
+
+  /* sliders appear step by step */
+  .ctls{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:14px}
+  @media (max-width:700px){.ctls{grid-template-columns:1fr}}
+  .ctl{opacity:0;transform:translateY(6px);transition:opacity .5s,transform .5s;pointer-events:none}
+  .ctl.on{opacity:1;transform:none;pointer-events:auto}
+  .ctl label{display:block;font-size:.92rem;margin-bottom:2px}
+  .ctl label b{font-style:italic}
+  .val{float:right;font-variant-numeric:tabular-nums;font-weight:700}
+  input[type=range]{width:100%}
+  #sA,#sB{accent-color:var(--given)} #sa{accent-color:var(--arm)}
+
+  /* collapsible tabs */
+  details{margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:12px}
+  summary{cursor:pointer;padding:11px 14px;font-weight:600;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"▸ ";color:var(--muted)}
+  details[open] summary::before{content:"▾ "}
+  .inner{padding:0 14px 14px}
+  .vals div{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line);
+    font-variant-numeric:tabular-nums}
+  .vals i, td i{font-family:Georgia,serif}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  td{padding:6px;border-bottom:1px solid var(--line)}
+  tr.on td{background:#fef3c7;font-weight:700}
+  .note{font-size:.85rem;color:var(--muted);margin:8px 0 0}
+  .q button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;cursor:pointer}
+  .q .opts{display:flex;gap:10px;margin:10px 0}
+  .q .opts button{font-size:1.15rem;font-weight:700;width:60px}
+  .fb{font-weight:600;min-height:1.3em}
+  .fb.ok{color:var(--t1)} .fb.no{color:var(--t2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="home" href="./">← Math illustrations</a>
+  <h1>The Ambiguous Case of the Sine Rule</h1>
+
+  <div class="card">
+    <svg id="svg" viewBox="0 0 1040 520" aria-label="Diagram">
+      <g id="L1" class="layer"></g>
+      <g id="L3" class="layer"></g>
+      <g id="L4" class="layer"></g>
+      <g id="L2" class="layer"></g>
+      <g id="L5" class="layer"></g>
+    </svg>
+
+    <div class="nav">
+      <button id="back">← Back</button>
+      <div class="steplbl"><div id="steplbl">&nbsp;</div><div class="dots" id="dots"></div></div>
+      <button id="next">Next →</button>
+    </div>
+
+    <div class="ctls">
+      <div class="ctl" data-step="1">
+        <label>Angle <b>A</b> <span class="val" id="vA"></span></label>
+        <input type="range" id="sA" min="10" max="150" step="1" value="40">
+      </div>
+      <div class="ctl" data-step="2">
+        <label>Side <b>b</b> = AC <span class="val" id="vB"></span></label>
+        <input type="range" id="sB" min="3" max="8" step="0.1" value="7">
+      </div>
+      <div class="ctl" data-step="3">
+        <label>Side <b>a</b> = BC <span class="val" id="va"></span></label>
+        <input type="range" id="sa" min="0.5" max="11" step="0.1" value="5.5">
+      </div>
+    </div>
+  </div>
+
+  <details>
+    <summary>Values</summary>
+    <div class="inner vals" id="vals"></div>
+  </details>
+
+  <details>
+    <summary>The rule</summary>
+    <div class="inner">
+      <table>
+        <tr><td colspan="2"><b>A acute</b></td></tr>
+        <tr id="r1"><td><i>a</i> &lt; <i>h</i></td><td>0 triangles</td></tr>
+        <tr id="r2"><td><i>a</i> = <i>h</i></td><td>1 (right-angled)</td></tr>
+        <tr id="r3"><td><i>h</i> &lt; <i>a</i> &lt; <i>b</i></td><td>2 triangles</td></tr>
+        <tr id="r4"><td><i>a</i> ≥ <i>b</i></td><td>1 triangle</td></tr>
+        <tr><td colspan="2"><b>A ≥ 90°</b></td></tr>
+        <tr id="r5"><td><i>a</i> ≤ <i>b</i></td><td>0 triangles</td></tr>
+        <tr id="r6"><td><i>a</i> &gt; <i>b</i></td><td>1 triangle</td></tr>
+      </table>
+      <p class="note"><i>h</i> = <i>b</i> sin <i>A</i> — the shortest distance from C to the base.</p>
+    </div>
+  </details>
+
+  <details class="q">
+    <summary>Try it</summary>
+    <div class="inner">
+      <button id="newq">🎲 New question</button>
+      <div id="qbody" style="display:none">
+        <p id="qtext" style="margin:10px 0 0"></p>
+        <div class="opts">
+          <button data-n="0">0</button><button data-n="1">1</button><button data-n="2">2</button>
+        </div>
+        <div class="fb" id="fb"></div>
+      </div>
+    </div>
+  </details>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const K = 40, XMIN = -8, YMAX = 10;          // 1 unit = 40px; view x∈[-8,18], y∈[-3,10]
+const sx = x => (x - XMIN) * K, sy = y => (YMAX - y) * K;
+const deg = r => r * 180 / Math.PI, rad = d => d * Math.PI / 180;
+const f1 = v => v.toFixed(1), f2 = v => v.toFixed(2);
+const EPS = 0.05;
+
+const STEPS = ['', 'Angle A', 'Side b = AC', 'Side a = BC', 'Height h = b sin A', 'Angles B and B′'];
+const LAST = STEPS.length - 1;
+let step = 0;
+
+// dots
+$('dots').innerHTML = STEPS.slice(1).map(() => '<i></i>').join('');
+
+function solve(Adeg, b, a) {
+  const A = rad(Adeg), Cx = b * Math.cos(A), Cy = b * Math.sin(A), h = Cy;
+  let pts = [], kase;
+  if (Adeg < 90) {
+    if (a < h - EPS) kase = 'none';
+    else if (Math.abs(a - h) <= EPS) { pts = [Cx]; kase = 'right'; }
+    else {
+      const d = Math.sqrt(a * a - h * h);
+      if (a < b - EPS) { pts = [Cx + d, Cx - d]; kase = 'two'; }
+      else { pts = [Cx + d]; kase = 'one'; }
+    }
+  } else {
+    if (a <= b + EPS) kase = 'none';
+    else { pts = [Cx + Math.sqrt(a * a - h * h)]; kase = 'oneObtuse'; }
+  }
+  return { A, Cx, Cy, h, pts, kase };
+}
+
+function arc(cx, cy, r, t1, t2) {          // counter-clockwise (math) from t1 to t2
+  const x1 = cx + r * Math.cos(t1), y1 = cy + r * Math.sin(t1);
+  const x2 = cx + r * Math.cos(t2), y2 = cy + r * Math.sin(t2);
+  return `M${sx(x1)},${sy(y1)} A${r*K},${r*K} 0 ${(t2 - t1) > Math.PI ? 1 : 0} 0 ${sx(x2)},${sy(y2)}`;
+}
+const line = (x1, y1, x2, y2, st) =>
+  `<line x1="${sx(x1)}" y1="${sy(y1)}" x2="${sx(x2)}" y2="${sy(y2)}" ${st}/>`;
+const text = (x, y, s, st = '') =>
+  `<text x="${sx(x)}" y="${sy(y)}" text-anchor="middle" dominant-baseline="middle" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke" ${st}>${s}</text>`;
+const dot = (x, y, c) => `<circle cx="${sx(x)}" cy="${sy(y)}" r="5.5" fill="${c}"/>`;
+const LBL = 'font-weight="700" font-size="22"';
+
+function draw() {
+  const Adeg = +$('sA').value, b = +$('sB').value, a = +$('sa').value;
+  $('vA').textContent = Adeg + '°'; $('vB').textContent = f1(b); $('va').textContent = f1(a);
+  const { A, Cx, Cy, h, pts, kase } = solve(Adeg, b, a);
+  const cols = ['var(--t1)', 'var(--t2)'];
+
+  // L1 — angle A: base line + ray
+  let g = line(-7.5, 0, 17.5, 0, 'stroke="#cbd5e1" stroke-width="2"');
+  g += line(0, 0, 9.5 * Math.cos(A), 9.5 * Math.sin(A), 'stroke="var(--given)" stroke-opacity=".35" stroke-width="2"');
+  g += `<path d="${arc(0, 0, 1.1, 0, A)}" fill="none" stroke="var(--given)" stroke-width="2.5"/>`;
+  g += text(1.75 * Math.cos(A / 2), 1.75 * Math.sin(A / 2), Adeg + '°', 'fill="var(--given)" font-size="16" font-weight="700"');
+  g += dot(0, 0, 'var(--given)') + text(-0.3, -0.75, 'A', LBL);
+  $('L1').innerHTML = g;
+
+  // L2 — side b and point C (drawn on top)
+  const bl = Math.hypot(Cx, Cy);
+  g = line(0, 0, Cx, Cy, 'stroke="var(--given)" stroke-width="4.5" stroke-linecap="round"');
+  g += text(Cx / 2 - 0.5 * Cy / bl, Cy / 2 + 0.5 * Cx / bl, 'b', `fill="var(--given)" font-style="italic" ${LBL}`);
+  g += dot(Cx, Cy, 'var(--given)') + text(Cx, Cy + 0.6, 'C', LBL);
+  $('L2').innerHTML = g;
+
+  // L3 — side a: circle, arm(s), triangles, points B
+  g = `<circle cx="${sx(Cx)}" cy="${sy(Cy)}" r="${a*K}" fill="none" stroke="var(--arm)" stroke-opacity=".35" stroke-width="2" stroke-dasharray="6 6"/>`;
+  pts.forEach((x, i) => {
+    g += `<polygon points="${sx(0)},${sy(0)} ${sx(x)},${sy(0)} ${sx(Cx)},${sy(Cy)}" fill="${cols[i]}" fill-opacity=".12"/>`;
+  });
+  pts.forEach((x, i) => {
+    g += line(Cx, Cy, x, 0, 'stroke="var(--arm)" stroke-width="4.5" stroke-linecap="round"');
+    g += text((Cx + x) / 2 + (i ? -0.45 : 0.45), Cy / 2 + 0.2, 'a', `fill="var(--arm)" font-style="italic" ${LBL}`);
+    g += dot(x, 0, cols[i]) + text(x + (i ? -0.1 : 0.1), -0.75, i ? 'B′' : 'B', `fill="${cols[i]}" ${LBL}`);
+  });
+  if (!pts.length) {                         // arm can't reach: point it straight down
+    g += line(Cx, Cy, Cx, Cy - a, 'stroke="var(--arm)" stroke-width="4.5" stroke-linecap="round"');
+    g += dot(Cx, Cy - a, 'var(--arm)');
+    g += text(Cx + 0.5, Cy - a / 2, 'a', `fill="var(--arm)" font-style="italic" ${LBL}`);
+  }
+  $('L3').innerHTML = g;
+
+  // L4 — height h
+  const dir = Cx >= 0 ? 1 : -1, m = 0.35;
+  g = line(Cx, Cy, Cx, 0, 'stroke="var(--h)" stroke-width="2" stroke-dasharray="5 5"');
+  g += `<path d="M${sx(Cx + dir*m)},${sy(0)} L${sx(Cx + dir*m)},${sy(m)} L${sx(Cx)},${sy(m)}" fill="none" stroke="var(--h)" stroke-width="1.5"/>`;
+  g += text(Cx, Cy * 0.3, 'h = ' + f1(h), 'fill="var(--muted)" font-size="17" font-weight="600"');
+  $('L4').innerHTML = g;
+
+  // L5 — angles at B and B′
+  g = '';
+  pts.forEach((x, i) => {
+    const t = Math.atan2(Cy, Cx - x), Bd = 180 - deg(t);
+    g += `<path d="${arc(x, 0, 0.9, t, Math.PI)}" fill="none" stroke="${cols[i]}" stroke-width="2.5"/>`;
+    g += text(x + (i ? -0.1 : 0.1), -1.45, f1(Bd) + '°', `fill="${cols[i]}" font-size="17" font-weight="700"`);
+  });
+  $('L5').innerHTML = g;
+
+  // Values tab
+  const sinB = b * Math.sin(A) / a;
+  let v = `<div><span>Angle <i>A</i></span><span>${Adeg}°</span></div>
+           <div><span><i>b</i></span><span>${f1(b)}</span></div>
+           <div><span><i>a</i></span><span>${f1(a)}</span></div>
+           <div><span><i>h</i> = <i>b</i> sin <i>A</i></span><span>${f2(h)}</span></div>
+           <div><span>sin <i>B</i> = <i>b</i> sin <i>A</i> ÷ <i>a</i></span><span>${f2(sinB)}${sinB > 1 + 1e-9 ? ' &gt; 1 ✗' : ''}</span></div>`;
+  pts.forEach((x, i) => {
+    v += `<div style="color:${cols[i]}"><span>${i ? 'B′' : 'B'}</span><span>${f1(180 - deg(Math.atan2(Cy, Cx - x)))}°</span></div>`;
+  });
+  $('vals').innerHTML = v;
+
+  const on = { none: Adeg < 90 ? 'r1' : 'r5', right: 'r2', two: 'r3', one: 'r4', oneObtuse: 'r6' }[kase];
+  ['r1','r2','r3','r4','r5','r6'].forEach(r => $(r).classList.toggle('on', r === on));
+  return pts.length;
+}
+
+function setStep(n) {
+  step = Math.max(0, Math.min(LAST, n));
+  for (let i = 1; i <= LAST; i++) $('L' + i).classList.toggle('on', step >= i);
+  document.querySelectorAll('.ctl').forEach(c => c.classList.toggle('on', step >= +c.dataset.step));
+  $('steplbl').innerHTML = step ? STEPS[step] : '&nbsp;';
+  [...$('dots').children].forEach((d, i) => d.classList.toggle('on', i < step));
+  $('back').disabled = step === 0;
+  $('next').disabled = step === LAST;
+}
+
+$('next').onclick = () => setStep(step + 1);
+$('back').onclick = () => setStep(step - 1);
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); setStep(step + 1); }
+  if (e.key === 'ArrowLeft') setStep(step - 1);
+});
+['sA','sB','sa'].forEach(id => $(id).addEventListener('input', draw));
+
+// ----- Try it -----
+const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
+const r1 = v => Math.round(v * 10) / 10;
+let answer = null;
+$('newq').onclick = () => {
+  const Adeg = Math.round(rnd(25, 65)), b = r1(rnd(4.5, 8)), h = b * Math.sin(rad(Adeg));
+  const pick = Math.floor(Math.random() * 4);
+  const a = pick === 0 ? r1(rnd(0.5, h - 0.4))
+          : pick === 1 ? r1(h)
+          : pick === 2 ? r1(rnd(h + 0.4, b - 0.4))
+          : r1(rnd(b, Math.min(b + 2.5, 11)));
+  $('sA').value = Adeg; $('sB').value = b; $('sa').value = a;
+  answer = draw();
+  setStep(2);
+  $('qbody').style.display = '';
+  $('qtext').innerHTML = `<i>A</i> = ${Adeg}°, <i>b</i> = ${f1(b)}, <i>a</i> = ${f1(a)}. How many triangles?`;
+  $('fb').textContent = ''; $('fb').className = 'fb';
+};
+document.querySelectorAll('.q .opts button').forEach(btn => btn.onclick = () => {
+  if (answer === null) return;
+  const ok = +btn.dataset.n === answer;
+  $('fb').textContent = ok ? '✓ Correct' : `✗ Not quite — it's ${answer}`;
+  $('fb').className = 'fb ' + (ok ? 'ok' : 'no');
+  setStep(LAST);
+});
+
+draw();
+setStep(0);
+</script>
+</body>
+</html>

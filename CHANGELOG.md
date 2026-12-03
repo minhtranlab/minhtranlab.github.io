@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-03
+- Added "Ambiguous case of the sine rule" (`illustrations/sine-rule-ambiguous.html`) under the new Trigonometry shelf: Next/Back reveal angle A, side b, side a, height h and angles B/B′ one by one; Values, The rule and Try it in fold-out tabs.
 - About page: first screen shows only the opening, with a down arrow that scrolls to "Profile của tôi"; bigger "◀ Trước / Sau ▶" buttons under the timeline axis.
 - About page: font set Fraunces + Literata only (removed the temporary ?font= switch). Portal labels: "SAT Math", "SAT Vocab".
 - Student portal `study/`: the 3 temporary icons (SAT Verbal, SAT Vocab Practice, Math illustrations) replaced by the approved brand icons; SAT Vocab forward page gets its favicon.
