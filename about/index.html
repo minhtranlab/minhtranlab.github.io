@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi" data-font="1">
+<html lang="vi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -9,20 +9,7 @@
 <title>Tôi là Minh · Một người thích dạy học</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<script>
-  // TEMPORARY font comparison (ticket #8): ?font=1 / ?font=2 / ?font=3. Default = 1.
-  (function () {
-    var F = {
-      "1": "family=Noto+Serif+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400",
-      "2": "family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;1,400",
-      "3": "family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400"
-    };
-    var n = new URLSearchParams(location.search).get("font");
-    if (!F[n]) n = "1";
-    document.documentElement.setAttribute("data-font", n);
-    document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?' + F[n] + '&display=swap">');
-  })();
-</script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&display=swap" rel="stylesheet">
 <style>
   /* The text of this page lives in content.vi.json — edit that file, not this one. */
   :root {
@@ -35,10 +22,8 @@
     --wide: 1200px;
     --text: 40rem;
   }
-  /* font pairings (temporary switch) */
-  html[data-font="1"] { --display: "Noto Serif Display", Georgia, serif; --body: "Be Vietnam Pro", system-ui, sans-serif; --dw: 600; --dscale: 1;    --body-size: 17px; }
-  html[data-font="2"] { --display: "Playfair Display", Georgia, serif;   --body: "Nunito Sans", system-ui, sans-serif;   --dw: 600; --dscale: 1;    --body-size: 17.5px; }
-  html[data-font="3"] { --display: "Fraunces", Georgia, serif;           --body: "Literata", Georgia, serif;             --dw: 600; --dscale: 1;    --body-size: 17px; }
+  /* fonts: Fraunces (titles) + Literata (text) — Minh chose this pair 03/12 */
+  :root { --display: "Fraunces", Georgia, serif; --body: "Literata", Georgia, serif; --dw: 600; --dscale: 1; --body-size: 17px; }
 
   * { box-sizing: border-box; }
   html { color-scheme: light; -webkit-text-size-adjust: 100%; }
@@ -67,10 +52,6 @@
     border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer;
   }
   .lang button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-  .fontnote {
-    position: fixed; left: 12px; bottom: 12px; z-index: 9; padding: 6px 12px; border-radius: 999px;
-    background: var(--ink); color: var(--paper); font: 600 13px/1.3 system-ui, sans-serif;
-  }
 
   /* 1. opening */
   .intro { min-height: 82vh; min-height: 82svh; display: flex; flex-direction: column; justify-content: center; padding-top: 40px; padding-bottom: 56px; }

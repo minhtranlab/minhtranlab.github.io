@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-03
+- About page: font set Fraunces + Literata only (removed the temporary ?font= switch). Portal labels: "SAT Math", "SAT Vocab".
 - Student portal `study/`: the 3 temporary icons (SAT Verbal, SAT Vocab Practice, Math illustrations) replaced by the approved brand icons; SAT Vocab forward page gets its favicon.
 - Math illustrations `illustrations/`: redesigned as a bookcase, one shelf per topic, each illustration a book with a thumbnail; "New" for the last 30 days; "← Back to apps" goes to `/study/`. How to add one: `illustrations/README.md`.
 - About page: LSE Merit, "Gia sư", removed one paragraph, link to the home page in Contact; no pointer/bar under the timeline axis.

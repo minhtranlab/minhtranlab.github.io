@@ -8,13 +8,6 @@
   var LANGS = ["vi"];
   var LANG_NAMES = { vi: "VI", en: "EN" };
 
-  // TEMPORARY (ticket #8): names of the 3 font pairings, shown in a small label when ?font= is in the address.
-  var FONT_NAMES = {
-    "1": "Font 1 · Noto Serif Display + Be Vietnam Pro",
-    "2": "Font 2 · Playfair Display + Nunito Sans",
-    "3": "Font 3 · Fraunces + Literata"
-  };
-
   // One colour per timeline period: [shade, darker].
   var COLOURS = [
     ["#f5cba7", "#c9743a"], ["#f1dd8f", "#a88a12"], ["#bfd8f1", "#3f78b5"], ["#d8ccf1", "#6b54b0"],
@@ -292,9 +285,6 @@
     var foot = el("footer"); var fw = wrap(); var b2 = el("a", "back", C.meta.back); b2.href = C.meta.back_url;
     fw.appendChild(b2); foot.appendChild(fw); page.appendChild(foot);
 
-    // temporary label naming the font, only while comparing (?font=1/2/3)
-    var f = new URLSearchParams(location.search).get("font");
-    if (FONT_NAMES[f]) document.body.appendChild(el("div", "fontnote", FONT_NAMES[f]));
   }
 
   function langSwitch(cur) {
