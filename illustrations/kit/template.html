@@ -155,7 +155,7 @@ document.getElementById("newq").onclick = () => {
   const a = Math.round(Math.random() * 6) - 2, d = [-2, -1, 0, 1, 2, 3, 4][Math.floor(Math.random() * 7)];
   answer = d > 0 ? 2 : d === 0 ? 1 : 0;
   document.getElementById("qbody").hidden = false;
-  document.getElementById("qtext").innerHTML = `How many numbers <var>x</var> make |<var>x</var> − ${fmt(a)}| = ${fmt(d)} true?`;
+  document.getElementById("qtext").innerHTML = `How many numbers <var>x</var> make |<var>x</var> ${a < 0 ? "+ " + fmt(-a) : "− " + fmt(a)}| = ${fmt(d)} true?`;
   document.getElementById("fb").textContent = ""; document.getElementById("fb").className = "ill-fb";
   document.getElementById("qtext").dataset.a = a; document.getElementById("qtext").dataset.d = d;
 };
