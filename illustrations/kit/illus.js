@@ -1,0 +1,141 @@
+/* Math illustrations · shared kit · illus.js  (no dependencies)
+   Stepper (Next/Back + ← → keys), tabs closed by default, phone rule for SVG labels,
+   drag handles (mouse + touch + keyboard), small SVG helpers.
+   Rulebook: skill "math-illustration-style". */
+(function () {
+  "use strict";
+  const NS = "http://www.w3.org/2000/svg";
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  /** Number for display: fixed decimals, trailing ".0" dropped if trim, real minus sign. */
+  function fmt(v, d = 1, trim = true) {
+    let s = (+v).toFixed(d);
+    if (trim && s.includes(".")) s = s.replace(/\.?0+$/, "");
+    if (s === "-0") s = "0";
+    return s.replace("-", "−");
+  }
+
+  /** Create an SVG element: el("circle", {cx:1, cy:2, r:5, class:"d-r1"}, parent). Key "text" sets textContent. */
+  function el(tag, attrs = {}, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) {
+      if (k === "text") e.textContent = attrs[k];
+      else if (attrs[k] !== undefined && attrs[k] !== null) e.setAttribute(k, attrs[k]);
+    }
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  /** Label with white halo. cls e.g. "t-r1 it", "sm t-muted". */
+  const label = (parent, x, y, text, cls = "") => el("text", { x, y, class: ("lbl " + cls).trim(), text }, parent);
+  /** Dot scaled with the phone factor k: dot(parent, x, y, "d-r1", 7). */
+  const dot = (parent, cx, cy, cls, r = 7) => el("circle", { cx, cy, r: r * k(parent.ownerSVGElement || parent), class: cls }, parent);
+  /** Arrowhead as a real path (not <marker>), so the label check can see it. */
+  function arrow(parent, x1, y1, x2, y2, cls = "s-given", size = 12) {
+    size *= k(parent.ownerSVGElement || parent);
+    el("line", { x1, y1, x2, y2, class: cls }, parent);
+    const a = Math.atan2(y2 - y1, x2 - x1), s = size;
+    const p = (t) => `${x2 - s * Math.cos(a + t)},${y2 - s * Math.sin(a + t)}`;
+    return el("path", { d: `M${p(0.45)} L${x2},${y2} L${p(-0.45)}`, class: cls + " s-solid", "stroke-linejoin": "round" }, parent);
+  }
+
+  /** Stepper. steps[0] is the start state (caption may be ""). Elements with data-step="k" show from step k on,
+      data-only="k" only at step k. Wires #ill-back, #ill-next, #ill-step, #ill-dots and the ← → keys. */
+  function stepper({ steps, start = 0, onStep } = {}) {
+    const LAST = steps.length - 1;
+    const back = $("#ill-back"), next = $("#ill-next"), cap = $("#ill-step"), dots = $("#ill-dots");
+    $$("[data-step],[data-only]").forEach((e) => e.classList.add("ill-layer"));
+    if (dots) dots.innerHTML = steps.slice(1).map(() => "<i></i>").join("");
+    let step = start;
+    function go(n) {
+      step = clamp(n, 0, LAST);
+      $$("[data-step]").forEach((e) => e.classList.toggle("on", step >= +e.dataset.step));
+      $$("[data-only]").forEach((e) => e.classList.toggle("on", step === +e.dataset.only));
+      if (cap) cap.textContent = steps[step] || " ";
+      if (dots) [...dots.children].forEach((d, i) => d.classList.toggle("on", i < step));
+      if (back) back.disabled = step === 0;
+      if (next) next.disabled = step === LAST;
+      if (onStep) onStep(step);
+      return api;
+    }
+    if (back) back.addEventListener("click", () => go(step - 1));
+    if (next) next.addEventListener("click", () => go(step + 1));
+    document.addEventListener("keydown", (e) => {
+      const t = e.target;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (t.closest && t.closest("input,select,textarea,[contenteditable],[role=slider]")) return;
+      if (e.key === "ArrowRight") { e.preventDefault(); go(step + 1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); go(step - 1); }
+    });
+    const api = { go, get step() { return step; }, last: LAST };
+    Illus.current = api;
+    go(start);
+    return api;
+  }
+
+  /** Tabs Values / The rule / Try it: always closed when the page opens. */
+  function closeTabs() { $$("details.ill-tab").forEach((d) => d.removeAttribute("open")); }
+
+  /** Phone rule. On screens ≤ 600 px use data-vb-phone (viewBox zoomed to the content) if given, then scale
+      labels so the small label size is never under minPx on screen. Sets --k on the svg; calls onFit({phone,k,scale}). */
+  function fitSvg(svg, { minPx = 14, onFit } = {}) {
+    const vbDesk = svg.getAttribute("viewBox"), vbPhone = svg.dataset.vbPhone;
+    let raf = 0;
+    function apply() {
+      const phone = window.innerWidth <= 600;
+      svg.setAttribute("viewBox", phone && vbPhone ? vbPhone : vbDesk);
+      const vb = svg.viewBox.baseVal, w = svg.getBoundingClientRect().width || vb.width;
+      const scale = w / vb.width;
+      const small = parseFloat(getComputedStyle(svg).getPropertyValue("--lbl-sm")) || 18;
+      const k = Math.max(1, minPx / (small * scale));
+      svg.style.setProperty("--k", k.toFixed(3));
+      svg.dataset.k = k.toFixed(3); svg.dataset.scale = scale.toFixed(4);
+      if (onFit) onFit({ phone, k, scale });
+    }
+    window.addEventListener("resize", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(apply); });
+    apply();
+    return apply;
+  }
+  const k = (svg) => +(svg.dataset.k || 1);
+
+  /** Make an SVG element draggable (mouse, pen, touch) and keyboard-movable.
+      move(p) gets the pointer in SVG user units {x,y}; key(dir, big) gets -1/+1 for ←/→ (or ↓/↑). */
+  function drag(handle, svg, { move, key, label: aria = "Drag" } = {}) {
+    handle.classList.add("handle");
+    handle.setAttribute("tabindex", "0");
+    handle.setAttribute("role", "slider");
+    handle.setAttribute("aria-label", aria);
+    const toSvg = (e) => {
+      const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      return pt.matrixTransform(svg.getScreenCTM().inverse());
+    };
+    let on = false;
+    handle.addEventListener("pointerdown", (e) => { on = true; handle.setPointerCapture(e.pointerId); e.preventDefault(); move && move(toSvg(e)); });
+    handle.addEventListener("pointermove", (e) => { if (on && move) move(toSvg(e)); });
+    const end = () => { on = false; };
+    handle.addEventListener("pointerup", end); handle.addEventListener("pointercancel", end);
+    handle.addEventListener("keydown", (e) => {
+      const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+      if (dir && key) { e.preventDefault(); e.stopPropagation(); key(dir, e.shiftKey); }
+    });
+  }
+
+  /** Slider: keeps the number in <span class="val" data-for="id"> up to date. Returns the input. */
+  function slider(id, show = (v) => fmt(v), onInput) {
+    const inp = document.getElementById(id), out = $(`.val[data-for="${id}"]`);
+    const upd = () => { if (out) out.textContent = show(+inp.value); };
+    inp.addEventListener("input", () => { upd(); if (onInput) onInput(+inp.value); });
+    upd();
+    return inp;
+  }
+
+  /** Values tab: rows = [[name html, value text, cls?], ...] */
+  function values(box, rows) {
+    box.innerHTML = rows.map(([n, v, c]) => `<div class="${c || ""}"><span>${n}</span><span>${v}</span></div>`).join("");
+  }
+
+  const Illus = { $, $$, clamp, fmt, el, label, dot, arrow, stepper, closeTabs, fitSvg, k, drag, slider, values, current: null };
+  window.Illus = Illus;
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", closeTabs); else closeTabs();
+})();

@@ -1,0 +1,141 @@
+/* Math illustrations · shared kit · illus.css
+   House style: Fun Academy palette, Nunito, light only (Minh, 2026-12-03 · STYLE_DECISION.md).
+   Rulebook: skill "math-illustration-style". Change tokens only with Minh's approval. */
+@import url("https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap");
+
+:root {
+  color-scheme: light;
+  /* page + UI */
+  --page: #f6f3f8;  --card: #ffffff;  --ink: #361d46;  --muted: #6b6177;  --line: #e6dfeb;
+  --accent: #fcb515;  --accent-fg: #361d46;  --accent-hover: #f0a800;  --accent-soft: #fff4d6;
+  /* colours by function (drawing) */
+  --given: #361d46;  --given-fill: #e3dfe5;
+  --drag: #9a5b00;   --drag-handle: #fcb515;  --drag-fill: #f1e8db;
+  --r1: #147d6c;     --r1-fill: #deedea;
+  --r2: #1565a8;     --r2-fill: #dee9f3;
+  --helper: #786d8b; --helper-fill: rgba(120, 109, 139, .08);
+  --ok: #147d6c;  --no: #b42318;
+  /* type */
+  --font: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* drawing sizes, in SVG user units. --k (set by Illus.fitSvg) is 1 on computers and > 1 on phones,
+     so labels, strokes and dots stay readable at 390 px. */
+  --sw-main: 4.5px;  --sw-helper: 2px;  --sw-thin: 1.6px;
+  --lbl: 24px;  --lbl-sm: 18px;  --k: 1;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.45; }
+
+/* ---------- page ---------- */
+.ill { max-width: 1000px; margin: 0 auto; padding: 16px 16px 40px; }
+.ill-back { display: inline-block; font-size: 14px; font-weight: 700; color: var(--muted); text-decoration: none; padding: 6px 0; margin-bottom: 2px; }
+.ill-back:hover, .ill-back:focus-visible { color: var(--ink); }
+.ill-title { font-weight: 800; font-size: 1.75rem; line-height: 1.2; letter-spacing: -.01em; margin: 0 0 4px; color: var(--ink); }
+.ill-sub { color: var(--muted); margin: 0 0 12px; }
+.ill-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-top: 10px; }
+.ill-title + .ill-card { margin-top: 12px; }
+
+/* ---------- drawing ---------- */
+.ill-stage { width: 100%; height: auto; display: block; font-family: var(--font); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.ill-layer { opacity: 0; transition: opacity .45s ease; pointer-events: none; }
+.ill-layer.on { opacity: 1; pointer-events: auto; }
+/* strokes by function */
+.s-given  { stroke: var(--given);  stroke-width: calc(var(--sw-main) * var(--k)); stroke-linecap: round; fill: none; }
+.s-drag   { stroke: var(--drag);   stroke-width: calc(var(--sw-main) * var(--k)); stroke-linecap: round; fill: none; }
+.s-r1     { stroke: var(--r1);     stroke-width: calc(var(--sw-main) * var(--k)); stroke-linecap: round; fill: none; }
+.s-r2     { stroke: var(--r2);     stroke-width: calc(var(--sw-main) * var(--k)); stroke-linecap: round; fill: none; }
+.s-helper { stroke: var(--helper); stroke-width: calc(var(--sw-helper) * var(--k)); stroke-dasharray: calc(6px * var(--k)) calc(6px * var(--k)); fill: none; }
+.s-axis   { stroke: var(--given);  stroke-width: calc(2px * var(--k)); fill: none; }
+.s-thin   { stroke-width: calc(var(--sw-thin) * var(--k)); }
+.s-solid  { stroke-dasharray: none; }
+/* fills by function (areas) */
+.f-given { fill: var(--given-fill); } .f-drag { fill: var(--drag-fill); }
+.f-r1 { fill: var(--r1-fill); } .f-r2 { fill: var(--r2-fill); } .f-helper { fill: var(--helper-fill); }
+/* dots: solid colour */
+.d-given { fill: var(--given); } .d-drag { fill: var(--drag); } .d-r1 { fill: var(--r1); } .d-r2 { fill: var(--r2); }
+/* draggable handle: halo + dot; the halo is the touch target */
+.handle { cursor: grab; touch-action: none; }
+.handle:active { cursor: grabbing; }
+.handle .halo { fill: var(--drag-handle); fill-opacity: .35; }
+.handle .core { fill: var(--drag); }
+.handle:focus { outline: none; }
+.handle:focus-visible .halo { stroke: var(--ink); stroke-width: 2; }
+/* labels: white halo, never touching the drawing */
+.lbl { font-family: var(--font); font-weight: 800; font-size: calc(var(--lbl) * var(--k)); fill: var(--ink);
+       text-anchor: middle; dominant-baseline: middle; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; }
+.lbl.sm { font-size: calc(var(--lbl-sm) * var(--k)); }
+.lbl.it { font-style: italic; }
+.lbl.start { text-anchor: start; } .lbl.end { text-anchor: end; }
+.t-given { fill: var(--given); } .t-drag { fill: var(--drag); } .t-r1 { fill: var(--r1); } .t-r2 { fill: var(--r2); } .t-muted { fill: var(--muted); }
+
+/* ---------- stepper ---------- */
+.ill-nav { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.ill-stepbox { flex: 1; min-width: 0; text-align: center; }
+.ill-step { text-align: center; font-weight: 700; min-height: 1.45em; }
+.ill-dots { display: flex; gap: 6px; justify-content: center; margin-top: 4px; }
+.ill-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); transition: background .3s; }
+.ill-dots i.on { background: var(--accent); }
+
+/* ---------- buttons + chips ---------- */
+.ill-btn { font: inherit; font-weight: 700; color: var(--ink); background: var(--card); border: 1px solid var(--line);
+           border-radius: 10px; padding: 10px 18px; min-height: 44px; min-width: 100px; cursor: pointer; touch-action: manipulation; }
+.ill-btn:hover:not(:disabled) { background: var(--accent-soft); }
+.ill-btn:disabled { opacity: .35; cursor: default; }
+.ill-btn.next, .ill-btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.ill-btn.next:hover:not(:disabled), .ill-btn.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+.ill-btn:focus-visible, .ill-chip:focus-visible, summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.ill-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.ill-chip { font: inherit; font-size: .95rem; font-weight: 700; color: var(--ink); background: var(--card); border: 1px solid var(--line);
+            border-radius: 999px; padding: 8px 16px; min-height: 40px; cursor: pointer; }
+.ill-chip.on, .ill-chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+select.ill-select { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-height: 40px; }
+
+/* ---------- sliders ---------- */
+.ill-ctls { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 16px; margin-top: 12px; }
+.ill-ctl label { display: block; font-size: .95rem; }
+.ill-ctl label b { font-style: italic; }
+.ill-ctl .val { float: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ill-ctl.ill-layer { transform: translateY(6px); transition: opacity .45s, transform .45s; }
+.ill-ctl.ill-layer.on { transform: none; }
+input[type=range] { width: 100%; height: 32px; margin: 0; accent-color: var(--given); cursor: pointer; }
+input[type=range].is-drag { accent-color: var(--drag); }
+
+/* ---------- legend ---------- */
+.ill-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: .9rem; color: var(--muted); }
+.ill-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ill-legend i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; background: currentColor; }
+.ill-legend i.dash { height: 0; background: none; border-top: 3px dashed var(--helper); }
+.ill-legend .given i { background: var(--given); } .ill-legend .drag i { background: var(--drag); }
+.ill-legend .r1 i { background: var(--r1); } .ill-legend .r2 i { background: var(--r2); }
+
+/* ---------- tabs: Values / The rule / Try it (closed by default) ---------- */
+details.ill-tab { margin-top: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+details.ill-tab > summary { cursor: pointer; padding: 12px 14px; font-weight: 700; list-style: none; min-height: 44px; }
+details.ill-tab > summary::-webkit-details-marker { display: none; }
+details.ill-tab > summary::before { content: "▸ "; color: var(--muted); }
+details.ill-tab[open] > summary::before { content: "▾ "; }
+.ill-tab .inner { padding: 0 14px 14px; }
+.ill-vals > div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.ill-vals > div > span:last-child { font-weight: 800; }
+.ill-vals .r1 { color: var(--r1); } .ill-vals .r2 { color: var(--r2); } .ill-vals .drag { color: var(--drag); }
+.ill-tab table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.ill-tab td, .ill-tab th { padding: 6px; border-bottom: 1px solid var(--line); text-align: left; }
+.ill-tab tr.on td { background: var(--accent-soft); font-weight: 800; }
+.ill-note { font-size: .9rem; color: var(--muted); margin: 8px 0 0; }
+.ill-fb { font-weight: 700; min-height: 1.4em; margin-top: 6px; }
+.ill-fb.ok { color: var(--ok); } .ill-fb.no { color: var(--no); }
+.ill-tab .opts { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+.ill-tab .opts .ill-btn { min-width: 64px; font-size: 1.1rem; }
+
+/* maths letters */
+var, .m { font-family: Georgia, "Times New Roman", serif; font-style: italic; }
+
+/* ---------- phone ---------- */
+@media (max-width: 600px) {
+  .ill { padding: 12px 12px 32px; }
+  .ill-title { font-size: 1.45rem; }
+  .ill-card { padding: 10px; }
+  .ill-nav { gap: 8px; }
+  .ill-btn { min-width: 84px; padding: 10px 12px; }
+}
