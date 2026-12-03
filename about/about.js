@@ -37,12 +37,13 @@
     if (text != null) rich(e, text);
     return e;
   }
-  // text with **bold** → <strong>; everything else stays plain text
+  // text with **bold** → <strong> and [text](https://…) → link; everything else stays plain text
   function rich(node, text) {
-    String(text).split(/(\*\*[^*]+\*\*)/).forEach(function (part) {
+    String(text).split(/(\*\*[^*]+\*\*|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/).forEach(function (part) {
       if (!part) return;
-      var m = part.match(/^\*\*([^*]+)\*\*$/);
+      var m = part.match(/^\*\*([^*]+)\*\*$/), l = part.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
       if (m) { var s = document.createElement("strong"); s.textContent = m[1]; node.appendChild(s); }
+      else if (l) { var a = document.createElement("a"); a.textContent = l[1]; a.href = l[2]; node.appendChild(a); }
       else node.appendChild(document.createTextNode(part));
     });
     return node;
@@ -72,23 +73,7 @@
     var plot = el("div", "plot"); chart.appendChild(plot);
     var domain = el("div", "domain");
     var endA = el("div", "end"), endB = el("div", "end");
-    plot.appendChild(domain);
-    // lanes: periods that overlap go on separate thin bands just above the axis
-    var laneEnd = [], bandBtns = [];
-    items.forEach(function (it, i) {
-      var lane = 0;
-      while (laneEnd[lane] != null && laneEnd[lane] > it.from + 0.01) lane++;
-      laneEnd[lane] = it.to;
-      var b = el("button", "band-btn"); b.type = "button";
-      b.style.left = pos(it.from) + "%";
-      b.style.width = Math.max(1.4, pos(it.to) - pos(it.from)) + "%";
-      b.style.top = (56 - 14 - lane * 13) + "px";
-      b.setAttribute("aria-label", it.years + ": " + it.title.replace(/\*\*/g, ""));
-      var s = el("span"); s.style.background = COLOURS[i % COLOURS.length][0];
-      b.appendChild(s);
-      b.addEventListener("click", function () { go(i, true); });
-      plot.appendChild(b); bandBtns.push(b);
-    });
+    plot.appendChild(domain);   // only the current milestone's interval is coloured (no fixed bands)
     var axis = el("div", "axis-line"); axis.setAttribute("aria-hidden", "true"); plot.appendChild(axis);
     for (var y = Math.ceil(x0); y < x1; y++) {
       var major = (y % 5 === 0);
@@ -115,11 +100,17 @@
       h.style.transitionDelay = reduce ? "0s" : ".08s";
       box.append(yrs, h);
       if (it.bullets && it.bullets.length) {
-        var ul = el("ul");
-        it.bullets.forEach(function (b, k) {
-          var muted = typeof b === "object";
-          var li = el("li", "fx" + (muted ? " muted" : ""), muted ? b.text : b);
-          li.style.transitionDelay = reduce ? "0s" : (0.3 + k * 0.12) + "s";
+        var ul = el("ul"), k = 0;
+        function delay(li) { li.style.transitionDelay = reduce ? "0s" : (0.3 + (k++) * 0.11) + "s"; }
+        it.bullets.forEach(function (b) {
+          var o = typeof b === "object" ? b : { text: b };
+          var li = el("li", "fx" + (o.muted ? " muted" : "") + (o.sub ? " group" : ""));
+          var t = el("span", "bt", o.text); li.appendChild(t); delay(li);
+          if (o.sub && o.sub.length) {
+            var sub = el("ul", "sub");
+            o.sub.forEach(function (s) { var sl = el("li", "fx", s); delay(sl); sub.appendChild(sl); });
+            li.appendChild(sub);
+          }
           ul.appendChild(li);
         });
         box.appendChild(ul);
@@ -151,11 +142,10 @@
       p.hidden = false;
       domain.style.left = pos(it.from) + "%";
       domain.style.width = (pos(it.to) - pos(it.from)) + "%";
-      domain.style.background = c[0] + "a0";
+      domain.style.background = c[0];
       endA.style.left = pos(it.from) + "%";
       endB.style.left = pos(it.to) + "%";
       endB.classList.toggle("open", /nay|now/i.test(it.years));
-      bandBtns.forEach(function (b, k) { b.classList.toggle("cur", k === i); });
       count.textContent = (i + 1) + " / " + n;
       prev.disabled = i === 0; next.disabled = i === n - 1;
       place();

@@ -8,7 +8,7 @@
   "intro": {
     "name": "Tôi là Minh",
     "tagline": "Một người thích dạy học.",
-    "text": "Từ 2014, tôi đã đồng hành cùng hàng nghìn bạn trẻ trên hành trình học tập của các bạn, giúp các bạn tới gần hơn với mục tiêu học tập của mình.",
+    "text": "Từ 2014, tôi đã đồng hành cùng hơn 2.000 bạn trẻ trên hành trình học tập, đưa các bạn tới gần hơn với mục tiêu học tập của mình.",
     "photo": ""
   },
   "profile": {
@@ -18,42 +18,61 @@
     "items": [
       {
         "years": "2005–2007",
-        "title": "THPT Chuyên Hà Nội – Amsterdam, chuyên Anh",
-        "bullets": [],
+        "title": "THPT Chuyên Hà Nội – Amsterdam",
+        "bullets": [
+          "Chuyên Anh"
+        ],
         "from": 2005.0,
         "to": 2007.0
       },
       {
         "years": "2007–2009",
-        "title": "A-level Toán, Kinh tế, Thống kê, Kế toán — Cambridge Tutors College, London",
-        "bullets": [],
+        "title": "Cambridge Tutors College, London",
+        "bullets": [
+          "A-level: Toán, Kinh tế, Thống kê, Kế toán — cả 4 môn điểm A",
+          "IELTS 8.0"
+        ],
         "from": 2007.0,
         "to": 2009.0
       },
       {
         "years": "2009–2012",
-        "title": "Cử nhân Kinh tế — University College London (UCL)",
-        "bullets": [],
+        "title": "University College London (UCL)",
+        "bullets": [
+          "Cử nhân Kinh tế — bằng loại Upper Second-Class Honours (2:1)",
+          "Chủ tịch Hội sinh viên Việt Nam tại UCL (UCL VietSoc), 2010–2011"
+        ],
         "from": 2009.0,
         "to": 2012.0
       },
       {
         "years": "2012–2013",
-        "title": "Thạc sĩ Rủi ro & Tài chính — London School of Economics (LSE)",
-        "bullets": [],
+        "title": "London School of Economics (LSE)",
+        "bullets": [
+          "Thạc sĩ Rủi ro & Tài chính (MSc Risk and Finance)"
+        ],
         "from": 2012.0,
         "to": 2013.0
       },
       {
         "years": "2014–2021",
-        "title": "TALEED Academy — giáo viên; Trưởng bộ phận học thuật (2018–2019)",
+        "title": "TALEED Academy",
         "bullets": [
-          "Hơn 5.000 giờ dạy (IELTS, SAT, GMAT, GRE, IMAT, thi đầu vào Phần Lan)",
-          "Xây hệ thống bài tập tự chấm online: học sinh học theo tốc độ riêng, có phản hồi cho từng người",
-          "Soạn giáo trình, bộ luyện tập và đề kiểm tra cuối khoá cho các khoá luyện thi",
-          "Đào tạo giáo viên mới",
-          "Tổ chức sự kiện tới 200 khách",
-          "Dẫn đoàn học sinh đi Sapa, Hà Nội, Singapore (tới 30 học sinh)"
+          {
+            "text": "Giáo viên (2014–2021)",
+            "sub": [
+              "Hơn 5.000 giờ dạy: IELTS, SAT, GMAT, GRE, Finland Entrance Exam…",
+              "Xây hệ thống bài tập tự chấm online",
+              "Dẫn đoàn học sinh đi Sapa, Hà Nội, Singapore"
+            ]
+          },
+          {
+            "text": "Trưởng bộ phận học thuật (2018–2019)",
+            "sub": [
+              "Soạn giáo trình, bài luyện và đề thi",
+              "Đào tạo giáo viên mới"
+            ]
+          }
         ],
         "from": 2014.0,
         "to": 2021.0
@@ -63,13 +82,13 @@
         "title": "Gia sư Toán",
         "bullets": [
           "IB: Math AA, Math AI",
-          "A-level: Maths, Further Maths (Pure, Mechanics, Statistics)",
+          "A-level: Maths, Further Maths",
           "AP: Calculus AB/BC, Statistics",
           "SAT",
           "IGCSE/GCSE, MYP và các lớp nhỏ hơn",
-          "Tự thi: SAT 1500/1600 · GRE 327/340 · IELTS 8.0",
+          "Điểm thi: SAT 1500/1600 · GRE 327/340",
           {
-            "text": "Trước đây từng dạy: ACT, Kinh tế, Toán tài chính, IELTS, GMAT, GRE",
+            "text": "Từng dạy: ACT, Kinh tế, Toán tài chính",
             "muted": true
           }
         ],
@@ -77,15 +96,13 @@
         "to": 2026.95
       },
       {
-        "years": "Cuối 2024–nay",
+        "years": "2024–nay",
         "title": "Fun Academy — co-founder",
         "bullets": [
-          "Thiết kế chương trình toán tiểu học sử dụng phần mềm Matific của Úc",
-          "Xây chương trình toán Math Universe Journey cho các bé tiểu học",
-          "Nội địa hoá chương trình Úc, bổ sung những khoảng trống so với chương trình Việt Nam",
-          "Từng trực tiếp dạy toán lớp 1; nay lui về hậu trường làm chương trình để các thầy cô đứng lớp"
+          "Thiết kế chương trình toán tiểu học sử dụng phần mềm Matific (Úc)",
+          "Phân phối phần mềm Matific tại thị trường Việt Nam"
         ],
-        "from": 2024.75,
+        "from": 2024.0,
         "to": 2026.95
       }
     ]
@@ -120,23 +137,23 @@
       {
         "q": "Nếu con làm sai thì sao?",
         "a": [
-          "Trong môi trường Á Đông, nhiều bạn sợ sai — vì sai là bị phê bình, bị phạt. Chính tôi cũng từng là người như vậy. Tôi muốn cho các con **cơ hội được sai**. Các con thử đi thử lại; mỗi lần thử, thầy gợi ý, đặt câu hỏi để các con tự nghĩ và tự tìm ra lời giải. Thầy biết nhưng thầy không nói. Tự tìm được thì kiến thức ấy là của mình. Bạn nào chưa tìm được thì thầy hướng dẫn theo cách khác — mỗi bạn một kiểu."
+          "Trong môi trường Á Đông, nhiều bạn sợ sai — vì sai là bị phê bình, bị phạt. Chính tôi cũng là người như vậy. Có lẽ vì thế nên tôi muốn cho các con **cơ hội được sai**. Các con được khuyến khích thử đi thử lại; mỗi lần thử, thầy gợi ý, đặt câu hỏi để các con tự nghĩ và tự tìm ra lời giải của mình. Nếu bạn tự tìm ra được con đường, thì kiến thức ấy là của bạn. Cách này hơi mất thời gian, và không học được nhiều thứ trong thời gian ngắn, nhưng tôi tin là nó sẽ xây dựng một nền tảng vững chắc cho các bạn trong những thử thách phía sau. Dục tốc bất đạt, chậm mà chắc, tôi tin là vậy."
         ]
       },
       {
-        "q": "Con tôi có hợp học với thầy không?",
+        "q": "Học sinh thế nào thì sẽ phù hợp?",
         "a": [
           "Điểm mạnh nhất của tôi là đem những kiến thức học thuật diễn giải bằng ngôn ngữ đời thường — vẫn đủ chiều sâu, nhưng gần gũi hơn sách vở.",
           "**Hợp nhất:** (1) những bạn thông minh nhưng chưa có động lực, chưa được hướng dẫn phương pháp phù hợp, hoặc thấy việc học ở trường hơi gò ép · (2) những bạn chưa xuất sắc nhưng rất chăm chỉ, sẵn sàng hoàn thành bài tập thầy giao.",
-          "**Có lẽ chưa hợp:** (1) những bạn học chuyên, thi học sinh giỏi quốc gia — các bạn cần một cách học học thuật, chuyên sâu hơn · (2) những bạn vừa chưa chăm vừa còn yếu — có lẽ người giúp được các bạn nhiều nhất chính là các anh chị phụ huynh của bạn."
+          "**Có lẽ chưa hợp:** (1) những bạn học chuyên, thi học sinh giỏi quốc gia — các bạn cần một cách học học thuật, chuyên sâu hơn · (2) những bạn vừa chưa chăm vừa còn yếu — có lẽ bạn cần một định hướng phù hợp hơn."
         ]
       },
       {
         "q": "Sau khi học, con sẽ khác ở đâu?",
         "a": [
-          "**Điểm số phải tiến bộ** — đó là chắc chắn.",
-          "**Hiểu mình đang làm gì.** Nhiều em làm bài mà không thực sự hiểu, chỉ làm để đối phó. Tôi cũng từng như vậy. Tôi hướng dẫn các em vừa làm vừa hiểu — để khi gặp bài khó, các em vẫn có vài bước để bắt đầu.",
-          "**Hiểu bản thân hơn.** Hiểu mình muốn gì, mạnh gì, yếu gì — để sau này có những lựa chọn sáng suốt hơn. Và thấy rằng: sai không có gì đáng ngại, sai thì sửa thôi."
+          "**Điểm số phải tiến bộ** — học vui, nhưng phải có ích.",
+          "**Hiểu mình đang làm gì.** Nhiều em làm bài mà không thực sự hiểu, chỉ làm để đối phó. Tôi cũng từng như thế. Nên khi tôi hiểu được điều mình làm thì thấy rất thích, và cũng hướng đến việc truyền đạt lại điều đó cho các em — để khi gặp bài khó, các em vẫn có vài bước để bắt đầu.",
+          "**Hiểu bản thân hơn.** Hiểu mình muốn gì, mạnh gì, yếu gì — để sau này có những lựa chọn sáng suốt hơn. Và thấy rằng: sai không sao, sai thì sửa thôi."
         ]
       }
     ]
@@ -192,11 +209,11 @@
       },
       {
         "label": "Đang học:",
-        "text": "cơ thể và dinh dưỡng; tiếng Trung (HSK4, 265/300) — sau khi thi HSK4 thì mất động lực một thời gian, gần đây tôi đang tự làm một app học HSK5, học đến đâu làm đến đó."
+        "text": "cơ thể và dinh dưỡng; tiếng Trung (HSK4, 265/300) — gần đây tôi đang tự làm một app học HSK5, học đến đâu làm đến đó: [minhtranlab.github.io/hsk5](https://minhtranlab.github.io/hsk5/)"
       },
       {
         "label": "Ngoài giờ dạy:",
-        "text": "chạy bộ, đạp xe, pickleball · dinh dưỡng · nuôi con · tiếng Trung · uống trà."
+        "text": "chạy bộ, đạp xe, pickleball · dinh dưỡng · nuôi con · uống trà."
       }
     ],
     "hsk5_link": ""

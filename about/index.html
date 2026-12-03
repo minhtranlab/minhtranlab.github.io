@@ -114,17 +114,11 @@
     border-left: 13px solid var(--ink); border-top: 7px solid transparent; border-bottom: 7px solid transparent;
   }
   .domain {                                             /* shaded interval of the current milestone */
-    position: absolute; top: 6px; height: 51px; border-radius: 4px 4px 0 0;
+    position: absolute; top: 20px; height: 37px; border-radius: 4px 4px 0 0;
     transition: left .6s cubic-bezier(.3,.7,.2,1), width .6s cubic-bezier(.3,.7,.2,1), background-color .6s ease;
   }
   .end { position: absolute; top: 57px; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; border: 2px solid var(--ink); background: var(--ink); transition: left .6s cubic-bezier(.3,.7,.2,1); }
   .end.open { background: #fff; }                       /* "nay": still going */
-  .band-btn {                                           /* thin bands for every period, just above the axis */
-    position: absolute; height: 14px; padding: 0; border: 0; background: transparent; cursor: pointer;
-  }
-  .band-btn span { position: absolute; left: 0; right: 0; bottom: 4px; height: 5px; border-radius: 3px; opacity: .8; transition: opacity .3s, height .3s; }
-  .band-btn.cur span { opacity: 1; height: 7px; }
-  .band-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .tick { position: absolute; top: 52px; width: 1.5px; height: 10px; margin-left: -.75px; background: var(--ink); }
   .tick.minor { top: 54px; height: 6px; width: 1px; background: #8a877f; }
   .tlabel { position: absolute; top: 66px; transform: translateX(-50%); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -139,8 +133,11 @@
   .years { display: inline-block; padding: 2px 12px; border-radius: 999px; font-size: 15px; font-weight: 700; letter-spacing: .01em; }
   .panel h3 { margin: 10px 0 0; font-family: var(--display); font-weight: var(--dw); font-size: calc(23px * var(--dscale)); line-height: 1.3; }
   .panel ul { list-style: none; margin: 12px 0 0; padding: 0; }
-  .panel li { position: relative; padding-left: 20px; margin: 6px 0; }
-  .panel li::before { content: ""; position: absolute; left: 2px; top: .8em; width: 9px; height: 3px; border-radius: 2px; background: var(--dot, #999); }
+  .panel li { position: relative; padding-left: 22px; margin: 6px 0; }
+  .panel li::before { content: ""; position: absolute; left: 3px; top: .62em; width: 8px; height: 8px; border-radius: 50%; background: var(--dot, #999); }
+  .panel li.group > .bt { font-weight: 600; }
+  .panel ul.sub { margin: 4px 0 10px; }
+  .panel ul.sub li::before { width: 7px; height: 7px; top: .66em; background: transparent; border: 1.5px solid var(--dot, #999); box-sizing: border-box; }
   .panel li.muted { color: var(--muted); }
   .panel .fx { opacity: 0; transform: translateY(6px); transition: opacity .55s ease, transform .55s ease; }
   .panel.on .fx { opacity: 1; transform: none; }
@@ -199,11 +196,9 @@
   /* desktop: use the width */
   @media (min-width: 1024px) {
     .wrap { max-width: var(--wide); padding-left: 48px; padding-right: 48px; }
-    .intro { display: grid; grid-template-columns: 7fr 5fr; column-gap: 64px; align-content: center; }
-    .intro h1 { grid-column: 1 / -1; font-size: calc(140px * var(--dscale)); }
-    .intro .tagline { grid-column: 1; font-size: calc(50px * var(--dscale)); }
-    .intro .lead { grid-column: 2; grid-row: 2 / span 2; align-self: end; margin: 0; font-size: 20px; }
-    .intro .photo { grid-column: 1; }
+    .intro h1 { font-size: calc(140px * var(--dscale)); }
+    .intro .tagline { font-size: calc(50px * var(--dscale)); }
+    .intro .lead { margin-top: 36px; font-size: 21px; max-width: 38rem; }
     .split { display: grid; grid-template-columns: 5fr 7fr; column-gap: 72px; align-items: start; }
     .split > .side { position: sticky; top: 32px; }
     .split .teach-intro { margin-bottom: 0; }
@@ -218,7 +213,7 @@
   @media (prefers-reduced-motion: reduce) {
     .seq, .panel .fx, .domain, .end, .caret { transition: none !important; opacity: 1 !important; transform: none !important; }
     details[open] .answer, .story-long.on { animation: none; }
-    summary .pm, .band-btn span { transition: none; }
+    summary .pm { transition: none; }
   }
 </style>
 </head>
