@@ -81,6 +81,29 @@
   .warn{position:fixed;top:2.5vh;left:2.5vh;font-size:13px;font-weight:300;
     color:color-mix(in srgb,var(--ink) 55%,transparent);max-width:44ch;margin:0}
 
+  /* ---------- chế độ passcode ---------- */
+  .mode{position:fixed;top:2.5vh;left:50%;transform:translateX(-50%);font:500 13px/1 "Lexend",sans-serif;letter-spacing:.06em;
+    background:none;border:1.5px solid color-mix(in srgb,var(--ink) 30%,transparent);color:color-mix(in srgb,var(--ink) 60%,transparent);
+    padding:8px 14px;border-radius:999px;cursor:pointer;display:flex;align-items:center;gap:8px;z-index:3}
+  .mode i{width:8px;height:8px;border-radius:50%;border:1.5px solid currentColor}
+  .mode:hover{border-color:var(--ink);color:var(--ink)}
+  .mode.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+  .mode.on i{background:#F4B63F;border-color:#F4B63F}
+  .pass{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6vh}
+  .code{display:flex;align-items:baseline;gap:.08em;font-weight:700;line-height:1;white-space:nowrap}
+  .code span{position:relative;display:inline-block;transform:rotate(var(--r,0deg))}
+  .code span b{position:absolute;inset:0;color:var(--b);transform:translate(.022em,.016em);mix-blend-mode:multiply;opacity:.5;font-weight:inherit}
+  .code span em{position:relative;font-style:normal;color:var(--a)}
+  .code span.new{animation:stamp .42s cubic-bezier(.2,.9,.25,1.25) both}
+  .code.wipe span{animation:wipe .35s ease-in both}
+  @keyframes wipe{to{opacity:0;transform:translateY(-6vh) scale(.8)}}
+  .clear{display:flex;align-items:center;gap:14px;font-weight:300;font-size:clamp(15px,2.3vh,22px);
+    color:color-mix(in srgb,var(--ink) 60%,transparent);opacity:0;transition:opacity .4s}
+  .clear.show{opacity:1}
+  .clear kbd{font:500 .85em/1 "Lexend",sans-serif;letter-spacing:.04em;color:var(--ink);background:#FFF8EE;
+    border:1.5px solid color-mix(in srgb,var(--ink) 25%,transparent);border-bottom-width:4px;border-radius:9px;padding:9px 16px}
+  .pass .empty{font-weight:300;font-size:clamp(16px,2.4vh,24px);color:color-mix(in srgb,var(--ink) 55%,transparent)}
+
   @media (orientation:portrait){
     .stage{grid-template-columns:1fr;grid-template-rows:1fr 1fr;row-gap:4vh;padding:6vh 6vw}
     .stage .letter,.stage .side{justify-self:center}
@@ -100,6 +123,12 @@
 <main class="stage solo" id="stage" hidden></main>
 <p class="hint" id="hint">bấm một phím bất kỳ</p>
 <button class="fs" id="fs">toàn màn hình</button>
+<button class="mode" id="mode" title="Bấm dãy số dài, giữ lại trên màn hình"><i></i>passcode</button>
+<section class="pass" id="pass" hidden>
+  <div class="code" id="code"></div>
+  <p class="empty" id="passEmpty">bấm các số 0 – 9</p>
+  <div class="clear" id="clear"><kbd>enter</kbd><span>hoặc</span><kbd>space</kbd><span>để xoá</span></div>
+</section>
 <p class="warn" id="warn" hidden></p>
 
 <script>
@@ -929,25 +958,93 @@ function unlockTTS(){
 window.addEventListener('keydown', unlockTTS, true);
 window.addEventListener('pointerdown', unlockTTS, true);
 
+/* ================= PASSCODE =================
+   Bấm số nào hiện thêm số đó (vẫn đọc to), giữ nguyên cả dãy.
+   Enter hoặc Space để xoá. */
+let mode = 'letters';
+const code = [];
+const MAXCODE = 12;
+const codeEl = document.getElementById('code');
+function fitCode(){
+  const n = Math.max(code.length, 1);
+  const w = innerWidth*0.86/(n*0.66), h = innerHeight*0.42;
+  codeEl.style.fontSize = Math.min(w, h) + 'px';
+}
+function addDigit(d){
+  if(code.length >= MAXCODE) return;
+  const my = ++token; stopClip(); if(hasTTS) speechSynthesis.cancel();
+  const [a,b] = nextPair();
+  code.push(d);
+  const sp = document.createElement('span');
+  sp.className = 'new';
+  sp.style.setProperty('--a', a); sp.style.setProperty('--b', b);
+  sp.style.setProperty('--r', (Math.random()*5-2.5).toFixed(1)+'deg');
+  sp.innerHTML = `<b>${d}</b><em>${d}</em>`;
+  codeEl.classList.remove('wipe');
+  codeEl.appendChild(sp);
+  fitCode();
+  document.getElementById('passEmpty').hidden = true;
+  document.getElementById('clear').classList.add('show');
+  setTimeout(()=>{ if(my===token) speak(NUMS[+d], 'vi'); }, 60);
+}
+function clearCode(){
+  if(!code.length) return;
+  ++token; stopClip(); if(hasTTS) speechSynthesis.cancel();
+  codeEl.classList.add('wipe');
+  document.getElementById('clear').classList.remove('show');
+  setTimeout(()=>{ code.length = 0; codeEl.innerHTML=''; codeEl.classList.remove('wipe');
+    document.getElementById('passEmpty').hidden = false; }, 340);
+}
+function setMode(m){
+  mode = m;
+  try{ localStorage.setItem('bamchu-mode', m); }catch(e){}
+  const on = m==='pass';
+  document.getElementById('mode').classList.toggle('on', on);
+  document.getElementById('pass').hidden = !on;
+  stage.hidden = on || !stage.innerHTML;
+  document.getElementById('start').hidden = on || !!stage.innerHTML;
+  document.getElementById('hint').classList.toggle('gone', on || !!stage.innerHTML);
+  ++token; stopClip(); if(hasTTS) speechSynthesis.cancel();
+  if(on) fitCode();
+}
+document.getElementById('mode').addEventListener('click', e=>{
+  setMode(mode==='pass' ? 'letters' : 'pass');
+  e.currentTarget.blur();
+});
+addEventListener('resize', ()=>{ if(mode==='pass') fitCode(); });
+try{ if(localStorage.getItem('bamchu-mode')==='pass') setMode('pass'); }catch(e){}
+
 /* ================= PHÍM ================= */
 window.addEventListener('keydown', e=>{
   if(e.metaKey || e.ctrlKey || e.altKey) return;
   const raw = e.key || '';
   const k = raw.length===1 ? raw.toUpperCase() : raw;
+  if(mode==='pass'){
+    if([' ','Enter','Tab','Backspace','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(raw) || raw.length===1) e.preventDefault();
+    if(e.repeat) return;
+    if(raw===' ' || raw==='Enter') return clearCode();
+    if(/^[0-9]$/.test(raw)) addDigit(raw);
+    return;
+  }
   const ok = /^[A-Z0-9]$/.test(k) || SYM[raw];
   if(ok || ['Tab',' ','Backspace','Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(raw)) e.preventDefault();
   if(e.repeat || !ok) return;
   show(SYM[raw] ? raw : k);
 });
 
-/* chạm màn hình (điện thoại): ra một chữ ngẫu nhiên */
+/* chạm màn hình (điện thoại): ra một chữ ngẫu nhiên / thêm một số */
 const KEYS = Object.keys(LETTERS);
 window.addEventListener('pointerdown', e=>{
-  if(e.target.closest('.fs')) return;
+  if(e.target.closest('.fs, .mode')) return;
+  if(mode==='pass'){
+    if(e.target.closest('.clear')) return clearCode();
+    return addDigit(String(Math.floor(Math.random()*10)));
+  }
   show(KEYS[Math.floor(Math.random()*KEYS.length)]);
 });
 
-document.getElementById('fs').addEventListener('click', ()=>{
+document.getElementById('fs').addEventListener('click', e=>{
+  e.currentTarget.blur();
   if(!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.();
 });
 

@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-03
+- Bấm chữ: new "passcode" mode (button at the top). Digits stay on screen as a row (up to 12), each still read aloud; Enter or Space clears, with on-screen keycaps showing how. The chosen mode is remembered on that device.
+
+## 2026-12-03
 - About page: ‹ › buttons at the bottom of the timeline band (same outline style as the ↓ arrow); story text narrower; HSK4 score back (Minh 14:34).
 - About page: round ‹ › buttons above the timeline axis; timeline area keeps one height (no jump); story title stays at the top while reading, text across the page; shorter "Hiện tại" and "Liên hệ" (Minh 14:01).
 - Added "Ambiguous case of the sine rule" (`illustrations/sine-rule-ambiguous.html`) under the new Trigonometry shelf: Next/Back reveal angle A, side b, side a, height h and angles B/B′ one by one; Values, The rule and Try it in fold-out tabs.
