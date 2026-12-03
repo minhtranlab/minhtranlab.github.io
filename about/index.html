@@ -128,8 +128,7 @@
   .domain, .end { transition-property: left, width, background-color, opacity; }
   .panels { position: relative; margin-top: 12px; }
   .panel { position: relative; padding-top: 16px; max-width: 100%; }
-  .caret { position: absolute; top: 0; width: 0; height: 0; margin-left: -9px; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 10px solid var(--c, #ddd); transition: left .6s cubic-bezier(.3,.7,.2,1); }
-  .panel-box { border-top: 4px solid var(--c, #ddd); padding-top: 16px; }
+  .panel-box { padding-top: 4px; }
   .years { display: inline-block; padding: 2px 12px; border-radius: 999px; font-size: 15px; font-weight: 700; letter-spacing: .01em; }
   .panel h3 { margin: 10px 0 0; font-family: var(--display); font-weight: var(--dw); font-size: calc(23px * var(--dscale)); line-height: 1.3; }
   .panel ul { list-style: none; margin: 12px 0 0; padding: 0; }
@@ -211,7 +210,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .seq, .panel .fx, .domain, .end, .caret { transition: none !important; opacity: 1 !important; transform: none !important; }
+    .seq, .panel .fx, .domain, .end { transition: none !important; opacity: 1 !important; transform: none !important; }
     details[open] .answer, .story-long.on { animation: none; }
     summary .pm { transition: none; }
   }

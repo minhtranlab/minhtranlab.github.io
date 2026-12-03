@@ -93,7 +93,6 @@
       var c = COLOURS[i % COLOURS.length];
       var p = el("div", "panel"); p.hidden = true;
       p.style.setProperty("--c", c[0]); p.style.setProperty("--dot", c[1]);
-      var caret = el("div", "caret");
       var box = el("div", "panel-box");
       var yrs = el("span", "years fx", it.years); yrs.style.background = c[0];
       var h = el("h3", "fx", it.title);
@@ -115,7 +114,7 @@
         });
         box.appendChild(ul);
       }
-      p.append(caret, box);
+      p.appendChild(box);
       panels.appendChild(p);
       return p;
     });
@@ -130,7 +129,6 @@
       var centre = (pos(it.from) + pos(it.to)) / 2 / 100 * W;
       var left = Math.max(0, Math.min(centre - w / 2, PW - w));
       p.style.marginLeft = left + "px";
-      p.querySelector(".caret").style.left = Math.max(14, Math.min(centre - left, w - 14)) + "px";
     }
     function go(i, fromUser) {
       i = Math.max(0, Math.min(n - 1, i));

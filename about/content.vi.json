@@ -49,7 +49,7 @@
         "years": "2012–2013",
         "title": "London School of Economics (LSE)",
         "bullets": [
-          "Thạc sĩ Rủi ro & Tài chính (MSc Risk and Finance)"
+          "Thạc sĩ Rủi ro & Tài chính (MSc Risk and Finance) — loại Merit"
         ],
         "from": 2012.0,
         "to": 2013.0
@@ -79,7 +79,7 @@
       },
       {
         "years": "2015–nay",
-        "title": "Gia sư Toán",
+        "title": "Gia sư",
         "bullets": [
           "IB: Math AA, Math AI",
           "A-level: Maths, Further Maths",
@@ -122,8 +122,7 @@
         "a": [
           "Mục tiêu của việc học là gì? Xa xôi hơn thì là trở thành những con người có năng lực, nhân cách, đạo đức để có thể sinh hoạt trong xã hội này đúng với tiềm năng của mình. Nhưng cụ thể gần gũi, thì có lẽ dễ cân đo đong đếm nhất vẫn là thước đo điểm số.",
           "Đúng là điểm số không phải là thước đo hoàn hảo để đong đếm một con người, nhưng vẫn là một chỉ báo để ta nhận ra mình có đang đi đúng hướng hay không.",
-          "Là người dẫn dắt, tôi xác định mục tiêu phù hợp cho các em, và đưa ra các chiến thuật học hợp lý để đưa các em tiến gần hơn tới mục tiêu đề ra đó.",
-          "Trong phần lớn thời gian, thầy trò xây nền tảng — \"nâng thể lực\" — và hạn chế dùng mẹo. Đến gần kỳ thi thì tất nhiên có mẹo, cách giải nhanh, chiến thuật để đạt điểm tối ưu so với năng lực. Tôi không tin vào học nhanh: học nhanh thì kết quả thường không sâu."
+          "Là người dẫn dắt, tôi xác định mục tiêu phù hợp cho các em, và đưa ra các chiến thuật học hợp lý để đưa các em tiến gần hơn tới mục tiêu đề ra đó."
         ]
       },
       {
@@ -226,6 +225,10 @@
         "label": "Facebook",
         "text": "facebook.com/tqminh13",
         "url": "https://www.facebook.com/tqminh13"
+      },
+      {
+        "label": "Các dự án gần đây của tôi",
+        "text": "[minhtranlab.github.io](https://minhtranlab.github.io/)"
       },
       {
         "label": "Khu vực",
