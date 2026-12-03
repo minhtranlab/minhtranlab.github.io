@@ -40,25 +40,30 @@
     return el("path", { d: `M${p(0.45)} L${x2},${y2} L${p(-0.45)}`, class: cls + " s-solid", "stroke-linejoin": "round" }, parent);
   }
 
-  /** Stepper. steps[0] is the start state (caption may be ""). Elements with data-step="k" show from step k on,
-      data-only="k" only at step k. Wires #ill-back, #ill-next, #ill-step, #ill-dots and the ← → keys. */
+  /** Stepper. steps[0] is the start state. A caption is a string or a function (for captions with live numbers).
+      Elements with data-step="k" show from step k on, data-only="k" only at step k. onStep(step, prevStep).
+      Wires #ill-back, #ill-next, #ill-step, #ill-dots and the ← → keys. api: go(n), setSteps(list, at), refresh(). */
   function stepper({ steps, start = 0, onStep } = {}) {
-    const LAST = steps.length - 1;
+    let LAST = steps.length - 1, prev = start;
     const back = $("#ill-back"), next = $("#ill-next"), cap = $("#ill-step"), dots = $("#ill-dots");
     $$("[data-step],[data-only]").forEach((e) => e.classList.add("ill-layer"));
-    if (dots) dots.innerHTML = steps.slice(1).map(() => "<i></i>").join("");
+    const makeDots = () => { if (dots) dots.innerHTML = steps.slice(1).map(() => "<i></i>").join(""); };
+    makeDots();
     let step = start;
     function go(n) {
+      prev = step;
       step = clamp(n, 0, LAST);
       $$("[data-step]").forEach((e) => e.classList.toggle("on", step >= +e.dataset.step));
       $$("[data-only]").forEach((e) => e.classList.toggle("on", step === +e.dataset.only));
-      if (cap) cap.textContent = steps[step] || " ";
+      if (cap) cap.textContent = (typeof steps[step] === "function" ? steps[step]() : steps[step]) || "\u00a0";
       if (dots) [...dots.children].forEach((d, i) => d.classList.toggle("on", i < step));
       if (back) back.disabled = step === 0;
       if (next) next.disabled = step === LAST;
-      if (onStep) onStep(step);
+      if (onStep) onStep(step, prev);
       return api;
     }
+    /** Swap the whole step list (e.g. another activity in a menu) and go to `at`. */
+    function setSteps(list, at = 0) { steps = list; LAST = steps.length - 1; makeDots(); step = at; prev = at; return go(at); }
     if (back) back.addEventListener("click", () => go(step - 1));
     if (next) next.addEventListener("click", () => go(step + 1));
     document.addEventListener("keydown", (e) => {
@@ -68,9 +73,9 @@
       if (e.key === "ArrowRight") { e.preventDefault(); go(step + 1); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); go(step - 1); }
     });
-    const api = { go, get step() { return step; }, last: LAST };
+    const api = { go, setSteps, refresh: () => go(step), get step() { return step; }, get last() { return LAST; } };
     Illus.current = api;
-    go(start);
+    step = start; prev = start; go(start);
     return api;
   }
 

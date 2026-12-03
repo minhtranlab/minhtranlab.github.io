@@ -13,7 +13,6 @@
 <main class="ill">
   <a class="ill-back" href="../">← Math illustrations</a>
   <h1 class="ill-title">Distance on a number line: |x − a| = d</h1>
-  <p class="ill-sub">Which numbers are exactly d away from a? Build it step by step.</p>
 
   <div class="ill-card">
     <svg id="stage" class="ill-stage" viewBox="0 0 960 240" aria-label="Number line">
@@ -21,6 +20,7 @@
       <g id="gA" data-step="1"></g>
       <g id="gBar" data-step="2"></g>
       <g id="gRes" data-step="3"></g>
+      <g id="gRes2" data-step="4"></g>
       <g id="gHandle" data-step="2"></g>
     </svg>
 
@@ -37,10 +37,6 @@
         <input type="range" class="is-drag" id="sD" min="0" max="4" step="0.5" value="3"></div>
     </div>
 
-    <div class="ill-legend">
-      <span class="given"><i></i>Given</span><span class="drag"><i></i>You move it</span>
-      <span class="r1"><i></i>Answer 1</span><span class="r2"><i></i>Answer 2</span><span><i class="dash"></i>Helper line</span>
-    </div>
   </div>
 
   <details class="ill-tab"><summary>Values</summary><div class="inner ill-vals" id="vals"></div></details>
@@ -91,9 +87,9 @@ function draw() {
   const k = Illus.k(svg), a = +sA.value, d = +sD.value, step = Illus.current ? Illus.current.step : 0;
   L = layout(k);
   const vb = svg.viewBox.baseVal; svg.setAttribute("viewBox", `${vb.x} 0 ${vb.width} ${L.H}`);
-  ["gLine", "gA", "gBar", "gRes"].forEach(id => document.getElementById(id).replaceChildren());
+  ["gLine", "gA", "gBar", "gRes", "gRes2"].forEach(id => document.getElementById(id).replaceChildren());
   const gLine = document.getElementById("gLine"), gA = document.getElementById("gA"), gBar = document.getElementById("gBar"),
-        gRes = document.getElementById("gRes"), gH = document.getElementById("gHandle");
+        gRes = document.getElementById("gRes"), gRes2 = document.getElementById("gRes2"), gH = document.getElementById("gHandle");
 
   // number line (given)
   el("line", { x1: X(LO) - 16, y1: L.L, x2: X(HI) + 16, y2: L.L, class: "s-axis" }, gLine);
@@ -111,13 +107,13 @@ function draw() {
   label(gBar, X(a + d / 2), L.R2, "d = " + fmt(d), "t-drag");
   // step 3: the two answers (result 1 = circle + x₁, result 2 = diamond + x₂)
   if (d > 0) {
-    el("line", { x1: X(a - d), y1: L.R3, x2: X(a), y2: L.R3, class: "s-helper" }, gRes);
-    el("line", { x1: X(a - d), y1: L.R3, x2: X(a - d), y2: L.L - 12 * k, class: "s-helper" }, gRes);
+    el("line", { x1: X(a - d), y1: L.R3, x2: X(a), y2: L.R3, class: "s-helper" }, gRes2);
+    el("line", { x1: X(a - d), y1: L.R3, x2: X(a - d), y2: L.L - 12 * k, class: "s-helper" }, gRes2);
     Illus.dot(gRes, X(a + d), L.L, "d-r1", 8);
     const s = 10 * k, x2 = X(a - d);
-    el("path", { d: `M${x2},${L.L - s} L${x2 + s},${L.L} L${x2},${L.L + s} L${x2 - s},${L.L} Z`, class: "d-r2" }, gRes);
+    el("path", { d: `M${x2},${L.L - s} L${x2 + s},${L.L} L${x2},${L.L + s} L${x2 - s},${L.L} Z`, class: "d-r2" }, gRes2);
     const t1 = label(gRes, X(a + d), L.R1, "x₁ = " + fmt(a + d), "t-r1");
-    const t2 = label(gRes, X(a - d), L.R1, "x₂ = " + fmt(a - d), "t-r2");
+    const t2 = label(gRes2, X(a - d), L.R1, "x₂ = " + fmt(a - d), "t-r2");
     const b1 = t1.getBBox(), b2 = t2.getBBox();
     if (b2.x + b2.width + 12 > b1.x) t2.setAttribute("y", L.R0);   // too close: lift answer 2 one row
   } else {
@@ -147,7 +143,7 @@ Illus.drag(handle.g, svg, {
 });
 
 Illus.fitSvg(svg, { onFit: draw });
-Illus.stepper({ steps: ["Press Next to start", "The centre a", "Distance d", "Two answers"] });
+Illus.stepper({ steps: ["A number line", "The centre a", "Distance d", "Answer 1: x₁ = a + d", "Answer 2: x₂ = a − d"] });
 
 // Try it
 let answer = null;
@@ -164,7 +160,7 @@ document.querySelectorAll(".opts .ill-btn").forEach(b => b.onclick = () => {
   const ok = +b.dataset.n === answer, q = document.getElementById("qtext").dataset;
   const fb = document.getElementById("fb");
   fb.textContent = ok ? "✓ Correct" : `✗ Not quite — it's ${answer}`; fb.className = "ill-fb " + (ok ? "ok" : "no");
-  if (+q.d >= 0) { sA.value = q.a; sD.value = q.d; sA.dispatchEvent(new Event("input")); sD.dispatchEvent(new Event("input")); Illus.current.go(3); }
+  if (+q.d >= 0) { sA.value = q.a; sD.value = q.d; sA.dispatchEvent(new Event("input")); sD.dispatchEvent(new Event("input")); Illus.current.go(4); }
 });
 </script>
 </body>

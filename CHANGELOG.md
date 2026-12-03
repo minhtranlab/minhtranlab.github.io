@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-03
+- Mixture problems (`illustrations/mixture-lab.html`) rebuilt on the kit, one thing at a time: each Next adds one beaker, amount, salt, pour, mix, guess or working line; Back takes it away; ← → keys; Values / The rule / Try it tabs (New numbers now in Try it for all 4 activities). Same 4 activities, numbers, ranges, salt cubes, colour change and working. New thumbnail. Kit: stepper can swap its step list (`setSteps`), template shows one thing per step (no subtitle or legend).
 - Math illustrations: shared style kit `illustrations/kit/` (illus.css + illus.js: Fun Academy colours by function, Nunito, Next/Back steps with ← → keys, tabs Values / The rule / Try it closed at start, phone rule for readable labels, drag handles) and a working sample `illustrations/kit/template.html` (not on the shelf). Existing illustrations unchanged.
 - Bấm chữ: new "passcode" mode (button at the top). Digits stay on screen as a row (up to 12), each still read aloud; Enter or Space clears, with on-screen keycaps showing how. The chosen mode is remembered on that device.
 
