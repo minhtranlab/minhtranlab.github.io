@@ -56,9 +56,11 @@
 
     // ◀ 1 / 8 ▶
     var nav = el("div", "tl-nav");
-    var prev = el("button"); prev.type = "button"; prev.textContent = "◀"; prev.setAttribute("aria-label", "Mốc trước");
+    var prev = el("button"); prev.type = "button"; prev.setAttribute("aria-label", "Mốc trước");
+    prev.append(el("span", "ar", "◀"), el("span", null, "Trước"));
     var count = el("span", "tl-count"); count.setAttribute("aria-hidden", "true");
-    var next = el("button"); next.type = "button"; next.textContent = "▶"; next.setAttribute("aria-label", "Mốc sau");
+    var next = el("button"); next.type = "button"; next.setAttribute("aria-label", "Mốc sau");
+    next.append(el("span", null, "Sau"), el("span", "ar", "▶"));
     nav.append(prev, count, next);
 
     // the axis
@@ -112,7 +114,7 @@
       return p;
     });
 
-    tl.append(nav, chart, panels);
+    tl.append(chart, nav, panels);
 
     var cur = -1;
     function place() {
@@ -197,6 +199,16 @@
       var ph = el("img", "photo seq"); ph.src = C.intro.photo; ph.alt = C.intro.name;
       intro.appendChild(ph); seq.push([ph, 4400]);
     }
+    // arrow at the bottom of the first screen → scrolls to "Profile của tôi"
+    var dw = el("div", "down-wrap seq");
+    var down = el("button", "down"); down.type = "button"; down.setAttribute("aria-label", "Xem tiếp");
+    down.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>';
+    down.addEventListener("click", function () {
+      var t = document.querySelector(".profile");
+      if (t) t.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    });
+    dw.appendChild(down); intro.appendChild(dw);
+    seq.push([dw, C.intro.photo ? 5200 : 4200]);
     page.appendChild(intro);
     seq.forEach(function (s) { if (reduce) s[0].classList.add("on"); else setTimeout(function () { s[0].classList.add("on"); }, s[1]); });
 

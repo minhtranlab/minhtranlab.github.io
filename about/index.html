@@ -54,7 +54,16 @@
   .lang button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 
   /* 1. opening */
-  .intro { min-height: 82vh; min-height: 82svh; display: flex; flex-direction: column; justify-content: center; padding-top: 40px; padding-bottom: 56px; }
+  /* opening fills the first screen; the arrow at the bottom takes you to "Profile của tôi" */
+  .intro { position: relative; min-height: calc(100vh - 58px); min-height: calc(100svh - 58px); display: flex; flex-direction: column; justify-content: center; padding-top: 24px; padding-bottom: 112px; }
+  .down-wrap { position: absolute; left: 0; right: 0; bottom: max(24px, env(safe-area-inset-bottom)); display: flex; justify-content: center; }
+  .down {
+    width: 58px; height: 58px; border-radius: 50%; border: 1.5px solid var(--ink); background: transparent; color: var(--ink);
+    display: grid; place-items: center; cursor: pointer; transition: background .2s, color .2s;
+  }
+  .down:hover { background: var(--ink); color: var(--paper); }
+  .down svg { width: 24px; height: 24px; animation: nudge 1.8s ease-in-out infinite; }
+  @keyframes nudge { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(4px); } }
   .intro h1 {
     margin: 0; font-family: var(--display); font-weight: 700;
     font-size: calc(clamp(54px, 15vw, 112px) * var(--dscale)); line-height: .95; letter-spacing: -0.02em;
@@ -78,14 +87,19 @@
   .profile { padding-bottom: 0; }
   .band { background: var(--band); padding: 22px 0 44px; }
   .tl { outline: none; touch-action: pan-y; }
-  .tl-nav { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+  /* ◀ Trước   3 / 7   Sau ▶ — big, filled buttons right under the axis */
+  .tl-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
   .tl-nav button {
-    width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--ink); background: #fff; color: var(--ink);
-    font-size: 15px; line-height: 1; cursor: pointer; display: grid; place-items: center;
+    height: 50px; min-width: 112px; padding: 0 18px; border-radius: 999px; border: 0;
+    background: var(--accent); color: #fff; font: inherit; font-size: 17px; font-weight: 700; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer;
+    box-shadow: 0 2px 0 rgba(0,0,0,.18); transition: transform .12s ease, background .2s;
   }
-  .tl-nav button:hover:not(:disabled) { background: var(--ink); color: #fff; }
-  .tl-nav button:disabled { opacity: .3; cursor: default; }
-  .tl-count { min-width: 3.6em; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tl-nav button .ar { font-size: 14px; }
+  .tl-nav button:hover:not(:disabled) { background: #182a6b; }
+  .tl-nav button:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+  .tl-nav button:disabled { background: #ebe7de; color: #77746c; box-shadow: none; cursor: default; }
+  .tl-count { min-width: 3.6em; text-align: center; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
   .chart { position: relative; height: 92px; margin: 14px 0 0; }
   .plot { position: absolute; left: 0; right: 26px; top: 0; bottom: 0; }   /* year scale lives here; arrowhead sits to the right */
@@ -194,6 +208,7 @@
     .seq, .panel .fx, .domain, .end { transition: none !important; opacity: 1 !important; transform: none !important; }
     details[open] .answer, .story-long.on { animation: none; }
     summary .pm { transition: none; }
+    .down svg { animation: none; }
   }
 </style>
 </head>
