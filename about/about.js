@@ -113,7 +113,7 @@
       return p;
     });
 
-    tl.append(nav, chart, panels);
+    tl.append(chart, panels, nav);   // ‹ 1 / 7 › at the bottom of the white band
 
     var cur = -1;
     function place() {

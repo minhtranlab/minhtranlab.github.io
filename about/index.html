@@ -87,17 +87,16 @@
   .profile { padding-bottom: 0; }
   .band { background: var(--band); padding: 22px 0 44px; }
   .tl { outline: none; touch-action: pan-y; }
-  /* ‹  3 / 7  › — round filled buttons above the axis */
-  .tl-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  /* ‹  3 / 7  › at the bottom of the white band — same round outline style as the ↓ arrow on the first screen */
+  .tl-nav { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 28px; }
   .tl-nav button {
-    width: 52px; height: 52px; padding: 0; border-radius: 50%; border: 0;
-    background: var(--accent); color: #fff; display: grid; place-items: center; cursor: pointer;
-    box-shadow: 0 2px 0 rgba(0,0,0,.18); transition: transform .12s ease, background .2s;
+    width: 58px; height: 58px; padding: 0; border-radius: 50%; border: 1.5px solid var(--ink);
+    background: transparent; color: var(--ink); display: grid; place-items: center; cursor: pointer;
+    transition: background .2s, color .2s;
   }
-  .tl-nav button svg { width: 26px; height: 26px; }
-  .tl-nav button:hover:not(:disabled) { background: #182a6b; }
-  .tl-nav button:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
-  .tl-nav button:disabled { background: #ebe7de; color: #77746c; box-shadow: none; cursor: default; }
+  .tl-nav button svg { width: 24px; height: 24px; }
+  .tl-nav button:hover:not(:disabled) { background: var(--ink); color: #fff; }
+  .tl-nav button:disabled { opacity: .28; cursor: default; }
   .tl-count { min-width: 3.6em; text-align: center; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
   .chart { position: relative; height: 92px; margin: 14px 0 0; }
@@ -164,6 +163,7 @@
   .more:hover { background: var(--ink); color: var(--paper); }
   .story-long p { margin: 0 0 16px; }
   .story-long.on { animation: show .6s ease; }
+  .story-short, .story-long { max-width: 44rem; }   /* comfortable line length for the long story */
   .story-title { position: sticky; top: 0; z-index: 3; background: var(--paper); margin: 0 0 14px; padding: 14px 0 12px; box-shadow: 0 1px 0 var(--line); }
 
   /* 5–6 */
