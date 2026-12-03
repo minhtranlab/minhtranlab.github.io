@@ -203,16 +203,12 @@
     "title": "Hiện tại & ngoài giờ dạy",
     "lines": [
       {
-        "label": "Đang tập trung:",
-        "text": "Fun Academy · dạy kèm · tập thể dục."
-      },
-      {
         "label": "Đang học:",
-        "text": "cơ thể và dinh dưỡng; tiếng Trung (HSK4, 265/300) — gần đây tôi đang tự làm một app học HSK5, học đến đâu làm đến đó: [minhtranlab.github.io/hsk5](https://minhtranlab.github.io/hsk5/)"
+        "text": "cơ thể và dinh dưỡng; tiếng Trung (đang học HSK5 bằng app tự xây): [minhtranlab.github.io/hsk5](https://minhtranlab.github.io/hsk5/)"
       },
       {
         "label": "Ngoài giờ dạy:",
-        "text": "chạy bộ, đạp xe, pickleball · dinh dưỡng · nuôi con · uống trà."
+        "text": "chạy bộ, đạp xe, pickleball · nuôi con · uống trà."
       }
     ],
     "hsk5_link": ""
@@ -227,12 +223,8 @@
         "url": "https://www.facebook.com/tqminh13"
       },
       {
-        "label": "Các dự án gần đây của tôi",
-        "text": "[minhtranlab.github.io](https://minhtranlab.github.io/)"
-      },
-      {
-        "label": "Khu vực",
-        "text": "Bình Thạnh, TP. Hồ Chí Minh"
+        "label": "",
+        "text": "TP. Hồ Chí Minh"
       }
     ]
   }

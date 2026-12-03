@@ -87,15 +87,14 @@
   .profile { padding-bottom: 0; }
   .band { background: var(--band); padding: 22px 0 44px; }
   .tl { outline: none; touch-action: pan-y; }
-  /* ◀ Trước   3 / 7   Sau ▶ — big, filled buttons right under the axis */
-  .tl-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
+  /* ‹  3 / 7  › — round filled buttons above the axis */
+  .tl-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .tl-nav button {
-    height: 50px; min-width: 112px; padding: 0 18px; border-radius: 999px; border: 0;
-    background: var(--accent); color: #fff; font: inherit; font-size: 17px; font-weight: 700; line-height: 1;
-    display: inline-flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer;
+    width: 52px; height: 52px; padding: 0; border-radius: 50%; border: 0;
+    background: var(--accent); color: #fff; display: grid; place-items: center; cursor: pointer;
     box-shadow: 0 2px 0 rgba(0,0,0,.18); transition: transform .12s ease, background .2s;
   }
-  .tl-nav button .ar { font-size: 14px; }
+  .tl-nav button svg { width: 26px; height: 26px; }
   .tl-nav button:hover:not(:disabled) { background: #182a6b; }
   .tl-nav button:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
   .tl-nav button:disabled { background: #ebe7de; color: #77746c; box-shadow: none; cursor: default; }
@@ -121,8 +120,9 @@
 
   .tl:not(.ready) .domain, .tl:not(.ready) .end { opacity: 0; }
   .domain, .end { transition-property: left, width, background-color, opacity; }
-  .panels { position: relative; margin-top: 12px; }
-  .panel { position: relative; padding-top: 16px; max-width: 100%; }
+  .panels { position: relative; margin-top: 12px; display: grid; }
+  .panel { grid-area: 1 / 1; position: relative; padding-top: 16px; max-width: 100%; visibility: hidden; }
+  .panel.cur { visibility: visible; }
   .panel-box { padding-top: 4px; }
   .years { display: inline-block; padding: 2px 12px; border-radius: 999px; font-size: 15px; font-weight: 700; letter-spacing: .01em; }
   .panel h3 { margin: 10px 0 0; font-family: var(--display); font-weight: var(--dw); font-size: calc(23px * var(--dscale)); line-height: 1.3; }
@@ -164,6 +164,7 @@
   .more:hover { background: var(--ink); color: var(--paper); }
   .story-long p { margin: 0 0 16px; }
   .story-long.on { animation: show .6s ease; }
+  .story-title { position: sticky; top: 0; z-index: 3; background: var(--paper); margin: 0 0 14px; padding: 14px 0 12px; box-shadow: 0 1px 0 var(--line); }
 
   /* 5–6 */
   .facts { margin: 0; }
@@ -196,7 +197,6 @@
     .split { display: grid; grid-template-columns: 5fr 7fr; column-gap: 72px; align-items: start; }
     .split > .side { position: sticky; top: 32px; }
     .split .teach-intro { margin-bottom: 0; }
-    .story .story-long { max-width: 42rem; }
     .pair { display: grid; grid-template-columns: 1fr 1fr; column-gap: 72px; }
     .pair section { padding-left: 0; padding-right: 0; }
     .panel { width: 36rem; }

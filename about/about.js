@@ -56,11 +56,10 @@
 
     // ◀ 1 / 8 ▶
     var nav = el("div", "tl-nav");
-    var prev = el("button"); prev.type = "button"; prev.setAttribute("aria-label", "Mốc trước");
-    prev.append(el("span", "ar", "◀"), el("span", null, "Trước"));
+    var CHEV = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; };
+    var prev = el("button"); prev.type = "button"; prev.setAttribute("aria-label", "Mốc trước"); prev.innerHTML = CHEV("M15 5l-7 7 7 7");
     var count = el("span", "tl-count"); count.setAttribute("aria-hidden", "true");
-    var next = el("button"); next.type = "button"; next.setAttribute("aria-label", "Mốc sau");
-    next.append(el("span", null, "Sau"), el("span", "ar", "▶"));
+    var next = el("button"); next.type = "button"; next.setAttribute("aria-label", "Mốc sau"); next.innerHTML = CHEV("M9 5l7 7-7 7");
     nav.append(prev, count, next);
 
     // the axis
@@ -86,7 +85,7 @@
     var panels = el("div", "panels"); panels.setAttribute("aria-live", "polite");
     var panelEls = items.map(function (it, i) {
       var c = COLOURS[i % COLOURS.length];
-      var p = el("div", "panel"); p.hidden = true;
+      var p = el("div", "panel"); p.setAttribute("aria-hidden", "true"); p.inert = true;
       p.style.setProperty("--c", c[0]); p.style.setProperty("--dot", c[1]);
       var box = el("div", "panel-box");
       var yrs = el("span", "years fx", it.years); yrs.style.background = c[0];
@@ -114,7 +113,7 @@
       return p;
     });
 
-    tl.append(chart, nav, panels);
+    tl.append(nav, chart, panels);
 
     var cur = -1;
     function place() {
@@ -129,10 +128,10 @@
       i = Math.max(0, Math.min(n - 1, i));
       if (i === cur) return;
       var it = items[i], c = COLOURS[i % COLOURS.length];
-      if (cur >= 0) { panelEls[cur].hidden = true; panelEls[cur].classList.remove("on"); }
+      if (cur >= 0) { var old = panelEls[cur]; old.classList.remove("on", "cur"); old.setAttribute("aria-hidden", "true"); old.inert = true; }
       cur = i;
       var p = panelEls[i];
-      p.hidden = false;
+      p.classList.add("cur"); p.removeAttribute("aria-hidden"); p.inert = false;
       domain.style.left = pos(it.from) + "%";
       domain.style.width = (pos(it.to) - pos(it.from)) + "%";
       domain.style.background = c[0];
@@ -246,9 +245,7 @@
     // 4. story
     var S = C.story;
     var story = el("section", "story wrap");
-    var ssplit = el("div", "split"); story.appendChild(ssplit);
-    var sside = el("div", "side");
-    sside.append(el("h2", null, S.title), el("p", "story-short", S.short));
+    story.append(el("h2", "story-title", S.title), el("p", "story-short", S.short));
     var long = el("div", "story-long"); long.id = "story-more"; long.hidden = true;
     S.paragraphs.forEach(function (p) { long.appendChild(el("p", null, p)); });
     var btn = el("button", "more", S.more); btn.type = "button";
@@ -257,8 +254,7 @@
       long.hidden = false; long.classList.add("on"); btn.setAttribute("aria-expanded", "true"); btn.hidden = true;
       var first = long.querySelector("p"); if (first) { first.tabIndex = -1; first.focus({ preventScroll: true }); }
     });
-    sside.appendChild(btn);
-    ssplit.append(sside, long);
+    story.append(btn, long);
     page.appendChild(story);
 
     // 5. now  +  6. contact (side by side on a computer)
@@ -288,7 +284,8 @@
       var row = el("div"); var d2 = el("dd");
       if (it.url) { var a2 = el("a", null, it.text); a2.href = it.url; a2.rel = "noopener"; d2.appendChild(a2); }
       else rich(d2, it.text);
-      row.append(el("dt", null, it.label), d2); cl.appendChild(row);
+      if (it.label) row.appendChild(el("dt", null, it.label));
+      row.appendChild(d2); cl.appendChild(row);
     });
     con.appendChild(cl);
     pair.append(now, con);
