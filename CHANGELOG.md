@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-03
+- Math illustrations `illustrations/`: redesigned as a bookcase, one shelf per topic, each illustration a book with a thumbnail; "New" for the last 30 days; "← Back to apps" goes to `/study/`. How to add one: `illustrations/README.md`.
 - About page: LSE Merit, "Gia sư", removed one paragraph, link to the home page in Contact; no pointer/bar under the timeline axis.
 - About page: text synced from profile draft 6 (Minh's Doc + his timeline wording), school names first in the timeline with sub-bullets, only the current period coloured on the axis, round bullets, opening text under the tagline.
 - About page v2 (design only): wider on computers, x-axis timeline with ◀ ▶ (also arrow keys and swipe), temporary font switch `?font=1/2/3`. Words unchanged.

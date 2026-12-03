@@ -1,0 +1,178 @@
+/* Math illustrations · bookshelf (ticket #11). Light only, teal = Math row colour. */
+:root {
+  --teal: #0f766e;
+  --teal-ink: #0b5d57;
+  --tint: #8fd8cb;
+  --ink: #1f2937;
+  --muted: #55606b;
+  --page: #f4f7f6;
+  --grid: #dde9e6;
+  --paper: #fbfdfc;
+  --wood: #d8c39d;
+  --wood-top: #ece0c8;
+  --wood-dark: #c4ab80;
+  --book: clamp(160px, 54vw, 196px);
+}
+* { box-sizing: border-box; }
+html { color-scheme: light; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+.page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: max(20px, env(safe-area-inset-top)) 16px max(40px, env(safe-area-inset-bottom));
+}
+a:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; border-radius: 6px; }
+
+.back { display: inline-block; padding: 6px 0; font-size: 15px; font-weight: 600; color: var(--teal-ink); text-decoration: none; }
+.back:hover { text-decoration: underline; }
+
+.head { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0 22px; }
+.mark { width: 30px; height: 30px; flex: none; margin-top: 3px; }
+h1 { margin: 0; font-size: 27px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; }
+.tag { margin: 6px 0 0; color: var(--muted); max-width: 60ch; }
+
+/* ---- the bookcase: a wooden frame, one cubby (shelf) per topic.
+   Columns: 1 (phone) / 2 (from 640px) / 3 (from 1024px). shelf.js sets each cubby's span so rows are always full. ---- */
+.bookcase {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, var(--wood) 0%, #d2bb93 100%);
+  box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 14px 30px -18px rgba(70,50,20,.45);
+}
+.bookcase:empty { display: none; }
+@media (min-width: 640px) {
+  .page { padding-left: 24px; padding-right: 24px; }
+  .bookcase { grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 12px; }
+  h1 { font-size: 30px; }
+}
+@media (min-width: 1024px) {
+  .bookcase { grid-template-columns: repeat(3, 1fr); }
+}
+
+.shelf { display: flex; flex-direction: column; min-width: 0; border-radius: 4px; overflow: hidden; }
+/* back wall = graph paper, with the shadow of the shelf above */
+.wall {
+  flex: 1;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 18px 18px;
+  background-position: -1px -1px;
+  box-shadow: inset 0 10px 12px -10px rgba(70,50,20,.35), inset 8px 0 10px -10px rgba(70,50,20,.25), inset -8px 0 10px -10px rgba(70,50,20,.25);
+}
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  padding: 22px 16px 0;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding: 16px;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+/* centre the books when they fit, still scroll from the start when they don't */
+.row > :first-child { margin-left: auto; }
+.row > :last-child { margin-right: auto; }
+.row::after { content: ""; flex: 0 0 1px; }
+
+/* the plank the books stand on, with a library label for the topic */
+.plank {
+  position: relative;
+  height: 40px;
+  background: linear-gradient(180deg, var(--wood-top) 0 6px, var(--wood) 6px, var(--wood-dark) 100%);
+  box-shadow: 0 -1px 0 rgba(70,50,20,.18);
+  display: flex;
+  align-items: center;
+  padding: 6px 12px 0;
+}
+.label {
+  margin: 0;
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 3px;
+  background: #fffdf8;
+  border: 1px solid rgba(70,50,20,.18);
+  box-shadow: 0 1px 0 rgba(70,50,20,.15);
+  color: var(--teal-ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: .01em;
+}
+
+/* ---- one illustration = one book standing on the shelf ---- */
+.book {
+  position: relative;
+  flex: 0 0 var(--book);
+  width: var(--book);
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: inherit;
+  text-decoration: none;
+  border-left: 6px solid var(--teal);
+  border-radius: 5px 5px 2px 2px;
+  box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 10px 16px -12px rgba(30,45,40,.55);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.book:hover, .book:focus-visible { transform: translateY(-5px); box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 16px 20px -12px rgba(30,45,40,.5); }
+.book:active { transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) { .book { transition: none; } .book:hover, .book:focus-visible, .book:active { transform: none; } }
+
+.cover {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  margin: 6px 6px 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #e7ecea;
+}
+.cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* no thumbnail: a plain teal cover with graph lines and the title */
+.cover.plain {
+  border-color: transparent;
+  background-color: var(--teal);
+  background-image:
+    linear-gradient(rgba(255,255,255,.13) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.13) 1px, transparent 1px);
+  background-size: 14px 14px;
+  display: flex;
+  align-items: flex-end;
+  padding: 10px;
+}
+.cover.plain span { color: #fff; font-weight: 700; font-size: 16px; line-height: 1.25; }
+.new {
+  position: absolute; top: 6px; left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--teal);
+  color: #fff;
+  font-size: 12px; font-weight: 700; line-height: 1.6;
+  box-shadow: 0 0 0 2px #fff;
+}
+.text { padding: 9px 10px 12px; min-height: 120px; }
+.title {
+  font-weight: 700; font-size: 15px; line-height: 1.3;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.desc {
+  margin-top: 4px;
+  color: var(--muted); font-size: 13px; line-height: 1.4;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+.note { padding: 28px 16px; text-align: center; color: var(--muted); background: #fff; border: 1px dashed #c9d6d3; border-radius: 10px; }
+.foot { margin: 22px 0 0; color: var(--muted); font-size: 14px; text-align: center; }
