@@ -8,56 +8,58 @@
 <!-- Kit template. To start a new illustration copy this file to illustrations/<name>.html and change 3 paths:
      "./illus.css" → "kit/illus.css", "./illus.js" → "kit/illus.js", back link "../" → "./". Remove the noindex line. -->
 <link rel="stylesheet" href="./illus.css">
+<style>
+  .tp-ctl { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-weight: 700; }
+  .tp-ctl > span:first-child { flex: 1; color: var(--muted); }
+  .tp-ctl b { font-size: 1.3rem; min-width: 2.4em; text-align: right; font-variant-numeric: tabular-nums; }
+  .tp-ctl:nth-child(2) b { color: var(--drag); }
+  .tp-pm { display: flex; gap: 6px; }
+  .tp-pm button { width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--drag); background: var(--card); color: var(--drag); font: 800 24px/1 var(--font); cursor: pointer; }
+  .tp-pm button:disabled { opacity: .3; }
+  .ill-side .ill-work { margin-top: 14px; }
+</style>
 </head>
 <body>
-<main class="ill">
-  <a class="ill-back" href="../">← Math illustrations</a>
-  <h1 class="ill-title">Distance on a number line: |x − a| = d</h1>
-
-  <div class="ill-card">
-    <svg id="stage" class="ill-stage" viewBox="0 0 960 240" aria-label="Number line">
-      <g id="gLine"></g>
-      <g id="gA" data-step="1"></g>
-      <g id="gBar" data-step="2"></g>
-      <g id="gRes" data-step="3"></g>
-      <g id="gRes2" data-step="4"></g>
-      <g id="gHandle" data-step="2"></g>
-    </svg>
-
-    <div class="ill-nav">
-      <button class="ill-btn" id="ill-back">← Back</button>
-      <div class="ill-stepbox"><div class="ill-step" id="ill-step"></div><div class="ill-dots" id="ill-dots"></div></div>
-      <button class="ill-btn next" id="ill-next">Next →</button>
+<main class="ill-app">
+  <header class="ill-bar">
+    <a class="ill-back" href="../">← Math illustrations</a>
+    <h1 class="ill-title">Distance on a number line</h1>
+    <div class="ill-tools">
+      <button class="ill-btn" id="ruleb">The rule</button>
+      <button class="ill-btn" id="newb">New numbers</button>
+      <button class="ill-btn" id="restart">Start over</button>
     </div>
+  </header>
 
-    <div class="ill-ctls">
-      <div class="ill-ctl" data-step="1"><label for="sA">Centre <b>a</b> <span class="val" data-for="sA"></span></label>
-        <input type="range" id="sA" min="-2" max="4" step="1" value="2"></div>
-      <div class="ill-ctl" data-step="2"><label for="sD">Distance <b>d</b> <span class="val" data-for="sD"></span></label>
-        <input type="range" class="is-drag" id="sD" min="0" max="4" step="0.5" value="3"></div>
+  <div class="ill-main">
+    <div class="ill-stagebox">
+      <div class="ill-stagewrap" id="wrap" style="--ar: 960 / 240">
+        <svg id="stage" class="ill-stage" viewBox="0 0 960 240" aria-label="Number line">
+          <g id="gLine"></g>
+          <g id="gA" data-step="1"></g>
+          <g id="gBar" data-step="2"></g>
+          <g id="gRes" data-step="3"></g>
+          <g id="gRes2" data-step="4"></g>
+          <g id="gHandle" data-step="2"></g>
+        </svg>
+      </div>
     </div>
-
+    <aside class="ill-side">
+      <!-- controls keep their place (hidden until their step); working lines below, one per Next -->
+      <div class="tp-ctl" data-step="1"><span>Centre <var>a</var></span><b id="vA"></b><span class="tp-pm"><button data-k="a" data-d="-1" aria-label="less">−</button><button data-k="a" data-d="1" aria-label="more">+</button></span></div>
+      <div class="tp-ctl" data-step="2"><span>Distance <var>d</var></span><b id="vD"></b><span class="tp-pm"><button data-k="d" data-d="-1" aria-label="less">−</button><button data-k="d" data-d="1" aria-label="more">+</button></span></div>
+      <ol class="ill-work" id="work"></ol>
+    </aside>
+    <div class="ill-pop" id="rule" hidden><div class="card"><button class="x" aria-label="Close">×</button><h2>The rule</h2>
+      <div class="ill-formula">|<i>x</i> − <i>a</i>| = <i>d</i> &nbsp;⇒&nbsp; <i>x</i> = <i>a</i> + <i>d</i> &nbsp;or&nbsp; <i>x</i> = <i>a</i> − <i>d</i></div>
+      <p>|<i>x</i> − <i>a</i>| is the distance from <i>x</i> to <i>a</i>. If <i>d</i> = 0 there is one answer; a distance is never negative.</p>
+    </div></div>
   </div>
 
-  <details class="ill-tab"><summary>Values</summary><div class="inner ill-vals" id="vals"></div></details>
-
-  <details class="ill-tab"><summary>The rule</summary><div class="inner">
-    <table>
-      <tr id="r2"><td><var>d</var> &gt; 0</td><td>2 answers: <var>x</var> = <var>a</var> + <var>d</var> or <var>x</var> = <var>a</var> − <var>d</var></td></tr>
-      <tr id="r1"><td><var>d</var> = 0</td><td>1 answer: <var>x</var> = <var>a</var></td></tr>
-      <tr id="r0"><td><var>d</var> &lt; 0</td><td>0 answers (a distance is never negative)</td></tr>
-    </table>
-    <p class="ill-note">|<var>x</var> − <var>a</var>| means “the distance from <var>x</var> to <var>a</var>”.</p>
-  </div></details>
-
-  <details class="ill-tab"><summary>Try it</summary><div class="inner">
-    <button class="ill-btn primary" id="newq">New question</button>
-    <div id="qbody" hidden>
-      <p id="qtext"></p>
-      <div class="opts"><button class="ill-btn" data-n="0">0</button><button class="ill-btn" data-n="1">1</button><button class="ill-btn" data-n="2">2</button></div>
-      <div class="ill-fb" id="fb" aria-live="polite"></div>
-    </div>
-  </div></details>
+  <nav class="ill-navbar">
+    <div class="ill-stepbox"><div class="ill-step" id="ill-step"></div><div class="ill-dots" id="ill-dots"></div></div>
+    <div class="ill-navbtns"><button class="ill-btn" id="ill-back">← Back</button><button class="ill-btn next" id="ill-next">Next →</button></div>
+  </nav>
 </main>
 
 <script src="./illus.js"></script>
@@ -66,8 +68,10 @@ const { el, label, fmt, clamp } = Illus;
 let handle;
 const svg = document.getElementById("stage");
 const LO = -6, HI = 10, X = v => 60 + (v - LO) * (840 / (HI - LO));      // number line −6 … 10
-const sA = Illus.slider("sA", v => fmt(v), draw);
-const sD = Illus.slider("sD", v => fmt(v), draw);
+const V = { a: 2, d: 3 }, LIM = { a: [-2, 4, 1], d: [0, 4, 0.5] };
+const sA = { get value() { return V.a; } }, sD = { get value() { return V.d; } };
+const setV = (k, v) => { V[k] = clamp(v, LIM[k][0], LIM[k][1]); draw(); };
+document.querySelectorAll(".tp-pm button").forEach(b => b.onclick = () => setV(b.dataset.k, V[b.dataset.k] + LIM[b.dataset.k][2] * b.dataset.d));
 let L = {};                                                               // row positions, set by layout()
 
 function layout(k) {            // rows from top to bottom; every gap grows with k so bigger phone labels never touch
@@ -87,6 +91,7 @@ function draw() {
   const k = Illus.k(svg), a = +sA.value, d = +sD.value, step = Illus.current ? Illus.current.step : 0;
   L = layout(k);
   const vb = svg.viewBox.baseVal; svg.setAttribute("viewBox", `${vb.x} 0 ${vb.width} ${L.H}`);
+  document.getElementById("wrap").style.setProperty("--ar", `${vb.width} / ${L.H}`);
   ["gLine", "gA", "gBar", "gRes", "gRes2"].forEach(id => document.getElementById(id).replaceChildren());
   const gLine = document.getElementById("gLine"), gA = document.getElementById("gA"), gBar = document.getElementById("gBar"),
         gRes = document.getElementById("gRes"), gRes2 = document.getElementById("gRes2"), gH = document.getElementById("gHandle");
@@ -124,13 +129,16 @@ function draw() {
   handle.halo.setAttribute("cx", X(a + d)); handle.halo.setAttribute("cy", L.R3); handle.halo.setAttribute("r", 20 * k);
   handle.core.setAttribute("cx", X(a + d)); handle.core.setAttribute("cy", L.R3); handle.core.setAttribute("r", 7 * k);
 
-  // Values tab + The rule highlight
-  Illus.values(document.getElementById("vals"), [
-    ["Centre <var>a</var>", fmt(a)], ["Distance <var>d</var>", fmt(d), "drag"],
-    ...(d > 0 ? [["<var>x</var>₁ = <var>a</var> + <var>d</var>", fmt(a + d), "r1"], ["<var>x</var>₂ = <var>a</var> − <var>d</var>", fmt(a - d), "r2"]]
-              : [["<var>x</var> = <var>a</var>", fmt(a), "r1"]])
-  ]);
-  ["r0", "r1", "r2"].forEach(id => document.getElementById(id).classList.toggle("on", id === (d > 0 ? "r2" : "r1")));
+  // side panel: numbers + one working line per step from 3 on
+  document.getElementById("vA").textContent = fmt(a); document.getElementById("vD").textContent = fmt(d);
+  document.querySelectorAll(".tp-pm button").forEach(b => { const v = V[b.dataset.k], [mn, mx] = LIM[b.dataset.k]; b.disabled = b.dataset.d < 0 ? v <= mn : v >= mx; });
+  const lines = d > 0 ? [["Answer 1", `<i>x</i>₁ = ${fmt(a)} + ${fmt(d)} = <span style="color:var(--r1)">${fmt(a + d)}</span>`],
+                         ["Answer 2", `<i>x</i>₂ = ${fmt(a)} − ${fmt(d)} = <span style="color:var(--r2)">${fmt(a - d)}</span>`]]
+                      : [["One answer", `<i>x</i> = <span style="color:var(--r1)">${fmt(a)}</span>`], ["", "d = 0: both answers are the same"]];
+  const n = Math.max(0, step - 2);
+  const ol = document.getElementById("work"), had = ol.children.length;
+  const html = lines.slice(0, n).map(([l, m]) => `<li><span class="lab">${l}</span><span class="mth">${m}</span></li>`).join("");
+  if (ol.innerHTML !== html) { ol.innerHTML = html; [...ol.children].forEach((li, i) => { if (i < had) li.style.animation = "none"; }); }
 }
 
 handle = { g: el("g", {}, document.getElementById("gHandle")) };
@@ -138,30 +146,15 @@ handle.halo = el("circle", { class: "halo", r: 20 }, handle.g);
 handle.core = el("circle", { class: "core", r: 8 }, handle.g);
 Illus.drag(handle.g, svg, {
   label: "Distance d",
-  move: p => { sD.value = clamp(Math.round(((p.x - X(0)) / (X(1) - X(0)) - +sA.value) * 2) / 2, 0, 4); sD.dispatchEvent(new Event("input")); },
-  key: dir => { sD.value = clamp(+sD.value + dir * 0.5, 0, 4); sD.dispatchEvent(new Event("input")); }
+  move: p => setV("d", Math.round(((p.x - X(0)) / (X(1) - X(0)) - V.a) * 2) / 2),
+  key: dir => setV("d", V.d + dir * 0.5)
 });
 
 Illus.fitSvg(svg, { onFit: draw });
-Illus.stepper({ steps: ["A number line", "The centre a", "Distance d", "Answer 1: x₁ = a + d", "Answer 2: x₂ = a − d"] });
-
-// Try it
-let answer = null;
-document.getElementById("newq").onclick = () => {
-  const a = Math.round(Math.random() * 6) - 2, d = [-2, -1, 0, 1, 2, 3, 4][Math.floor(Math.random() * 7)];
-  answer = d > 0 ? 2 : d === 0 ? 1 : 0;
-  document.getElementById("qbody").hidden = false;
-  document.getElementById("qtext").innerHTML = `How many numbers <var>x</var> make |<var>x</var> ${a < 0 ? "+ " + fmt(-a) : "− " + fmt(a)}| = ${fmt(d)} true?`;
-  document.getElementById("fb").textContent = ""; document.getElementById("fb").className = "ill-fb";
-  document.getElementById("qtext").dataset.a = a; document.getElementById("qtext").dataset.d = d;
-};
-document.querySelectorAll(".opts .ill-btn").forEach(b => b.onclick = () => {
-  if (answer === null) return;
-  const ok = +b.dataset.n === answer, q = document.getElementById("qtext").dataset;
-  const fb = document.getElementById("fb");
-  fb.textContent = ok ? "✓ Correct" : `✗ Not quite — it's ${answer}`; fb.className = "ill-fb " + (ok ? "ok" : "no");
-  if (+q.d >= 0) { sA.value = q.a; sD.value = q.d; sA.dispatchEvent(new Event("input")); sD.dispatchEvent(new Event("input")); Illus.current.go(4); }
-});
+Illus.stepper({ steps: ["A number line", "The centre a", "Distance d", "Answer 1: x₁ = a + d", "Answer 2: x₂ = a − d"], onStep: draw });
+Illus.pop(document.getElementById("ruleb"), document.getElementById("rule"));
+document.getElementById("restart").onclick = () => Illus.current.go(0);
+document.getElementById("newb").onclick = () => { V.a = Math.round(Math.random() * 6) - 2; V.d = 1 + Math.floor(Math.random() * 7) / 2; if (Illus.current.step > 2) Illus.current.go(2); else draw(); };
 </script>
 </body>
 </html>

@@ -140,7 +140,20 @@
     box.innerHTML = rows.map(([n, v, c]) => `<div class="${c || ""}"><span>${n}</span><span>${v}</span></div>`).join("");
   }
 
-  const Illus = { $, $$, clamp, fmt, el, label, dot, arrow, stepper, closeTabs, fitSvg, k, drag, slider, values, current: null };
+  /** Put an HTML element (.ill-at) on the picture at viewBox point (x, y): it never moves when other things appear. */
+  function place(elm, x, y, vbW = 1000, vbH = 545) { elm.style.left = (100 * x / vbW) + "%"; elm.style.top = (100 * y / vbH) + "%"; return elm; }
+
+  /** Pop-up card (e.g. The rule): button toggles it; ×, Esc or a tap outside the card closes it. */
+  function pop(button, box) {
+    const close = () => { box.hidden = true; button.setAttribute("aria-expanded", "false"); };
+    button.setAttribute("aria-expanded", "false");
+    button.addEventListener("click", () => { box.hidden = !box.hidden; button.setAttribute("aria-expanded", String(!box.hidden)); });
+    box.addEventListener("click", (e) => { if (e.target === box || e.target.closest(".x")) close(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.hidden) close(); });
+    return { close };
+  }
+
+  const Illus = { $, $$, clamp, fmt, el, label, dot, arrow, stepper, closeTabs, fitSvg, k, drag, slider, values, place, pop, current: null };
   window.Illus = Illus;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", closeTabs); else closeTabs();
 })();

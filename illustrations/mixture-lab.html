@@ -6,65 +6,60 @@
 <title>Mixture problems</title>
 <link rel="stylesheet" href="kit/illus.css">
 <style>
-  /* Mixture lab · one thing at a time (pilot #3). Water colour: lighter = less salt, darker = saltier. */
-  .mx-mode { margin: 4px 0 0; }
-  .mx-mode select { width: auto; max-width: 100%; }
+  /* Mixture lab · one thing at a time, one screen, nothing moves (Minh's review 04/12/2026).
+     Water colour: lighter = less salt, darker = saltier. */
   #sv .vis { transition: opacity .45s ease; }
   #sv .vis.off { opacity: 0; }
   .glass { fill: rgba(54, 29, 70, .03); stroke: var(--given); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
-  .mx-cols { display: grid; grid-template-columns: 12.5% 25% 25% 25% 12.5%; text-align: center; margin-top: 2px; }
-  .mx-cols > div { display: flex; flex-direction: column; align-items: center; min-width: 0; }
-  #cA { grid-column: 2; } #cC { grid-column: 3; } #cB { grid-column: 4; }
-  .mx-item { margin-bottom: 10px; white-space: nowrap; transition: opacity .45s ease, visibility 0s; }
-  .mx-item.off { opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility 0s .45s; }
-  .mx-note { font-size: .85rem; font-weight: 700; color: var(--muted); }
-  .mx-val { font-size: clamp(22px, 3vw, 30px); font-weight: 800; line-height: 1.2; color: var(--given); font-variant-numeric: tabular-nums; }
-  .mx-pm { display: flex; justify-content: center; gap: 8px; margin-top: 4px; }
-  .mx-pm button { width: 48px; height: 44px; border-radius: 12px; border: 2px solid var(--drag); background: var(--card); color: var(--drag);
-                  font: 800 26px/1 var(--font); cursor: pointer; touch-action: manipulation; }
+  .mx-note { font-size: clamp(12px, 1.7cqw, 17px); font-weight: 700; color: var(--muted); }
+  .mx-val { font-size: clamp(16px, 3cqw, 32px); font-weight: 800; line-height: 1.15; color: var(--given); font-variant-numeric: tabular-nums; }
+  .mx-pm { display: flex; gap: 6px; }
+  .mx-pm button { width: clamp(36px, 4.8cqw, 52px); height: clamp(36px, 4.4cqw, 48px); border-radius: 12px; border: 2px solid var(--drag); background: var(--card);
+                  color: var(--drag); font: 800 clamp(20px, 2.6cqw, 28px)/1 var(--font); cursor: pointer; touch-action: manipulation; padding: 0; }
   .mx-pm button:hover:not(:disabled) { background: var(--drag-fill); }
   .mx-pm button:disabled { opacity: .3; cursor: default; }
   .mx-pm button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-  .mx-res { font-size: clamp(32px, 5.5vw, 52px); font-weight: 800; line-height: 1.1; color: var(--r1); font-variant-numeric: tabular-nums; }
+  .mx-pm.wait { visibility: hidden; }
+  .mx-res { font-size: clamp(24px, 5.4cqw, 58px); font-weight: 800; line-height: 1.05; color: var(--r1); font-variant-numeric: tabular-nums; }
   .mx-res.q { color: var(--muted); }
-  .mx-goal { font-weight: 800; color: var(--given); }
-  .mx-goal i { display: inline-block; width: 18px; height: 18px; border-radius: 5px; vertical-align: -3px; margin-right: 6px; border: 2px solid var(--line); }
-  .mx-verdict { font-weight: 700; color: var(--muted); }
+  .mx-goal { font-size: clamp(15px, 2.4cqw, 26px); font-weight: 800; color: var(--given); }
+  .mx-goal i { display: inline-block; width: .8em; height: .8em; border-radius: .2em; vertical-align: -.08em; margin-right: .3em; border: 2px solid var(--line); }
+  .mx-verdict { font-size: clamp(13px, 2cqw, 20px); font-weight: 700; color: var(--muted); }
   .mx-verdict.ok { color: var(--r1); }
-  .mx-work { list-style: none; padding: 0; margin: 10px auto 0; max-width: 620px; }
-  .mx-work li { background: var(--page); border-radius: 14px; padding: 10px 16px; margin-bottom: 8px; animation: mxup .45s ease both; }
-  .mx-work .lab { display: block; font-size: .85rem; font-weight: 700; color: var(--muted); }
-  .mx-work .mx-m { display: block; font-size: clamp(18px, 2.4vw, 22px); font-weight: 800; white-space: nowrap; overflow-x: auto; }
-  .mx-work .mx-m i, .mx-f i { font-family: Georgia, serif; }
-  .mx-f { font-size: 1.1rem; }
   .r1 { color: var(--r1); } .r2 { color: var(--r2); }
-  @keyframes mxup { from { opacity: 0; transform: translateY(8px); } }
-  @media (max-width: 600px) { .mx-res { font-size: 26px; } .mx-pm { gap: 6px; } .mx-pm button { width: 40px; } .mx-note { font-size: .78rem; } }
-  @media (prefers-reduced-motion: reduce) { .mx-work li { animation: none; } #sv .vis, .mx-item { transition: none; } }
 </style>
 </head>
 <body>
-<main class="ill">
-  <a class="ill-back" href="./">← Math illustrations</a>
-  <h1 class="ill-title">Mixture problems</h1>
-  <div class="mx-mode"><select class="ill-select" id="mode" aria-label="Problem type"></select></div>
-
-  <div class="ill-card">
-    <svg id="sv" class="ill-stage" viewBox="0 0 1000 545" role="img" aria-label="Beakers of salt water"></svg>
-    <div class="mx-cols"><div id="cA"></div><div id="cC"></div><div id="cB"></div></div>
-    <div class="ill-nav">
-      <button class="ill-btn" id="ill-back">← Back</button>
-      <div class="ill-stepbox"><div class="ill-step" id="ill-step"></div><div class="ill-dots" id="ill-dots"></div></div>
-      <button class="ill-btn next" id="ill-next">Next →</button>
+<main class="ill-app">
+  <header class="ill-bar">
+    <a class="ill-back" href="./">← Math illustrations</a>
+    <h1 class="ill-title">Mixture problems</h1>
+    <select class="ill-select" id="mode" aria-label="Problem type"></select>
+    <div class="ill-tools">
+      <button class="ill-btn" id="ruleb">The rule</button>
+      <button class="ill-btn" id="newb">New numbers</button>
+      <button class="ill-btn" id="restart">Start over</button>
     </div>
-    <ol class="mx-work" id="work" aria-live="polite"></ol>
+  </header>
+
+  <div class="ill-main">
+    <div class="ill-stagebox">
+      <div class="ill-stagewrap" id="wrap">
+        <svg id="sv" class="ill-stage" viewBox="0 0 1000 545" role="img" aria-label="Beakers of salt water"></svg>
+        <div id="ov"></div>
+      </div>
+    </div>
+    <aside class="ill-side" aria-label="How to calculate"><ol class="ill-work" id="work" aria-live="polite"></ol></aside>
+    <div class="ill-pop" id="rule" hidden><div class="card"><button class="x" aria-label="Close">×</button><h2>The rule</h2><div id="ruletext"></div></div></div>
   </div>
 
-  <details class="ill-tab"><summary>Values</summary><div class="inner ill-vals" id="vals"></div></details>
-  <details class="ill-tab"><summary>The rule</summary><div class="inner" id="rule"></div></details>
-  <details class="ill-tab"><summary>Try it</summary><div class="inner">
-    <button class="ill-btn primary" id="newb">New numbers</button>
-  </div></details>
+  <nav class="ill-navbar">
+    <div class="ill-stepbox"><div class="ill-step" id="ill-step"></div><div class="ill-dots" id="ill-dots"></div></div>
+    <div class="ill-navbtns">
+      <button class="ill-btn" id="ill-back">← Back</button>
+      <button class="ill-btn next" id="ill-next">Next →</button>
+    </div>
+  </nav>
 </main>
 
 <script src="kit/illus.js"></script>
@@ -82,23 +77,22 @@ const ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, cl01 = v
 const f = n => String(Math.round(n * 1000) / 1000), d2 = p => (p / 100).toFixed(2), pc = r => f(Math.round(r * 10) / 10) + '%';
 let M = 'mix', A, B, S, cb = 525, cubes = [], cells = [], raf = 0, t0 = 0, stirred = false, result = 0, frames = [], specs = [], poured = false, running = false;
 
-/* ---------- steps: each Next adds ONE thing (tokens) ---------- */
-const W = n => Array.from({ length: n }, (_, i) => ({ on: ['w' + (i + 1)], cap: () => stepList()[i][0] }));
+/* ---------- steps: each Next adds ONE thing (tokens). The answer comes LAST, with the last line of working. ---------- */
+const W = n => Array.from({ length: n }, (_, i) => ({ on: i == n - 1 && M != 'add' ? ['w' + (i + 1), 'pct'] : ['w' + (i + 1)], cap: () => stepList()[i][0] }));
 const STEPS = {
-  mix: [{ cap: 'Salt water', on: ['A'] }, { cap: 'How much liquid', on: ['aV'] }, { cap: 'How much salt', on: ['aP'] },
+  mix: () => [{ cap: 'Salt water', on: ['A'] }, { cap: 'How much liquid', on: ['aV'] }, { cap: 'How much salt', on: ['aP'] },
         { cap: 'A second beaker', on: ['B', 'bV'] }, { cap: 'Its salt', on: ['bP'] }, { cap: 'Pour together', on: ['pour'] },
-        { cap: 'Guess the percent', on: ['vol'] }, { cap: 'The mix', on: ['pct'] }, ...W(5)],
-  add: [{ cap: 'Salt water', on: ['B'] }, { cap: () => `${B.V} L at ${B.p}%`, on: ['bFix'] }, { cap: 'The goal', on: ['goal'] },
-        { cap: () => `We add ${A.p}% salt water`, on: ['A'] }, { cap: 'How much to add?', on: ['aV'] }, { cap: 'Pour together', on: ['pour'] },
-        { cap: () => `Try until you hit ${P.add.G}%`, on: ['vol', 'pct'] }, ...W(6)],
-  water: [{ cap: 'Salt water', on: ['B'] }, { cap: 'How much liquid', on: ['bV'] }, { cap: 'How much salt', on: ['bP'] },
-          { cap: 'Add plain water', on: ['A', 'aV'] }, { cap: 'Pour together', on: ['pour'] }, { cap: 'Guess the percent', on: ['vol'] },
-          { cap: 'The mix', on: ['pct'] }, ...W(5)],
-  boil: [{ cap: 'Salt water', on: ['C'] }, { cap: 'How much liquid', on: ['V'] }, { cap: 'How much salt', on: ['p'] },
-         { cap: 'Boil some water off', on: ['E'] }, { cap: 'Boil', on: ['boil'] }, { cap: 'Guess the percent', on: ['vol'] },
-         { cap: 'Saltier now', on: ['pct'] }, ...W(4)]
+        { cap: 'Guess the percent', on: ['vol'] }, ...W(5)],
+  add: () => [{ cap: 'Salt water', on: ['B'] }, { cap: () => `${B.V} L at ${B.p}%`, on: ['bFix'] }, { cap: 'The goal', on: ['goal'] },
+        { cap: () => `We add ${A.p}% salt water`, on: ['A'] }, { cap: 'How much to add?', on: ['x'] }, { cap: 'Try an amount', on: ['aV'] },
+        { cap: 'Pour together', on: ['pour'] }, { cap: () => `Try until you hit ${P.add.G}%`, on: ['vol', 'pct'] }, ...W(6)],
+  water: () => [{ cap: 'Salt water', on: ['B'] }, { cap: 'How much liquid', on: ['bV'] }, { cap: 'How much salt', on: ['bP'] },
+          { cap: 'Add plain water', on: ['A', 'aV'] }, { cap: 'Pour together', on: ['pour'] }, { cap: 'Guess the percent', on: ['vol'] }, ...W(5)],
+  boil: () => [{ cap: 'Salt water', on: ['C'] }, { cap: 'How much liquid', on: ['V'] }, { cap: 'How much salt', on: ['p'] },
+         { cap: 'Boil some water off', on: ['E'] }, { cap: 'Boil', on: ['boil'] }, { cap: 'Guess the percent', on: ['vol'] }, ...W(4)]
 };
-const tokens = n => new Set(STEPS[M].slice(0, n + 1).flatMap(s => s.on));
+let LIST = [];
+const tokens = n => new Set(LIST.slice(0, n + 1).flatMap(s => s.on));
 const T = () => tokens(stepper ? stepper.step : 0);
 
 /* ---------- scene (same drawing + animation as before) ---------- */
@@ -110,8 +104,7 @@ function cube(g) { const e = document.createElementNS(NS, 'rect'); e.setAttribut
 function grid(vol) { const rows = Math.max(1, Math.floor(PLC * vol / 15)), g = []; for (let r = 0; r < rows; r++) for (let c = 0; c < 20; c++) g.push({ x: CL + 15 * c + 7.5, y: cb - 15 * r - 8, used: false }); return g; }
 function build() {
   cancelAnimationFrame(raf); running = false; stirred = false; cubes = [];
-  const boil = M == 'boil'; cb = boil ? 395 : 525; const sv = $('sv');
-  sv.setAttribute('viewBox', boil ? '0 80 1000 405' : '0 0 1000 545');
+  const boil = M == 'boil'; cb = boil ? 470 : 525; const sv = $('sv');
   if (boil) {
     S = P.boil;
     sv.innerHTML = `<g id="stm" opacity="0" data-a="opacity transform">${[440, 500, 560].map(x => `<path d="M${x} ${cb - 240} q14 -16 0 -32 q-14 -16 0 -32" fill="none" stroke="var(--helper)" stroke-width="5" stroke-linecap="round"/>`).join('')}</g>
@@ -206,6 +199,7 @@ function rewind() {
   if (reduce || frames.length < 3) { end(); return; }
   const step = () => { i -= 3; if (i <= 0) { end(); return; } apply(frames[i]); raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); }
 
+
 /* ---------- numbers ---------- */
 const LIM = { aV: [1, 10, 1], aP: [0, 100, 10], bV: [1, 10, 1], bP: [0, 100, 10], V: [2, 10, 1], p: [10, 90, 10], E: [1, 9, 1] };
 const prop = k => k[1] == 'P' ? 'p' : 'V';
@@ -213,6 +207,7 @@ function get(k) { if (M == 'boil') return S[k]; return (k[0] == 'a' ? A : B)[pro
 function set(k, v) { if (M == 'boil') { S[k] = v; S.E = Math.max(1, Math.min(S.E, S.V - 1, Math.floor(S.V - S.V * S.p / 100))); return; } (k[0] == 'a' ? A : B)[prop(k)] = v; }
 function lim(k) { const l = LIM[k].slice(); if (M == 'water' && k == 'bP') l[0] = 10; if (M == 'boil' && k == 'E') l[1] = Math.max(1, Math.min(S.V - 1, Math.floor(S.V - S.V * S.p / 100))); return l; }
 const vol = () => M == 'boil' ? S.V - S.E : A.V + B.V;
+
 
 /* "How to calculate": one line per Next. [label, maths] */
 function stepList() {
@@ -229,32 +224,38 @@ function stepList() {
     ['Total liquid', `${A.V} + ${B.V} = ${V} L`], ['Percent salt', `${f(s)} ÷ ${V} = ${f(r)} = <span class="r1">${pc(r * 100)}</span>`]];
 }
 
-/* ---------- controls under the picture: built once per activity, only updated ---------- */
-const CTL = {
-  mix: { cA: [{ t: 'aV', k: 'aV', u: ' L' }, { t: 'aP', k: 'aP', u: '%' }], cB: [{ t: 'bV', k: 'bV', u: ' L' }, { t: 'bP', k: 'bP', u: '%' }] },
-  add: { cA: [{ t: 'aV', k: 'aV', u: ' L' }, { t: 'A', fix: () => A.p + '%' }], cB: [{ t: 'bFix', fix: () => B.V + ' L' }, { t: 'bFix', fix: () => B.p + '%' }] },
-  water: { cA: [{ t: 'A', k: 'aV', u: ' L', note: 'water' }], cB: [{ t: 'bV', k: 'bV', u: ' L' }, { t: 'bP', k: 'bP', u: '%' }] },
-  boil: { cA: [{ t: 'V', k: 'V', u: ' L' }, { t: 'p', k: 'p', u: '%' }], cB: [{ t: 'E', k: 'E', u: ' L', note: 'boil off' }] }
+
+/* ---------- numbers on the picture: fixed spots (viewBox units), so nothing moves when a step adds something ---------- */
+const AT = {
+  mix:   [{ t: 'aV', k: 'aV', u: ' L', x: 85, y: 62 }, { t: 'aP', k: 'aP', u: '%', x: 85, y: 162 }, { t: 'bV', k: 'bV', u: ' L', x: 915, y: 62 }, { t: 'bP', k: 'bP', u: '%', x: 915, y: 162 }],
+  add:   [{ t: 'x', k: 'aV', u: ' L', x: 85, y: 62, unknownUntil: 'aV' }, { t: 'A', fix: () => A.p + '%', x: 85, y: 162 }, { t: 'bFix', fix: () => B.V + ' L', x: 915, y: 62 }, { t: 'bFix', fix: () => B.p + '%', x: 915, y: 162 }],
+  water: [{ t: 'A', k: 'aV', u: ' L', note: 'water', x: 85, y: 50 }, { t: 'bV', k: 'bV', u: ' L', x: 915, y: 62 }, { t: 'bP', k: 'bP', u: '%', x: 915, y: 162 }],
+  boil:  [{ t: 'V', k: 'V', u: ' L', x: 200, y: 262 }, { t: 'p', k: 'p', u: '%', x: 200, y: 372 }, { t: 'E', k: 'E', u: ' L', note: 'boil off', x: 800, y: 250 }]
 };
-const CEN = {
-  mix: [{ t: 'vol', id: 'rV' }, { t: 'vol', id: 'rP' }], water: [{ t: 'vol', id: 'rV' }, { t: 'vol', id: 'rP' }], boil: [{ t: 'vol', id: 'rV' }, { t: 'vol', id: 'rP' }],
-  add: [{ t: 'goal', id: 'rG' }, { t: 'vol', id: 'rV' }, { t: 'pct', id: 'rP' }, { t: 'pct', id: 'rOk' }]
-};
-function makeControls() {
-  for (const c of ['cA', 'cB']) {
-    $(c).innerHTML = CTL[M][c].map((it, i) => `<div class="mx-item off" data-t="${it.t}">${it.note ? `<div class="mx-note">${it.note}</div>` : ''}<div class="mx-val" id="${c}v${i}"></div>${it.k ?
-      `<div class="mx-pm"><button data-k="${it.k}" data-d="-1" aria-label="less">−</button><button data-k="${it.k}" data-d="1" aria-label="more">+</button></div>` : ''}</div>`).join('');
-  }
-  $('cC').innerHTML = CEN[M].map(it => `<div class="mx-item off" data-t="${it.t}" id="${it.id}"></div>`).join('');
-  document.querySelectorAll('.mx-pm button').forEach(b => b.onclick = () => {
+const RES = M => M == 'boil' ? { rV: [800, 380], rP: [800, 425] } : M == 'add' ? { rG: [190, 380], rV: [800, 330], rP: [800, 372], rOk: [800, 445] } : { rV: [800, 340], rP: [800, 385] };
+function makeOverlay() {
+  const ov = $('ov'); ov.innerHTML = '';
+  AT[M].forEach((it, i) => {
+    const d = document.createElement('div'); d.className = 'ill-at off'; d.dataset.t = it.t;
+    d.innerHTML = `${it.note ? `<div class="mx-note">${it.note}</div>` : ''}<div class="mx-val" id="v${i}"></div>${it.k ?
+      `<div class="mx-pm"><button data-k="${it.k}" data-d="-1" aria-label="less">−</button><button data-k="${it.k}" data-d="1" aria-label="more">+</button></div>` : ''}`;
+    ov.appendChild(Illus.place(d, it.x, it.y));
+  });
+  const R = RES(M);
+  for (const id in R) { const d = document.createElement('div'); d.className = 'ill-at off'; d.id = id; d.dataset.t = { rG: 'goal', rV: 'vol', rP: 'vol', rOk: 'pct' }[id]; ov.appendChild(Illus.place(d, ...R[id])); }
+  ov.querySelectorAll('.mx-pm button').forEach(b => b.onclick = () => {
     const k = b.dataset.k, [mn, mx, st] = lim(k); set(k, Math.max(mn, Math.min(mx, get(k) + st * b.dataset.d)));
     build(); if (poured) finish(); applyVis(); update();
   });
 }
 function update() {
   const tk = T();
-  for (const c of ['cA', 'cB']) CTL[M][c].forEach((it, i) => { $(c + 'v' + i).textContent = it.fix ? it.fix() : get(it.k) + it.u; });
-  document.querySelectorAll('.mx-pm button').forEach(b => { const [mn, mx] = lim(b.dataset.k), v = get(b.dataset.k); b.disabled = b.dataset.d < 0 ? v <= mn : v >= mx; });
+  AT[M].forEach((it, i) => {
+    const unknown = it.unknownUntil && !tk.has(it.unknownUntil);
+    $('v' + i).innerHTML = it.fix ? it.fix() : unknown ? '<i style="font-family:Georgia,serif">x</i> L' : get(it.k) + it.u;
+    const pm = $('v' + i).nextElementSibling; if (pm) pm.classList.toggle('wait', !!unknown);
+  });
+  $('ov').querySelectorAll('.mx-pm button').forEach(b => { const [mn, mx] = lim(b.dataset.k), v = get(b.dataset.k); b.disabled = b.dataset.d < 0 ? v <= mn : v >= mx; });
   const g = P.add.G, ok = Math.abs(result - g) < 1e-9;
   $('rV').innerHTML = `<div class="mx-val">${vol()} L</div>`;
   $('rP').innerHTML = tk.has('pct') ? `<div class="mx-res">${pc(result)}</div>` : `<div class="mx-res q">? %</div>`;
@@ -262,13 +263,13 @@ function update() {
     $('rG').innerHTML = `<div class="mx-goal"><i style="background:${col(g)}"></i>Goal ${g}%</div>`;
     $('rOk').innerHTML = `<div class="mx-verdict${ok ? ' ok' : ''}">${ok ? '✓ Goal reached' : result > g ? 'Too salty' : 'Not salty enough'}</div>`;
   }
-  document.querySelectorAll('.mx-item').forEach(e => { const on = tk.has(e.dataset.t); e.classList.toggle('off', !on); e.setAttribute('aria-hidden', !on); });
-  // working lines
+  $('ov').querySelectorAll('.ill-at').forEach(e => { const on = tk.has(e.dataset.t); e.classList.toggle('off', !on); e.setAttribute('aria-hidden', String(!on)); });
+  // working: one line per Next, on the right
   const L = stepList(), n = [...tk].filter(x => /^w\d/.test(x)).length, ol = $('work'), had = ol.children.length;
-  ol.innerHTML = L.slice(0, n).map(([a, b]) => `<li><span class="lab">${a}</span>${b ? `<span class="mx-m">${b}</span>` : ''}</li>`).join('');
+  ol.innerHTML = L.slice(0, n).map(([a, b]) => `<li><span class="lab">${a}</span>${b ? `<span class="mth">${b}</span>` : ''}</li>`).join('');
   [...ol.children].forEach((li, i) => { if (i < had) li.style.animation = 'none'; });
-  if (n > had && ol.lastElementChild) ol.lastElementChild.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
-  values(); rule();
+  if (n > had && ol.lastElementChild) ol.lastElementChild.scrollIntoView({ block: 'nearest' });
+  rule();
 }
 function applyVis() {
   const tk = T(), on = (id, v) => { const e = $(id); if (e) e.classList.toggle('off', !v); };
@@ -276,30 +277,21 @@ function applyVis() {
   const saltA = M == 'mix' ? 'aP' : M == 'add' ? 'A' : null, saltB = M == 'mix' || M == 'water' ? 'bP' : 'bFix';
   on('wA', tk.has('A')); on('wB', tk.has('B')); on('wC', tk.has('pour'));
   on('cubesA', saltA && tk.has(saltA)); on('cubesB', tk.has(saltB));
-  $('sv').setAttribute('viewBox', tk.has('pour') ? '0 0 1000 545' : '0 0 1000 285');   // the big beaker needs the lower part
 }
 
-/* ---------- tabs ---------- */
-function values() {
-  const r = [];
-  if (M == 'boil') { const s = S.V * S.p / 100;
-    r.push(['Start', `${S.V} L at ${S.p}%`], ['Salt', f(s) + ' L'], ['Boil off', S.E + ' L', 'drag'], ['Left', vol() + ' L'], ['Percent salt', pc(result), 'r1']); }
-  else { const sA = A.V * A.p / 100, sB = B.V * B.p / 100;
-    r.push([M == 'water' ? 'Water' : 'Left beaker', `${A.V} L at ${A.p}% · salt ${f(sA)} L`], ['Right beaker', `${B.V} L at ${B.p}% · salt ${f(sB)} L`],
-           ['Mix', `${vol()} L · salt ${f(sA + sB)} L`], ['Percent salt', pc(result), 'r1']);
-    if (M == 'add') { const g = P.add.G, x = B.V * (B.p - g) / (g - A.p); r.push(['Goal', g + '%'], ['<i>x</i> for the goal', f(x) + ' L', 'r2']); } }
-  Illus.values($('vals'), r);
-}
+/* ---------- The rule (centred card) ---------- */
+const frac = (a, b) => `<span class="ill-frac"><span>${a}</span><span>${b}</span></span>`;
 function rule() {
-  $('rule').innerHTML = {
-    mix: '<p>Salt = litres × percent.</p><p class="mx-f"><b>Percent of the mix = total salt ÷ total liquid</b></p>',
-    water: '<p>Water adds liquid but no salt, so the mix gets weaker.</p><p class="mx-f"><b>Percent = salt ÷ (salt water + water)</b></p>',
-    boil: '<p>Boiling takes away water, never salt, so what is left gets saltier.</p><p class="mx-f"><b>Percent = salt ÷ liquid left</b></p>',
-    add: `<p>The salt you add plus the salt already there is the salt in the mix.</p><p class="mx-f"><b>${d2(A.p)}<i>x</i> + ${B.V} × ${d2(B.p)} = ${d2(P.add.G)}(<i>x</i> + ${B.V})</b></p>`
+  $('ruletext').innerHTML = {
+    mix: `<div class="ill-formula">Percent of the mix = ${frac('total salt', 'total liquid')}</div><p>salt = litres × percent</p>`,
+    water: `<div class="ill-formula">Percent = ${frac('salt', 'salt water + water')}</div><p>Water adds liquid but no salt.</p>`,
+    boil: `<div class="ill-formula">Percent = ${frac('salt', 'liquid left')}</div><p>Boiling takes away water, never salt.</p>`,
+    add: `<p>salt we add + salt already there = salt in the mix</p><div class="ill-formula">${d2(A.p)}<i>x</i> + ${B.V} × ${d2(B.p)} = ${d2(P.add.G)}(<i>x</i> + ${B.V})</div>`
   }[M];
 }
+Illus.pop($('ruleb'), $('rule'));
 
-/* ---------- New numbers (Try it) ---------- */
+/* ---------- New numbers · Start over ---------- */
 const rnd = (lo, hi, st = 1) => lo + st * Math.floor(Math.random() * ((hi - lo) / st + 1));
 function newNumbers() {
   if (M == 'add') { const p = P.add;
@@ -309,10 +301,11 @@ function newNumbers() {
   else if (M == 'boil') { const s = P.boil; s.V = rnd(3, 10); s.p = rnd(10, 50, 10); s.E = rnd(1, Math.max(1, Math.min(s.V - 1, Math.floor(s.V - s.V * s.p / 100)))); }
   else { const p = P[M]; p.A.V = rnd(1, 10); p.B.V = rnd(1, 10); p.B.p = rnd(M == 'water' ? 10 : 0, 100, 10); if (M == 'mix') p.A.p = rnd(0, 100, 10); }
   build(); if (poured) finish(); applyVis();
-  const guess = STEPS[M].findIndex(s => s.on.includes('vol'));
+  const guess = LIST.findIndex(s => s.on.includes('vol'));
   if (stepper.step > guess) stepper.go(guess); else stepper.refresh();
 }
 $('newb').onclick = newNumbers;
+$('restart').onclick = () => stepper.go(0);
 
 /* ---------- stepper ---------- */
 function onStep(step, prev) {
@@ -320,7 +313,7 @@ function onStep(step, prev) {
   if (now && !poured) { cancelAnimationFrame(raf); build(); applyVis(); if (step === prev + 1) animate(); else finish(); }
   else if (!now && poured) {
     poured = false;
-    if (step === prev - 1 && !reduce && frames.length > 2) { rewind(); update(); return; }   // picture changes when the rewind ends
+    if (step === prev - 1 && !reduce && frames.length > 2) { rewind(); update(); return; }   // the picture settles when the rewind ends
     build();
   }
   poured = now;
@@ -328,13 +321,13 @@ function onStep(step, prev) {
 }
 let stepper = null;
 function setMode(m) {
-  cancelAnimationFrame(raf); M = m; poured = false; build(); makeControls();
-  if (stepper) stepper.setSteps(STEPS[M].map(s => s.cap), 0);
+  cancelAnimationFrame(raf); M = m; poured = false; LIST = STEPS[M](); build(); makeOverlay();
+  if (stepper) stepper.setSteps(LIST.map(s => s.cap), 0);
 }
 $('mode').innerHTML = MODES.map(([k, n], i) => `<option value="${k}">${i + 1} · ${n}</option>`).join('');
 $('mode').onchange = e => setMode(e.target.value);
 setMode('mix');
-stepper = Illus.stepper({ steps: STEPS[M].map(s => s.cap), onStep });
+stepper = Illus.stepper({ steps: LIST.map(s => s.cap), onStep });
 }
 </script>
 </body>

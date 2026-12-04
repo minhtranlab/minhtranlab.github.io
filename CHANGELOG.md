@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-04
+- Mixture problems after Minh's review: one screen (no scrolling on computer / iPad), nothing moves between steps (space kept for the big beaker, numbers and −/+ at fixed spots by each beaker), working in a panel on the right, Back + Next side by side, the answer only after the working, The rule as a centred card, New numbers + Start over buttons, no Values / Try it tabs, "x L" before trying amounts. Kit: one-screen layout (`.ill-app`, `.ill-stagewrap`, `.ill-at`, `.ill-side`, `.ill-pop`), `Illus.place`, `Illus.pop`, menu arrow spacing; template moved to the new layout.
+
 ## 2026-12-03
 - Mixture problems (`illustrations/mixture-lab.html`) rebuilt on the kit, one thing at a time: each Next adds one beaker, amount, salt, pour, mix, guess or working line; Back takes it away; ← → keys; Values / The rule / Try it tabs (New numbers now in Try it for all 4 activities). Same 4 activities, numbers, ranges, salt cubes, colour change and working. New thumbnail. Kit: stepper can swap its step list (`setSteps`), template shows one thing per step (no subtitle or legend).
 - Math illustrations: shared style kit `illustrations/kit/` (illus.css + illus.js: Fun Academy colours by function, Nunito, Next/Back steps with ← → keys, tabs Values / The rule / Try it closed at start, phone rule for readable labels, drag handles) and a working sample `illustrations/kit/template.html` (not on the shelf). Existing illustrations unchanged.
