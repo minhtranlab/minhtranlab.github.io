@@ -78,7 +78,8 @@ const f = n => String(Math.round(n * 1000) / 1000), d2 = p => (p / 100).toFixed(
 let M = 'mix', A, B, S, cb = 525, cubes = [], cells = [], raf = 0, t0 = 0, stirred = false, result = 0, frames = [], specs = [], poured = false, running = false;
 
 /* ---------- steps: each Next adds ONE thing (tokens). The answer comes LAST, with the last line of working. ---------- */
-const W = n => Array.from({ length: n }, (_, i) => ({ on: i == n - 1 && M != 'add' ? ['w' + (i + 1), 'pct'] : ['w' + (i + 1)], cap: () => stepList()[i][0] }));
+const LITRES = { mix: 3, water: 3, boil: 2 };   // the working line that gives the total liquid: only then "? L" becomes a number
+const W = n => Array.from({ length: n }, (_, i) => ({ on: ['w' + (i + 1), ...(i == n - 1 && M != 'add' ? ['pct'] : []), ...(i === LITRES[M] ? ['litres'] : [])], cap: () => stepList()[i][0] }));
 const STEPS = {
   mix: () => [{ cap: 'Salt water', on: ['A'] }, { cap: 'How much liquid', on: ['aV'] }, { cap: 'How much salt', on: ['aP'] },
         { cap: 'A second beaker', on: ['B', 'bV'] }, { cap: 'Its salt', on: ['bP'] }, { cap: 'Pour together', on: ['pour'] },
@@ -257,7 +258,7 @@ function update() {
   });
   $('ov').querySelectorAll('.mx-pm button').forEach(b => { const [mn, mx] = lim(b.dataset.k), v = get(b.dataset.k); b.disabled = b.dataset.d < 0 ? v <= mn : v >= mx; });
   const g = P.add.G, ok = Math.abs(result - g) < 1e-9;
-  $('rV').innerHTML = `<div class="mx-val">${vol()} L</div>`;
+  $('rV').innerHTML = M == 'add' || tk.has('litres') ? `<div class="mx-val">${vol()} L</div>` : `<div class="mx-val" style="color:var(--muted)">? L</div>`;
   $('rP').innerHTML = tk.has('pct') ? `<div class="mx-res">${pc(result)}</div>` : `<div class="mx-res q">? %</div>`;
   if (M == 'add') {
     $('rG').innerHTML = `<div class="mx-goal"><i style="background:${col(g)}"></i>Goal ${g}%</div>`;

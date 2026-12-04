@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-04
+- Mixture problems: at "Guess the percent" the mix shows "? L" and "? %"; the litres appear with the "Total liquid" line of working (Minh, 04/12).
 - Mixture problems after Minh's review: one screen (no scrolling on computer / iPad), nothing moves between steps (space kept for the big beaker, numbers and −/+ at fixed spots by each beaker), working in a panel on the right, Back + Next side by side, the answer only after the working, The rule as a centred card, New numbers + Start over buttons, no Values / Try it tabs, "x L" before trying amounts. Kit: one-screen layout (`.ill-app`, `.ill-stagewrap`, `.ill-at`, `.ill-side`, `.ill-pop`), `Illus.place`, `Illus.pop`, menu arrow spacing; template moved to the new layout.
 
 ## 2026-12-03
