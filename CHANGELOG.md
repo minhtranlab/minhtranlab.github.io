@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-05
+- Added "Hôm nay chơi gì?" (`tools/tro-choi-o-nha.html`), 64 screen-free home games for ages 4–5: page 1 asks up to 3 questions (age, energy, time) with "＋ Thêm lọc" for place, items and group; page 2 shows one random matching game (picture, steps, variation, safety) with "↻ Trò khác" and ♥; "🕘 Lịch sử" lists games seen, by day. Games and groups are in the DATA block at the top of the script. Listed under Parents and Kids & Games.
 - Math illustrations kit: a pen on every illustration (from SAT Math Lib v0.25.2 with the iPad lag fix): "Pen" in the top bar opens the pen bar next to Back / Next (nothing else moves); draw over the picture and the working column; Eraser, Select, Delete, Undo, Redo, Clear, Finger draws, Thin / Thick, 4 pens + 3 highlighters (one even stroke); ink stays on Next / Back and on its spot of the picture when the window changes size; Start over and a new activity clear it. On in Mixture problems, Mean/median/mode and the kit template.
 
 ## 2026-12-04

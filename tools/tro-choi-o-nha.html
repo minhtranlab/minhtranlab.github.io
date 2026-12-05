@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Hôm nay chơi gì?</title>
+<style>
+:root{color-scheme:light;--bg:#fbf7f0;--ink:#2f3542;--mut:#7a7f8a;--line:#e8e0d2;--ad:#1f7a8c;--kd:#f4892a;--acc:#5b4bc4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:560px;margin:auto;padding:16px 16px 110px}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.top h1{font-size:24px;margin:0;flex:1}
+.link{background:none;border:0;color:var(--acc);font:inherit;font-weight:600;padding:8px 4px;cursor:pointer}
+.q{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0}
+.q b{display:block;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:9px 14px;font:inherit;font-size:15px;color:var(--ink);cursor:pointer}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.more{display:none}.more.open{display:block}
+.bottom{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 16px calc(14px + env(safe-area-inset-bottom))}
+.bottom .in{max-width:560px;margin:auto;display:flex;gap:10px}
+.btn{flex:1;border:0;border-radius:14px;padding:15px;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+.main{background:var(--kd);color:#fff}.main:disabled{background:#ddd;color:#999}
+.soft{background:#fff;border:1.5px solid var(--line);color:var(--ink);flex:0 0 auto;padding:15px 18px}
+.soft.on{background:#ffe9d6;border-color:var(--kd)}
+.count{text-align:center;color:var(--mut);font-size:14px;margin-top:6px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px}
+.card h2{margin:0 0 4px;font-size:22px}
+.badge{font-size:11px;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:3px;background:#efe9ff;color:var(--acc)}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.tag{font-size:12.5px;background:#f4efe6;border-radius:6px;padding:2px 8px;color:#555}
+.pic{background:#fffdf8;border:1px solid #f0e8da;border-radius:14px;margin:8px 0}
+.pic svg{display:block;width:100%;height:auto}
+.fallback{font-size:64px;text-align:center;padding:30px 0}
+ol{padding-left:22px;margin:6px 0}li{margin:4px 0}
+.small{font-size:14.5px;color:#4b4f5a;margin:6px 0}
+.safe{font-size:14px;background:#fff3e6;border-left:3px solid var(--kd);padding:6px 10px;border-radius:4px;margin:8px 0}
+.day{margin:16px 0 6px;color:var(--mut);font-size:14px;font-weight:600}
+.row{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0;cursor:pointer;width:100%;font:inherit;text-align:left;color:inherit}
+.row span{color:var(--mut);font-size:13px;margin-left:auto}
+.empty{color:var(--mut);text-align:center;padding:40px 10px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- Screen 1: filters -->
+<section id="s-loc" class="wrap">
+  <div class="top"><h1>Hôm nay chơi gì? 🎈</h1><button class="link" data-go="lichsu">🕘 Lịch sử</button></div>
+  <div id="mainQ"></div>
+  <button class="link" id="moreBtn">＋ Thêm lọc (nếu có thời gian)</button>
+  <div class="more" id="moreQ"></div>
+  <div class="bottom"><div class="in" style="flex-direction:column;gap:0">
+    <button class="btn main" id="goBtn">Chọn trò cho con →</button>
+    <div class="count" id="count"></div>
+  </div></div>
+</section>
+
+<!-- Screen 2: one game -->
+<section id="s-tro" class="wrap" hidden>
+  <div class="top"><button class="link" data-go="loc">← Đổi lọc</button><span style="flex:1"></span><button class="link" data-go="lichsu">🕘 Lịch sử</button></div>
+  <div id="game"></div>
+  <div class="bottom"><div class="in">
+    <button class="btn soft" id="favBtn">♡</button>
+    <button class="btn main" id="nextBtn">↻ Trò khác</button>
+  </div></div>
+</section>
+
+<!-- Screen 3: history -->
+<section id="s-lichsu" class="wrap" hidden>
+  <div class="top"><button class="link" id="backBtn">← Quay lại</button><span style="flex:1"></span></div>
+  <h1 style="margin:0 0 4px;font-size:24px">🕘 Trò đã xem</h1>
+  <div class="chips" style="margin:8px 0"><button class="chip on" data-h="all">Tất cả</button><button class="chip" data-h="fav">♥ Con thích</button></div>
+  <div id="hist"></div>
+</section>
+
+<script>
+/* =====================================================================
+   DATA — thêm trò / nhóm trò ở đây
+   - Nhóm mới: thêm 1 dòng vào CATS.
+   - Trò mới: thêm 1 dòng vào GAMES (id mới, không trùng). Không có hình
+     vẽ thì app hiện biểu tượng của nhóm.
+   ===================================================================== */
+const CATS=[
+  {id:'px',name:'Phản xạ & bắt nhanh',icon:'⚡'},
+  {id:'vd',name:'Vận động, xả năng lượng',icon:'🏃'},
+  {id:'tb',name:'Thăng bằng & khéo léo',icon:'🎯'},
+  {id:'bm',name:'Vật lộn nhẹ cùng bố mẹ',icon:'🤸'},
+  {id:'nn',name:'Nhẹ nhàng · trí nhớ · ngôn ngữ',icon:'🌙'},
+];
+// age: 4 hoặc 5 (tuổi nhỏ nhất) · time: 5/10/20 phút · energy: cao/vua/nhe · space: rong/nho
+const GAMES=[
+  {"id":1,"cat":"px","name":"Bắt cuộn giấy","age":4,"time":5,"energy":"vua","space":"nho","items":["cán chổi","lõi hoặc cuộn giấy vệ sinh"],"skills":["Phản xạ","Tay–mắt"],"steps":["Lồng cuộn giấy vào cán chổi. Bố giữ cán thẳng đứng, cuộn giấy ở trên cao.","Con đứng cạnh, tay để sẵn ngang bụng.","Bố thả tay bất ngờ, cuộn giấy trượt xuống: con chộp lại trước khi chạm đất."],"variation":"Dễ: đếm \"1-2-3\" rồi mới thả. Khó: thả không báo, hoặc con chỉ dùng 1 tay.","fromClip":true},
+  {"id":2,"cat":"px","name":"Bắt bút rơi","age":4,"time":5,"energy":"nhe","space":"nho","items":["bút hoặc thước kẻ"],"skills":["Phản xạ","Tay–mắt"],"steps":["Bố cầm bút dựng đứng trên cao.","Con mở bàn tay ngay bên dưới, cách khoảng một gang tay.","Bố thả bất ngờ, con nắm lại thật nhanh. Đếm xem 10 lượt bắt được mấy lần."],"variation":"Khó dần: dùng thước ngắn; bố giả vờ thả để con tập \"không nắm vội\".","fromClip":true},
+  {"id":3,"cat":"px","name":"Né bóng lăn","age":4,"time":10,"energy":"cao","space":"rong","items":["bóng mềm"],"skills":["Phản xạ","Vận động"],"steps":["Bố ngồi một đầu phòng, con đứng giữa phòng.","Bố lăn bóng về phía chân con.","Con nhảy lên hoặc né sang bên cho bóng lăn qua. Bóng chạm chân thì đổi vai."],"variation":"Lăn 2 bóng liền nhau; hoặc con phải nhảy chụm hai chân.","safety":"Chỉ lăn dưới sàn, không ném vào người.","fromClip":true},
+  {"id":4,"cat":"px","name":"Mắt nhanh tay lẹ","age":4,"time":5,"energy":"vua","space":"nho","items":["1 thú bông hoặc cốc nhựa"],"skills":["Phản xạ","Tự chủ"],"steps":["Hai người ngồi đối diện, đặt món đồ ở giữa.","Bố hô các bộ phận: \"đầu, vai, đầu gối…\", cả hai cùng chạm theo.","Khi bố hô \"CỐC!\" thì ai chộp được món đồ trước là thắng."],"variation":"Đổi từ khoá thành tên con vật (\"MÈO!\") hoặc tiếng Anh (\"CUP!\").","fromClip":true},
+  {"id":5,"cat":"px","name":"Chạm màu","age":4,"time":10,"energy":"cao","space":"rong","items":["vài đồ khác màu"],"skills":["Đếm & màu","Vận động"],"steps":["Bày 4–5 đồ khác màu ở các góc phòng (gối, hộp, khăn…).","Bố hô một màu, con chạy đến chạm vào đồ màu đó.","Chạm xong chạy về chỗ bố nghe màu tiếp theo."],"variation":"Hô 2 màu liền (\"đỏ rồi xanh\"), hoặc hô bằng tiếng Anh."},
+  {"id":6,"cat":"px","name":"Đập tay","age":4,"time":5,"energy":"nhe","space":"nho","items":[],"skills":["Phản xạ","Tự chủ"],"steps":["Bố ngửa hai bàn tay, con úp tay mình nhẹ lên trên.","Bố bất ngờ lật tay đập lên mu tay con, con rút tay thật nhanh.","Đập trúng được 1 điểm, trượt thì đổi vai."],"variation":"Bố giả vờ nhúc nhích để con tập không giật tay sớm.","safety":"Đập nhẹ thôi, mục đích là để cười chứ không phải đau."},
+  {"id":7,"cat":"vd","name":"Bóng bay không chạm đất","age":4,"time":10,"energy":"cao","space":"rong","items":["bóng bay"],"skills":["Tay–mắt","Vận động"],"steps":["Thổi một quả bóng bay.","Cả nhà vỗ bóng lên cao, không để rơi xuống sàn.","Vừa vỗ vừa đếm to xem được bao nhiêu lần."],"variation":"Chỉ dùng đầu, khuỷu tay hoặc chân; hoặc thêm quả thứ hai.","safety":"Bóng nổ thì nhặt hết mảnh ngay vì dễ gây hóc."},
+  {"id":8,"cat":"vd","name":"Chuyền bóng qua đầu, qua chân","age":4,"time":5,"energy":"vua","space":"nho","items":["bóng hoặc gối nhỏ"],"skills":["Vận động","Tay–mắt"],"steps":["Con đứng quay lưng về phía bố, cách một bước.","Con giơ bóng qua đầu đưa ra sau cho bố.","Bố chuyền lại qua giữa hai chân. Đếm xem 1 phút được bao nhiêu vòng."],"variation":"Thêm kiểu chuyền qua bên trái, bên phải.","fromClip":true},
+  {"id":9,"cat":"vd","name":"Oẳn tù tì bằng chân","age":4,"time":5,"energy":"cao","space":"nho","items":[],"skills":["Vận động","Tự chủ"],"steps":["Quy ước: chụm chân là Búa, dang chân là Bao, chéo chân là Kéo.","Cả hai nhảy tại chỗ, đếm \"oẳn – tù – tì!\".","Đến chữ \"tì\" tiếp đất bằng tư thế mình chọn, so xem ai thắng."],"variation":"Ai thua làm 3 cái nhảy ếch.","fromClip":true},
+  {"id":10,"cat":"bm","name":"Kẹp gối chuyền qua đầu","age":4,"time":5,"energy":"vua","space":"rong","items":["gối nhỏ hoặc thú bông"],"skills":["Sức mạnh"],"steps":["Con nằm ngửa trên thảm, bố quỳ phía trên đầu con.","Con kẹp gối giữa hai bàn chân, nhấc chân lên cao rồi đưa qua đầu.","Bố đỡ lấy gối rồi đặt lại vào chân con. Làm 5–8 lần."],"variation":"Đổi gối thành quả bóng, khó kẹp hơn.","safety":"Nằm trên thảm hoặc đệm, không ép con gập người quá sức.","fromClip":true},
+  {"id":11,"cat":"bm","name":"Máy gắp thú","age":4,"time":5,"energy":"vua","space":"rong","items":["vài thú bông","cái rổ"],"skills":["Sức mạnh","Thăng bằng"],"steps":["Con nằm ngửa, bố bày thú bông gần chân con.","Con là \"máy gắp\": kẹp thú bằng hai bàn chân và nhấc lên.","Thả thú vào rổ bên cạnh. Gắp hết thú là thắng."],"variation":"Đặt rổ xa hơn, hoặc đếm giờ.","fromClip":true},
+  {"id":12,"cat":"bm","name":"Đạp xe chân chạm chân","age":4,"time":5,"energy":"vua","space":"nho","items":[],"skills":["Sức mạnh","Vận động"],"steps":["Ngồi đối diện nhau, hai tay chống ra sau.","Áp lòng bàn chân vào chân nhau rồi nhấc lên.","Cùng \"đạp xe\" tới, lùi, nhanh, chậm theo lệnh mà chân không rời nhau."],"variation":"Vừa hát vừa đạp theo nhịp bài hát.","fromClip":true},
+  {"id":13,"cat":"bm","name":"Xe cút kít","age":4,"time":5,"energy":"cao","space":"rong","items":[],"skills":["Sức mạnh"],"steps":["Con chống hai tay xuống sàn.","Bố nhẹ nhàng nâng đùi hoặc cổ chân con lên.","Con đi bằng tay về đích (gối, đồ chơi) cách vài bước."],"variation":"Dễ: bố đỡ ở đùi. Khó: đỡ ở cổ chân, đi xa hơn.","safety":"Đi chậm, dừng ngay khi con mỏi tay để con không ngã úp mặt."},
+  {"id":14,"cat":"vd","name":"Một hai ba, tượng gỗ","age":4,"time":10,"energy":"cao","space":"rong","items":[],"skills":["Tự chủ","Thăng bằng"],"steps":["Bố đứng cuối phòng, quay mặt vào tường, đếm \"Một, hai, ba… tượng gỗ!\".","Trong lúc bố đếm, con rón rén tiến lại gần.","Bố quay lại thì con phải đứng im như tượng; cử động là về vạch xuất phát. Chạm được lưng bố là thắng."],"variation":"Khi quay lại, bố gọi tên tư thế: \"tượng con cò!\"."},
+  {"id":15,"cat":"bm","name":"Đánh gối","age":4,"time":5,"energy":"cao","space":"rong","items":["2 cái gối mềm"],"skills":["Vận động"],"steps":["Mỗi người cầm một gối mềm.","Đánh nhẹ vào gối của nhau, hoặc vào người từ vai trở xuống.","Ai làm rơi gối là thua hiệp đó."],"variation":"Bố chỉ được quỳ hoặc ngồi cho cân sức.","safety":"Không đánh vào mặt; dọn đồ cứng xung quanh."},
+  {"id":16,"cat":"bm","name":"Kéo co bằng khăn","age":4,"time":5,"energy":"cao","space":"rong","items":["khăn tắm"],"skills":["Sức mạnh"],"steps":["Mỗi người nắm một đầu khăn, ở giữa có vạch (dép, băng dính).","Đếm 1-2-3 rồi kéo.","Bố quỳ cho cân sức, để con thắng sát nút."],"variation":"Kéo ngồi, hoặc kéo một tay.","safety":"Không buông tay đột ngột để con khỏi ngã ngửa."},
+  {"id":17,"cat":"vd","name":"Sàn nhà là dung nham","age":4,"time":10,"energy":"cao","space":"rong","items":["gối, đệm ghế"],"skills":["Vận động","Thăng bằng"],"steps":["Rải gối khắp sàn làm \"đá\".","Hô \"Sàn là dung nham!\": con chỉ được bước trên gối.","Đi từ đầu phòng tới cuối phòng mà không chạm sàn."],"variation":"Bớt một gối sau mỗi vòng.","safety":"Không dùng gối trên sàn trơn; tránh xa góc bàn."},
+  {"id":18,"cat":"tb","name":"Đi trên vạch băng dính","age":4,"time":10,"energy":"vua","space":"rong","items":["băng dính giấy"],"skills":["Thăng bằng"],"steps":["Dán băng dính trên sàn thành đường thẳng, zíc-zắc, vòng tròn.","Con đi đúng trên vạch, hai tay dang ra.","Thử đi lùi, đi kiễng chân, đi nối gót."],"variation":"Đội một cuốn sách mỏng trên đầu khi đi."},
+  {"id":19,"cat":"vd","name":"Vượt chướng ngại trong nhà","age":4,"time":20,"energy":"cao","space":"rong","items":["gối","ghế","chăn"],"skills":["Vận động","Trí nhớ"],"steps":["Cùng con xếp đường đua: nhảy qua gối → chui dưới ghế phủ chăn → đi trên vạch → về đích.","Bố đi mẫu một lần.","Con đi, bố đếm to để tính giờ."],"variation":"Để con tự thiết kế đường đua cho bố đi."},
+  {"id":20,"cat":"vd","name":"Đi như con vật","age":4,"time":10,"energy":"cao","space":"rong","items":[],"skills":["Sức mạnh","Vận động"],"steps":["Bố hô tên một con vật, cả hai đi theo kiểu con đó.","Cua: ngửa bụng bò ngang. Gấu: bò bằng tay chân duỗi thẳng. Ếch: ngồi xổm bật nhảy.","Đua từ đầu đến cuối phòng."],"variation":"Con nghĩ ra con vật mới và dạy bố cách đi."},
+  {"id":21,"cat":"nn","name":"Bố bảo","age":4,"time":5,"energy":"vua","space":"nho","items":[],"skills":["Ngôn ngữ","Tự chủ"],"steps":["Bố ra lệnh: \"Bố bảo: chạm đầu!\", con làm theo.","Nếu bố không nói \"Bố bảo\" ở đầu câu thì con không được làm.","Làm sai thì đổi vai."],"variation":"Chơi bằng tiếng Anh: \"Daddy says touch your nose\"."},
+  {"id":22,"cat":"tb","name":"Ném tất vào giỏ","age":4,"time":10,"energy":"vua","space":"nho","items":["vài đôi tất cuộn tròn","rổ hoặc thùng"],"skills":["Tay–mắt","Đếm & màu"],"steps":["Cuộn tất thành bóng.","Đặt rổ cách 1–2 m, con đứng sau vạch để ném.","Đếm số quả trúng; mỗi vòng lùi xa thêm một bước."],"variation":"Đặt 3 rổ tính 1, 2, 3 điểm để tập cộng."},
+  {"id":23,"cat":"tb","name":"Bowling chai nhựa","age":4,"time":10,"energy":"vua","space":"rong","items":["6 chai nước rỗng","bóng"],"skills":["Tay–mắt","Đếm & màu"],"steps":["Xếp chai thành hình tam giác.","Con lăn bóng từ vạch xuất phát.","Đếm số chai đổ, dựng lại, đến lượt bố."],"variation":"Cho chút nước vào chai để khó đổ hơn."},
+  {"id":24,"cat":"tb","name":"Thả bút vào chai","age":4,"time":10,"energy":"vua","space":"nho","items":["bút","sợi dây","chai nhựa"],"skills":["Thăng bằng","Tự chủ"],"steps":["Buộc bút vào một đầu dây, đầu kia buộc vào lưng quần sau lưng để bút thõng xuống.","Đặt chai dưới sàn.","Con ngồi xổm, đung đưa hông để đưa đầu bút vào miệng chai, không dùng tay."],"variation":"Dễ: dùng cốc miệng rộng. Khó: dây dài hơn, chai nhỏ hơn."},
+  {"id":25,"cat":"tb","name":"Thìa đựng bóng","age":4,"time":10,"energy":"vua","space":"rong","items":["thìa","bóng nhỏ hoặc quả quýt"],"skills":["Thăng bằng","Tay–mắt"],"steps":["Đặt bóng nhỏ lên thìa.","Con cầm thìa đi đến đích mà không làm rơi.","Rơi thì nhặt lại và đi tiếp từ chỗ đó."],"variation":"Đi vòng qua ghế; hoặc ngậm thìa nhựa bằng miệng."},
+  {"id":26,"cat":"tb","name":"Lò cò ô số","age":4,"time":10,"energy":"cao","space":"rong","items":["băng dính"],"skills":["Thăng bằng","Đếm & màu"],"steps":["Dán 5–8 ô vuông trên sàn, ghi số 1, 2, 3…","Con nhảy lò cò qua từng ô, vừa nhảy vừa đọc số.","Ném dép vào ô nào thì nhảy qua ô đó."],"variation":"Bố hô \"ô số 4!\", con nhảy đến đúng ô."},
+  {"id":27,"cat":"bm","name":"Chui qua cầu","age":4,"time":5,"energy":"cao","space":"rong","items":[],"skills":["Vận động","Sức mạnh"],"steps":["Bố chống tay chân làm \"cây cầu\".","Con bò chui qua dưới bụng bố.","Bố hạ cầu thấp dần, con phải bò sát sàn hơn."],"variation":"Luật thêm: đếm đến 5 là cầu sập!"},
+  {"id":28,"cat":"bm","name":"Máy bay","age":4,"time":5,"energy":"vua","space":"rong","items":[],"skills":["Thăng bằng","Sức mạnh"],"steps":["Bố nằm ngửa, co chân, đặt hai bàn chân lên bụng hoặc hông con.","Nắm hai tay con, từ từ duỗi chân nâng con lên.","Con dang tay \"bay\", bố nghiêng nhẹ sang trái, sang phải."],"variation":"Con thả một tay hoặc cả hai tay khi đã vững.","safety":"Chơi trên đệm hoặc thảm, nâng thấp, luôn nắm tay con."},
+  {"id":29,"cat":"vd","name":"Trốn tìm","age":4,"time":20,"energy":"vua","space":"rong","items":[],"skills":["Tự chủ"],"steps":["Bố úp mặt vào tường đếm đến 10.","Con đi trốn.","Bố đi tìm, vừa tìm vừa nói to suy nghĩ cho con cười. Rồi đổi vai."],"variation":"Giấu thú bông thay cho người trốn.","safety":"Dặn trước những chỗ không được trốn: tủ lạnh, máy giặt, ban công."},
+  {"id":30,"cat":"nn","name":"Truy tìm kho báu màu","age":4,"time":10,"energy":"vua","space":"rong","items":["rổ nhỏ"],"skills":["Đếm & màu","Ngôn ngữ"],"steps":["Bố giao nhiệm vụ: \"Tìm 5 đồ màu xanh!\".","Con đi khắp nhà nhặt đồ bỏ vào rổ.","Cùng đếm và gọi tên từng món."],"variation":"Tìm theo hình (đồ tròn), theo chữ cái đầu, hoặc \"thứ gì mềm\"."},
+  {"id":31,"cat":"nn","name":"Túi bí mật","age":4,"time":5,"energy":"nhe","space":"nho","items":["túi vải hoặc vỏ gối","vài đồ vật"],"skills":["Ngôn ngữ"],"steps":["Bố cho vài đồ vào túi mà con không nhìn thấy.","Con thò tay vào sờ một món.","Đoán tên món đó trước khi lấy ra."],"variation":"Bố tả (\"nó tròn, mát…\"), con tìm đúng món trong túi."},
+  {"id":32,"cat":"nn","name":"Cái gì biến mất?","age":4,"time":5,"energy":"nhe","space":"nho","items":["khay","4–6 đồ vật nhỏ"],"skills":["Trí nhớ"],"steps":["Bày 4–6 đồ trên khay, cho con nhìn 10 giây.","Con nhắm mắt, bố cất đi một món.","Con mở mắt đoán món nào đã biến mất."],"variation":"Thêm đồ dần; hoặc chỉ đổi chỗ hai món."},
+  {"id":33,"cat":"nn","name":"Vẽ lên lưng","age":4,"time":5,"energy":"nhe","space":"nho","items":[],"skills":["Ngôn ngữ","Đếm & màu"],"steps":["Con ngồi quay lưng lại.","Bố dùng ngón tay vẽ lên lưng con: hình tròn, tam giác, số, chữ cái.","Con đoán là gì, rồi đổi lượt vẽ lên lưng bố."],"variation":"Vẽ các chữ trong tên con. Hợp để thư giãn trước giờ ngủ."},
+  {"id":34,"cat":"nn","name":"Soi gương","age":4,"time":5,"energy":"nhe","space":"nho","items":[],"skills":["Tự chủ","Trí nhớ"],"steps":["Đứng đối diện: một người là \"người thật\", một người là \"gương\".","Người thật làm động tác thật chậm, gương làm theo y hệt.","Sau 1 phút thì đổi vai."],"variation":"Thêm nét mặt: vui, buồn, ngạc nhiên, giận."},
+  {"id":35,"cat":"vd","name":"Nhảy đứng hình","age":4,"time":10,"energy":"cao","space":"rong","items":["nhạc"],"skills":["Tự chủ","Vận động"],"steps":["Bật nhạc, cả nhà nhảy tự do.","Bố tắt nhạc bất chợt: tất cả phải đứng hình.","Ai cử động thì làm 3 cái nhảy ếch."],"variation":"Khi tắt nhạc, bố hô tư thế: \"đứng một chân!\"."},
+  {"id":36,"cat":"nn","name":"Nhảy theo số","age":4,"time":5,"energy":"cao","space":"nho","items":[],"skills":["Đếm & màu","Vận động"],"steps":["Bố giơ ngón tay hoặc hô một số từ 1 đến 10.","Con nhảy đúng bấy nhiêu cái, vừa nhảy vừa đếm to.","Đổi kiểu: vỗ tay, gật đầu, nhảy lò cò."],"variation":"Bố giơ hai tay \"2 và 3\": con nhảy tổng là 5."},
+  {"id":37,"cat":"tb","name":"Thổi bông đua","age":4,"time":10,"energy":"nhe","space":"nho","items":["ống hút","bông gòn hoặc giấy vo viên"],"skills":["Tự chủ","Thăng bằng"],"steps":["Đặt viên bông ở một mép bàn, mép kia là đích.","Mỗi người thổi qua ống hút để đẩy bông về đích.","Ai về trước là thắng."],"variation":"Thổi theo đường băng dính ngoằn ngoèo. Hợp làm trò để con dịu lại."},
+  {"id":38,"cat":"nn","name":"Lều chăn","age":4,"time":20,"energy":"nhe","space":"rong","items":["2 cái ghế","chăn","đèn pin"],"skills":["Ngôn ngữ"],"steps":["Phủ chăn lên hai ghế làm lều.","Mang vào sách, thú bông, đèn pin.","Đọc sách, kể chuyện trong lều, chơi soi bóng tay lên chăn."],"variation":"Lều thành \"tàu vũ trụ\", \"hang gấu\": con đặt tên và kể chuyện."},
+  {"id":39,"cat":"bm","name":"Làm bánh cuốn","age":4,"time":5,"energy":"nhe","space":"nho","items":["chăn mỏng"],"skills":["Ngôn ngữ"],"steps":["Con nằm ở mép chăn, đầu để ra ngoài.","Bố \"rắc nhân\": vỗ nhẹ, rắc hành bằng đầu ngón tay khắp người con.","Cuộn tròn con trong chăn, \"ăn thử\" (cù nhẹ) rồi trải ra."],"variation":"Làm \"nem cuốn\", \"bánh mì kẹp\": con chọn món.","safety":"Luôn để mặt con ở ngoài, cuộn lỏng tay."},
+  {"id":40,"cat":"bm","name":"Thảm bay","age":4,"time":5,"energy":"vua","space":"rong","items":["chăn hoặc khăn tắm lớn"],"skills":["Thăng bằng","Sức mạnh"],"steps":["Trải chăn trên sàn trơn, con ngồi lên, hai tay bám mép.","Bố kéo chăn đi chầm chậm quanh phòng.","Lượn chậm rồi nhanh dần, con giữ cho khỏi ngã."],"variation":"Con nằm sấp hoặc quỳ trên chăn.","safety":"Chỉ chơi trên sàn phẳng, tránh góc tường, kéo chậm khi rẽ."},
+  {"id":41,"cat":"bm","name":"Đẩy tay","age":4,"time":5,"energy":"vua","space":"nho","items":[],"skills":["Thăng bằng","Sức mạnh"],"steps":["Con đứng, bố quỳ đối diện; cả hai chụm chân, áp lòng bàn tay vào nhau.","Đẩy hoặc rút tay bất ngờ để đối phương mất thăng bằng.","Ai bước chân ra trước là thua."],"variation":"Đứng một chân."},
+  {"id":42,"cat":"nn","name":"Bịt mắt dẫn đường","age":4,"time":10,"energy":"vua","space":"rong","items":["khăn bịt mắt"],"skills":["Ngôn ngữ"],"steps":["Con bịt mắt hoặc nhắm mắt.","Bố dẫn đường bằng lời: \"tiến 2 bước, rẽ trái…\" đến chỗ có đồ chơi.","Tìm được thì đổi vai: con dẫn bố."],"variation":"Ra lệnh bằng tiếng Anh: forward, left, right, stop.","safety":"Dọn đồ dưới sàn, bố đi sát bên con."},
+  {"id":43,"cat":"nn","name":"Đoán con vật","age":4,"time":10,"energy":"vua","space":"nho","items":[],"skills":["Ngôn ngữ"],"steps":["Con nghĩ một con vật, chỉ làm động tác và tiếng kêu, không nói tên.","Bố đoán.","Đổi lượt; bố có thể thì thầm gợi ý cho con."],"variation":"Đoán nghề nghiệp hoặc đồ vật trong nhà."},
+  {"id":44,"cat":"tb","name":"Ném đổ tháp cốc","age":4,"time":10,"energy":"vua","space":"nho","items":["cốc nhựa","bóng nhỏ hoặc tất cuộn"],"skills":["Tay–mắt","Đếm & màu"],"steps":["Con tự xếp cốc thành tháp 3-2-1.","Đứng sau vạch, ném bóng cho đổ tháp.","Đếm số cốc đổ rồi xếp lại; xếp lại cũng là luyện khéo tay."],"variation":"Xếp tháp 4-3-2-1, hoặc thi xếp nhanh."},
+  {"id":45,"cat":"vd","name":"Nhảy qua rắn dây","age":5,"time":10,"energy":"cao","space":"rong","items":["sợi dây dài 2–3 m"],"skills":["Vận động","Phản xạ"],"steps":["Bố quỳ một đầu, lắc dây trên sàn cho uốn éo như con rắn.","Con đứng giữa, nhảy qua mỗi khi \"rắn\" bò tới.","Chạm dây thì đổi vai: con làm người lắc."],"variation":"Lắc nhanh dần, hoặc nâng dây cao khỏi sàn một chút.","safety":"Lắc sát sàn, không quất dây lên cao."},
+  {"id":46,"cat":"tb","name":"Chui gậy limbo","age":5,"time":10,"energy":"vua","space":"rong","items":["cán chổi","ghế"],"skills":["Thăng bằng","Vận động"],"steps":["Gác một đầu cán chổi lên lưng ghế, bố cầm đầu kia ngang tầm ngực con.","Con ngả người ra sau, đi chui qua dưới gậy: không chạm gậy, không chống tay.","Mỗi vòng hạ gậy thấp xuống một nấc."],"variation":"Bật nhạc vui; khi gậy đã rất thấp thì cho phép bò chui."},
+  {"id":47,"cat":"px","name":"Tung bóng, vỗ tay, bắt","age":5,"time":5,"energy":"vua","space":"nho","items":["bóng mềm hoặc cuộn tất"],"skills":["Tay–mắt","Phản xạ"],"steps":["Con tung bóng lên cao hơn đầu một chút.","Vỗ tay một cái rồi bắt bóng.","Bắt được thì lần sau vỗ 2 cái, rồi 3 cái."],"variation":"Vỗ tay sau lưng, hoặc chạm đầu gối trước khi bắt."},
+  {"id":48,"cat":"px","name":"Bắt bóng nảy","age":5,"time":10,"energy":"vua","space":"rong","items":["bóng nảy được"],"skills":["Tay–mắt","Phản xạ"],"steps":["Đứng cách nhau 2–3 bước.","Bố đập bóng xuống sàn một lần cho nảy về phía con.","Con bắt bằng hai tay rồi nảy lại cho bố. Đếm số lần chuyền liên tục."],"variation":"Lùi xa hơn, hoặc bắt bằng một tay."},
+  {"id":49,"cat":"vd","name":"Sút bóng qua khung ghế","age":5,"time":10,"energy":"cao","space":"rong","items":["bóng","1 cái ghế"],"skills":["Vận động","Tay–mắt"],"steps":["Đặt ghế làm khung thành: bóng phải lăn qua giữa hai chân ghế.","Con đặt bóng sau vạch, sút nhẹ vào khung.","Bố làm thủ môn, hoặc chỉ đếm số bàn thắng."],"variation":"Lùi vạch sút xa hơn; sút bằng chân không thuận.","safety":"Dùng bóng mềm, sút sệt dưới sàn."},
+  {"id":50,"cat":"tb","name":"Vợt đĩa giấy, bóng bay","age":5,"time":10,"energy":"vua","space":"rong","items":["2 đĩa giấy","2 que kem hoặc thìa nhựa","băng dính","bóng bay"],"skills":["Tay–mắt","Vận động"],"steps":["Dán que vào đĩa giấy làm vợt.","Hai người đứng đối diện, đánh bóng bay qua lại.","Đếm số lần đánh qua lại liên tục không để rơi."],"variation":"Căng sợi dây hoặc khăn ở giữa làm \"lưới\".","safety":"Bóng nổ thì nhặt hết mảnh ngay."},
+  {"id":51,"cat":"vd","name":"Nhảy bao tải","age":5,"time":10,"energy":"cao","space":"rong","items":["vỏ gối lớn"],"skills":["Vận động","Thăng bằng"],"steps":["Con chui hai chân vào vỏ gối, hai tay giữ mép.","Nhảy chụm chân từ vạch xuất phát về đích.","Bố nhảy cùng (hoặc nhảy lò cò cho cân sức)."],"variation":"Nhảy vòng qua ghế rồi quay về.","safety":"Chỉ chơi trên thảm hoặc sàn không trơn."},
+  {"id":52,"cat":"vd","name":"Đèn xanh, đèn đỏ","age":5,"time":10,"energy":"cao","space":"rong","items":["3 tờ giấy xanh, vàng, đỏ"],"skills":["Tự chủ","Đếm & màu"],"steps":["Bố giơ giấy màu làm đèn giao thông.","Xanh: chạy. Vàng: đi chậm. Đỏ: đứng im.","Con đi từ đầu phòng về chỗ bố; chạy khi đèn đỏ thì lùi lại 3 bước."],"variation":"Thêm màu mới: tím là nhảy lò cò, trắng là đi giật lùi."},
+  {"id":53,"cat":"vd","name":"Mèo bắt đuôi chuột","age":5,"time":10,"energy":"cao","space":"rong","items":["1 chiếc tất hoặc khăn nhỏ"],"skills":["Vận động","Phản xạ"],"steps":["Nhét một chiếc tất vào lưng quần con làm \"đuôi\".","Bố là mèo đuổi theo, cố rút được đuôi.","Rút được thì đổi vai: con làm mèo bắt đuôi bố."],"variation":"Cả hai cùng có đuôi; ai rút được đuôi người kia trước là thắng.","safety":"Dọn đồ dưới sàn; bố đi bằng đầu gối cho cân sức."},
+  {"id":54,"cat":"vd","name":"Sói ơi, mấy giờ rồi?","age":5,"time":10,"energy":"cao","space":"rong","items":[],"skills":["Đếm & màu","Tự chủ"],"steps":["Bố làm sói, đứng quay lưng ở cuối phòng.","Con hỏi \"Sói ơi, mấy giờ rồi?\". Bố đáp \"3 giờ!\" thì con bước 3 bước, vừa bước vừa đếm.","Khi bố đáp \"Giờ ăn trưa!\" thì quay lại đuổi, con chạy về vạch xuất phát."],"variation":"Đổi kiểu bước: bước kiến nhỏ xíu, bước khổng lồ, nhảy ếch."},
+  {"id":55,"cat":"nn","name":"Yoga con vật","age":5,"time":10,"energy":"nhe","space":"nho","items":[],"skills":["Thăng bằng","Tự chủ"],"steps":["Bố làm mẫu một tư thế: cây (đứng một chân), mèo (cong lưng), rắn hổ mang (nằm sấp ngẩng đầu).","Con làm theo và giữ yên, cùng đếm chậm đến 10.","Hít vào, thở ra thật chậm trước khi đổi tư thế."],"variation":"Con tự nghĩ tư thế mới và đặt tên con vật."},
+  {"id":56,"cat":"tb","name":"Nhảy xa đo băng dính","age":5,"time":10,"energy":"cao","space":"rong","items":["băng dính","bút"],"skills":["Vận động","Đếm & màu"],"steps":["Dán vạch xuất phát trên sàn.","Con đứng chụm chân, vung tay rồi bật nhảy xa.","Dán băng dính chỗ gót chân tiếp đất, ghi số lần nhảy. Thử vượt kỷ lục của chính mình."],"variation":"Đếm xem cú nhảy của con dài bằng bao nhiêu bàn chân bố.","safety":"Tiếp đất trên thảm, không trơn."},
+  {"id":57,"cat":"px","name":"Ô lệnh trái – phải","age":5,"time":10,"energy":"cao","space":"nho","items":["băng dính"],"skills":["Phản xạ","Ngôn ngữ"],"steps":["Dán một ô vuông to trên sàn, chia làm 4 ô nhỏ; con đứng ở một ô.","Bố hô \"trái, phải, trước, sau\", con nhảy chụm chân sang ô đó.","Hô nhanh dần; nhảy nhầm thì đổi vai."],"variation":"Hô bằng tiếng Anh: left, right, forward, back."},
+  {"id":58,"cat":"tb","name":"Gắp đồ bằng kẹp","age":5,"time":10,"energy":"nhe","space":"nho","items":["kẹp gắp đá hoặc đũa","2 cái bát","nắp chai, hạt bông, đồ chơi nhỏ"],"skills":["Tay–mắt","Đếm & màu"],"steps":["Bỏ đồ nhỏ vào một bát.","Con dùng kẹp gắp từng món sang bát kia.","Bấm giờ 1 phút, đếm xem gắp được bao nhiêu món."],"variation":"Chỉ gắp món màu đỏ; hoặc dùng đũa trẻ em.","safety":"Nhà có em bé thì không dùng đồ nhỏ hơn đồng xu."},
+  {"id":59,"cat":"tb","name":"Xếp cốc đua","age":5,"time":5,"energy":"vua","space":"nho","items":["6–10 cốc nhựa"],"skills":["Tay–mắt","Tự chủ"],"steps":["Mỗi người có một chồng cốc như nhau.","Hô \"bắt đầu!\": ai xếp xong tháp 3-2-1 trước là thắng.","Rồi thi gỡ tháp về thành chồng."],"variation":"Xếp theo mẫu bố vẽ ra giấy."},
+  {"id":60,"cat":"nn","name":"Truy tìm kho báu theo manh mối","age":5,"time":20,"energy":"vua","space":"rong","items":["giấy","bút","một món quà nhỏ"],"skills":["Trí nhớ","Ngôn ngữ"],"steps":["Bố vẽ 4–5 tấm thẻ, mỗi tấm vẽ một chỗ trong nhà (sofa, tủ giày…).","Giấu thẻ tiếp theo ở chỗ vẽ trên thẻ trước; thẻ cuối dẫn đến \"kho báu\".","Đưa con thẻ đầu tiên và để con tự lần theo."],"variation":"Thẻ viết chữ đơn giản, hoặc câu đố \"chỗ con đánh răng\"."},
+  {"id":61,"cat":"nn","name":"Tạo chữ bằng cơ thể","age":5,"time":5,"energy":"vua","space":"nho","items":[],"skills":["Ngôn ngữ","Thăng bằng"],"steps":["Bố nói một chữ cái hoặc chữ số: T, Y, L, O, 1…","Con dùng tay chân, cả người để tạo hình chữ đó.","Khó hơn: hai bố con ghép lại thành một chữ như A hoặc M."],"variation":"Con tạo chữ, bố đoán."},
+  {"id":62,"cat":"nn","name":"Kể chuyện nối tiếp","age":5,"time":10,"energy":"nhe","space":"nho","items":[],"skills":["Ngôn ngữ"],"steps":["Bố mở đầu: \"Ngày xưa có một chú mèo…\".","Con nói tiếp một câu, rồi lại đến lượt bố.","Kể đến khi câu chuyện có kết thúc."],"variation":"Bốc 3 đồ vật ngẫu nhiên; câu chuyện phải có cả 3 món."},
+  {"id":63,"cat":"nn","name":"Tớ nhìn thấy…","age":5,"time":5,"energy":"nhe","space":"nho","items":[],"skills":["Ngôn ngữ","Đếm & màu"],"steps":["Bố nói: \"Bố nhìn thấy một thứ màu đỏ…\".","Con nhìn quanh phòng và đoán.","Đoán đúng thì con ra câu đố tiếp."],"variation":"Gợi ý bằng âm đầu (\"bắt đầu bằng chữ B\") hoặc hình dạng."},
+  {"id":64,"cat":"nn","name":"Đoán âm thanh","age":5,"time":5,"energy":"nhe","space":"nho","items":["vài đồ phát ra tiếng: lọ gạo, chùm chìa khoá, cốc, giấy"],"skills":["Ngôn ngữ","Trí nhớ"],"steps":["Con nhắm mắt hoặc quay lưng lại.","Bố tạo tiếng động: lắc lọ gạo, gõ cốc, vò giấy…","Con đoán đó là đồ gì, rồi đổi lượt."],"variation":"Bố tạo 2 tiếng liên tiếp, con kể lại đúng thứ tự."},
+];
+
+/* ---------- pictures (one drawing per game id) ---------- */
+
+const F=138, AD='#1f7a8c', KD='#f4892a', INK='#3a3f4b';
+function fig(x,y,s,c,o={}){
+  const L=(o.lean||0)*Math.PI/180, T=34*s, sn=Math.sin(L), cs=Math.cos(L);
+  const nx=x+T*sn, ny=y-T*cs, hr=10*s, hd=hr+3*s, hx=nx+hd*sn, hy=ny-hd*cs;
+  const H=o.hands||[[-10,30],[10,30]], Ft=o.feet||[[-9,40],[9,40]], E=o.elbows||[], K=o.knees||[];
+  const seg=(bx,by,end,mid)=> mid?`M${bx} ${by}L${bx+mid[0]*s} ${by+mid[1]*s}L${bx+end[0]*s} ${by+end[1]*s}`:`M${bx} ${by}L${bx+end[0]*s} ${by+end[1]*s}`;
+  let d=''; Ft.forEach((f,i)=>d+=seg(x,y,f,K[i])); H.forEach((h,i)=>d+=seg(nx,ny,h,E[i]));
+  let g=`<path d="${d}" stroke="${c}" stroke-width="${5*s}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+  g+=`<line x1="${x}" y1="${y}" x2="${nx}" y2="${ny}" stroke="${c}" stroke-width="${9*s}" stroke-linecap="round"/>`;
+  g+=`<circle cx="${hx}" cy="${hy}" r="${hr}" fill="${c}"/>`;
+  if(o.face) g+=`<circle cx="${hx+o.face*4.2*s}" cy="${hy-1.5*s}" r="${1.7*s}" fill="#fff"/>`;
+  if(o.blind) g+=`<line x1="${hx-hr-1}" y1="${hy-1.5*s}" x2="${hx+hr+1}" y2="${hy-1.5*s}" stroke="#333" stroke-width="${4*s}"/>`;
+  return g;
+}
+const A=(x,o)=>fig(x,F-40,1,AD,o);            // adult standing
+const C=(x,o)=>fig(x,F-28,.7,KD,o);           // child standing
+const kneel=(x,o)=>fig(x,108,1,AD,Object.assign({feet:[[30,30],[34,30]],knees:[[-2,28],[2,28]]},o));
+const cross={feet:[[-18,4],[18,4]],knees:[[-22,-6],[22,-6]]};
+const ball=(x,y,r=7,c='#e94f64')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><path d="M${x-r*.6} ${y-r*.2}q${r*.6} ${-r*.6} ${r*1.2} 0" stroke="#fff" stroke-width="1.4" fill="none" opacity=".75"/>`;
+const balloon=(x,y,c='#e94f64')=>`<ellipse cx="${x}" cy="${y}" rx="11" ry="14" fill="${c}"/><path d="M${x} ${y+14}q-5 8 2 18" stroke="#999" fill="none"/>`;
+const pillow=(x,y,w=34,h=18,c='#9ccfd8')=>`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="7" fill="${c}" stroke="#7fb3bd"/>`;
+const teddy=(x,y,c='#c9a27e')=>`<circle cx="${x-6}" cy="${y-7}" r="3.5" fill="${c}"/><circle cx="${x+6}" cy="${y-7}" r="3.5" fill="${c}"/><circle cx="${x}" cy="${y}" r="8" fill="${c}"/><circle cx="${x}" cy="${y+2}" r="2.5" fill="#8a6a4e"/>`;
+const basket=(x,y,w=22)=>`<path d="M${x-w} ${y-14}L${x+w} ${y-14}L${x+w-6} ${y+14}L${x-w+6} ${y+14}Z" fill="#e0b27a" stroke="#b98a52"/><path d="M${x-w+4} ${y-4}H${x+w-4}M${x-w+6} ${y+5}H${x+w-6}" stroke="#b98a52"/>`;
+const bottle=(x,yb,c='#bfe3f2')=>`<rect x="${x-6}" y="${yb-24}" width="12" height="24" rx="3" fill="${c}" stroke="#7fb2c8"/><rect x="${x-3}" y="${yb-31}" width="6" height="7" fill="${c}" stroke="#7fb2c8"/>`;
+const cup=(x,yb)=>`<path d="M${x-10} ${yb}L${x+10} ${yb}L${x+7} ${yb-18}L${x-7} ${yb-18}Z" fill="#e3f3f9" stroke="#86b6c8"/>`;
+const flag=(x)=>`<line x1="${x}" y1="${F}" x2="${x}" y2="${F-46}" stroke="#555" stroke-width="2"/><path d="M${x} ${F-46}l20 6-20 7z" fill="#e94f64"/>`;
+const chair=(x)=>`<path d="M${x-16} ${F}V${F-30}H${x+16}V${F}M${x+16} ${F-30}V${F-62}" stroke="#8d6e63" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+function arr(x1,y1,x2,y2,cx,cy,c=INK,dash=true){
+  const d=cx===undefined?`M${x1} ${y1}L${x2} ${y2}`:`M${x1} ${y1}Q${cx} ${cy} ${x2} ${y2}`;
+  const px=cx===undefined?x1:cx, py=cy===undefined?y1:cy, a=Math.atan2(y2-py,x2-px), k=8;
+  const h=`M${x2} ${y2}L${x2-k*Math.cos(a-.45)} ${y2-k*Math.sin(a-.45)}L${x2-k*Math.cos(a+.45)} ${y2-k*Math.sin(a+.45)}Z`;
+  return `<path d="${d}" stroke="${c}" stroke-width="1.8" fill="none" ${dash?'stroke-dasharray="4 3"':''}/><path d="${h}" fill="${c}"/>`;
+}
+const txt=(x,y,s,sz=11,c=INK,w=600)=>`<text x="${x}" y="${y}" font-size="${sz}" fill="${c}" font-weight="${w}" text-anchor="middle" font-family="-apple-system,Segoe UI,Roboto,Arial,sans-serif">${s}</text>`;
+function bubble(x,y,s){const w=Math.min(228,s.length*6.3+16);const x0=Math.max(4,Math.min(236-w,x-w/2));
+  return `<rect x="${x0}" y="${y-13}" width="${w}" height="20" rx="10" fill="#fff" stroke="#c9c2b4"/>`+txt(x0+w/2,y+1,s,11);}
+const svg=(inner,floor=true)=>`<svg viewBox="0 0 240 150" xmlns="http://www.w3.org/2000/svg" role="img">${floor?`<line x1="6" y1="${F}" x2="234" y2="${F}" stroke="#e2d8c6" stroke-width="2"/>`:''}${inner}</svg>`;
+
+/* ---------- scenes ---------- */
+const S={
+1:()=>`<line x1="125" y1="16" x2="125" y2="134" stroke="#2e7d32" stroke-width="4" stroke-linecap="round"/><rect x="116" y="30" width="18" height="16" rx="3" fill="#fff" stroke="#999"/>`+arr(142,44,142,94)+A(178,{face:-1,hands:[[-53,-38],[-53,-8]],elbows:[[-28,-26],[-28,4]]})+C(86,{face:1,hands:[[50,8],[50,18]]})+bubble(198,22,'Thả!'),
+2:()=>`<line x1="130" y1="36" x2="130" y2="58" stroke="#345" stroke-width="3.5" stroke-linecap="round"/>`+arr(140,58,140,78)+A(172,{face:-1,hands:[[-42,-12],[-6,32]],elbows:[[-24,-2]]})+C(90,{face:1,hands:[[52,-2],[8,30]]})+bubble(200,20,'Bất ngờ… thả!'),
+3:()=>fig(192,134,1,AD,{lean:-6,face:-1,feet:[[-40,2],[-34,2]],knees:[[-20,-10],[-16,-8]],hands:[[-32,30],[-10,32]]})+ball(150,130)+arr(138,131,84,131,undefined,undefined)+fig(70,92,.7,KD,{face:1,feet:[[-8,30],[10,30]],knees:[[-14,15],[14,13]],hands:[[-22,-22],[22,-22]]})+`<path d="M56 126q14-8 28 0" stroke="#bbb" fill="none" stroke-dasharray="3 3"/>`+txt(70,30,'Nhảy né!',12,KD),
+4:()=>teddy(120,128)+fig(182,132,1,AD,Object.assign({face:-1,hands:[[-8,-18],[8,-18]],elbows:[[-20,-4],[20,-4]]},cross))+fig(60,134,.7,KD,Object.assign({face:1,hands:[[-8,-18],[8,-18]],elbows:[[-20,-4],[20,-4]]},cross))+bubble(120,24,'Đầu… vai… CỐC!'),
+5:()=>`<rect x="150" y="120" width="20" height="18" rx="3" fill="#f6c945"/><rect x="176" y="120" width="20" height="18" rx="3" fill="#e94f64"/><rect x="202" y="120" width="20" height="18" rx="3" fill="#4a90e2"/>`+A(42,{face:1,hands:[[-10,30],[24,-14]]})+bubble(70,22,'Màu ĐỎ!')+C(118,{face:1,lean:12,feet:[[-16,40],[14,38]],knees:[[-4,22],[14,18]],hands:[[-20,18],[22,8]]})+arr(132,72,182,112,165,62),
+6:()=>`<rect x="50" y="80" width="96" height="34" rx="16" fill="${AD}" opacity=".9"/>`+[0,1,2,3].map(i=>`<rect x="${26}" y="${82+i*8}" width="34" height="7" rx="3.5" fill="${AD}" opacity=".9"/>`).join('')+`<rect x="74" y="58" width="64" height="22" rx="11" fill="${KD}"/>`+[0,1,2,3].map(i=>`<rect x="${58}" y="${59+i*5.3}" width="22" height="5" rx="2.5" fill="${KD}"/>`).join('')+txt(110,73,'tay con',10,'#fff')+txt(98,101,'tay bố (ngửa)',10,'#fff')+arr(152,106,150,56,198,84)+bubble(196,34,'Bộp!'),
+7:()=>balloon(130,34)+arr(112,64,124,50)+C(92,{face:1,hands:[[30,-34],[22,-30]]})+A(186,{face:-1,hands:[[-30,-38],[-18,-36]]})+txt(56,34,'Đừng để rơi!',11,KD),
+8:()=>C(78,{face:-1,hands:[[14,-36],[22,-32]]})+ball(92,54,7,'#4a90e2')+arr(102,50,140,68,122,22)+A(172,{face:-1,hands:[[-30,4],[-28,10]]})+arr(140,128,96,130,118,146)+txt(122,22,'qua đầu',10)+txt(170,146,'qua chân',10),
+9:()=>{const s=.62,y=F-40*s,arm={hands:[[-18,22],[18,22]]};return fig(45,y,s,KD,Object.assign({face:1,feet:[[-2,40],[2,40]]},arm))+fig(120,y,s,KD,Object.assign({face:1,feet:[[-20,38],[20,38]]},arm))+fig(195,y,s,KD,Object.assign({face:1,feet:[[11,40],[-11,40]]},arm))+txt(45,32,'BÚA',13)+txt(45,46,'chụm chân',10,'#777',400)+txt(120,32,'BAO',13)+txt(120,46,'dang chân',10,'#777',400)+txt(195,32,'KÉO',13)+txt(195,46,'chéo chân',10,'#777',400);},
+10:()=>fig(140,132,.7,KD,{lean:-90,face:-1,feet:[[-12,-46],[-8,-46]],knees:[[2,-24],[6,-24]],hands:[[-4,8],[6,8]]})+pillow(132,92,26,12,'#f7c873')+kneel(66,{lean:14,face:1,feet:[[-34,30],[-30,30]],knees:[[2,28],[6,28]],hands:[[34,14],[30,20]]})+arr(140,82,110,86,128,50),
+11:()=>fig(150,132,.7,KD,{lean:-90,face:-1,feet:[[2,-44],[7,-44]],knees:[[14,-22],[18,-22]],hands:[[-4,7],[5,7]]})+teddy(154,94)+basket(58,124)+arr(146,82,66,104,104,30)+fig(212,134,1,AD,Object.assign({face:-1,hands:[[-16,-28],[16,-28]]},cross))+txt(190,30,'Con là máy gắp!',11,KD),
+12:()=>fig(92,134,.7,KD,{lean:-20,face:1,feet:[[43,-31],[40,-20]],knees:[[22,-48],[20,-40]],hands:[[-20,32],[-14,32]]})+fig(162,132,1,AD,{lean:20,face:-1,feet:[[-40,-20],[-42,-12]],knees:[[-22,-42],[-24,-34]],hands:[[20,32],[26,32]]})+`<circle cx="121" cy="114" r="17" fill="none" stroke="#999" stroke-dasharray="4 3"/>`+arr(136,108,134,104)+txt(121,36,'Đạp xe nào!',12,KD),
+13:()=>fig(140,105,.7,KD,{lean:-70,face:-1,hands:[[-20,56],[-12,56]],feet:[[50,-14],[48,-10]]})+A(196,{face:-1,hands:[[-22,31],[-20,33]]})+arr(96,118,44,118)+flag(30),
+14:()=>A(204,{hands:[[-6,-20],[6,-20]],elbows:[[-18,-4],[18,-4]]})+`<line x1="230" y1="20" x2="230" y2="${F}" stroke="#d9cfbf" stroke-width="5"/>`+bubble(140,24,'Một, hai, ba… tượng gỗ!')+C(78,{face:1,feet:[[-8,40],[16,24]],knees:[[-6,20],[20,10]],hands:[[-28,-4],[26,-16]]})+txt(78,52,'đứng im!',10,KD),
+15:()=>kneel(168,{face:-1,hands:[[-24,-30],[-16,-28]]})+pillow(140,40,30,16)+C(82,{face:1,hands:[[28,-30],[20,-28]]})+pillow(108,58,26,14,'#f7c873')+txt(124,28,'bụp!',12,KD),
+16:()=>kneel(182,{lean:12,face:-1,hands:[[-36,14],[-32,18]]})+C(70,{lean:-14,face:1,feet:[[-14,40],[6,40]],hands:[[42,6],[38,10]]})+`<path d="M95 91q14-7 28 0t28-1" stroke="#f2c14e" stroke-width="6" fill="none" stroke-linecap="round"/><line x1="122" y1="${F}" x2="122" y2="${F-8}" stroke="#e94f64" stroke-width="3"/>`+arr(66,40,40,40,undefined,undefined,INK,false)+arr(176,40,202,40,undefined,undefined,INK,false),
+17:()=>`<path d="M6 130q12-6 24 0t24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0 24 0V146H6Z" fill="#ff8a50" opacity=".85"/>`+pillow(50,128,36,14)+pillow(120,128,36,14)+pillow(192,128,36,14)+fig(152,86,.7,KD,{face:1,feet:[[-10,28],[10,26]],knees:[[-14,14],[12,12]],hands:[[-22,-18],[22,-18]]})+arr(124,112,186,114,154,56)+txt(60,36,'Sàn = dung nham 🔥',11,'#d9480f'),
+18:()=>`<path d="M14 136L66 124L118 136L170 124L226 134" stroke="#4a90e2" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="14 4"/>`+C(110,{face:1,feet:[[-6,36],[10,38]],hands:[[-32,4],[32,4]]})+txt(120,32,'Đi đúng trên vạch',11,'#4a90e2'),
+19:()=>pillow(40,130,34,14)+chair(116)+`<path d="M96 76h40l6 30h-52z" fill="#f7c873" opacity=".9"/>`+flag(214)+`<path d="M22 112q18-26 36 0t30 18 56 4 46-8" stroke="${INK}" stroke-width="1.6" fill="none" stroke-dasharray="4 3"/>`+txt(40,104,'① nhảy',10)+txt(116,70,'② chui',10)+txt(178,104,'③ về đích',10)+fig(30,80,.55,KD,{face:1,feet:[[-12,36],[10,32]],hands:[[-18,14],[20,6]]}),
+20:()=>fig(110,114,.7,KD,{lean:-90,face:-1,hands:[[-6,34],[2,34]],feet:[[20,34],[28,34]],knees:[[18,6],[26,6]]})+arr(140,98,196,98)+txt(120,30,'Cua bò ngang 🦀 · Gấu bò · Ếch nhảy',11),
+21:()=>A(172,{face:-1,hands:[[-4,-20],[4,-20]],elbows:[[-18,-4],[18,-4]]})+bubble(140,22,'Bố bảo: chạm đầu!')+C(78,{face:1,hands:[[-4,-20],[4,-20]],elbows:[[-18,-4],[18,-4]]}),
+22:()=>C(66,{face:1,hands:[[-18,24],[18,-32]],elbows:[[],[22,-12]]})+ball(80,124,6,'#9b8cf0')+ball(94,130,6,'#f7c873')+ball(92,52,6,'#9b8cf0')+arr(100,48,192,100,150,0)+basket(196,122),
+23:()=>bottle(170,F)+bottle(186,F)+bottle(202,F)+bottle(178,F-2)+ball(112,131)+arr(124,131,160,131)+C(68,{face:1,lean:18,hands:[[24,30],[-14,26]],feet:[[-12,40],[12,38]]}),
+24:()=>fig(124,112,.7,KD,{face:1,feet:[[-12,37],[12,37]],knees:[[-18,16],[18,16]],hands:[[-22,14],[22,14]]})+`<path d="M118 114Q108 112 100 116" stroke="#999" fill="none"/><line x1="100" y1="116" x2="100" y2="124" stroke="#345" stroke-width="3" stroke-linecap="round"/><rect x="97" y="125" width="6" height="5" fill="#bfe3f2" stroke="#7fb2c8"/><rect x="92" y="130" width="16" height="8" rx="2" fill="#bfe3f2" stroke="#7fb2c8"/>`+txt(70,52,'bút buộc sau lưng',10)+arr(72,58,98,112,72,96)+A(198,{face:-1,hands:[[-14,-30],[14,-30]]}),
+25:()=>C(86,{face:1,hands:[[32,4],[-12,28]]})+`<line x1="108" y1="89" x2="126" y2="86" stroke="#888" stroke-width="2.5"/><ellipse cx="130" cy="85" rx="6" ry="3" fill="#aaa"/>`+ball(130,78,5,'#f6c945')+arr(140,110,196,110)+flag(212),
+26:()=>[0,1,2,3,4].map(i=>{const x=30+i*38;return `<path d="M${x} 137L${x+32} 137L${x+40} 126L${x+8} 126Z" fill="#fff" stroke="#4a90e2" stroke-width="2"/>`+txt(x+20,135,i+1,9,'#4a90e2')}).join('')+fig(128,100,.7,KD,{face:1,feet:[[0,30],[14,18]],knees:[[2,16],[18,6]],hands:[[-22,2],[22,2]]}),
+27:()=>fig(145,92,1,AD,{lean:-120,face:-1,hands:[[-12,29],[-6,29]],feet:[[30,46],[36,46]]})+fig(160,126,.55,KD,{lean:-90,face:-1,hands:[[-8,22],[-2,22]],knees:[[0,22],[4,22]],feet:[[20,20],[24,20]]})+arr(96,40,56,40,undefined,undefined,INK,false)+txt(150,44,'chui qua cầu',11,KD),
+28:()=>fig(150,130,1,AD,{lean:90,face:-1,feet:[[-14,-40],[-10,-40]],knees:[[-30,-22],[-26,-20]],hands:[[-12,-44],[-8,-44]]})+fig(124,84,.7,KD,{lean:90,face:1,hands:[[34,3],[34,6]],feet:[[-40,0],[-38,-4]]})+txt(120,36,'Máy bay cất cánh ✈',11,KD),
+29:()=>`<line x1="232" y1="20" x2="232" y2="${F}" stroke="#d9cfbf" stroke-width="5"/>`+A(208,{face:1,hands:[[8,-20],[14,-18]],elbows:[[16,-2],[20,-2]]})+bubble(150,22,'1… 2… 3… 10!')+`<circle cx="62" cy="86" r="7" fill="${KD}"/><circle cx="66" cy="85" r="1.4" fill="#fff"/>`+`<rect x="20" y="90" width="90" height="22" rx="8" fill="#c8b6e2"/><rect x="14" y="108" width="102" height="30" rx="8" fill="#b7a2d8"/>`,
+30:()=>C(96,{face:1,hands:[[24,22],[-10,28]]})+basket(118,112,12)+`<circle cx="40" cy="130" r="7" fill="#4a90e2"/><rect x="168" y="122" width="16" height="16" rx="3" fill="#4a90e2"/><line x1="180" y1="80" x2="232" y2="80" stroke="#a1887f" stroke-width="4"/><rect x="200" y="66" width="12" height="14" rx="2" fill="#4a90e2"/><rect x="216" y="68" width="10" height="12" rx="2" fill="#f6c945"/>`+bubble(110,22,'Tìm 5 đồ màu xanh!'),
+31:()=>`<path d="M100 132q-14-30 6-52h36q20 22 6 52z" fill="#eadcbf" stroke="#c9b48a"/><path d="M110 80q15-8 30 0" stroke="#a58b5c" stroke-width="3" fill="none"/>`+txt(124,118,'?',26,'#a58b5c',700)+C(58,{face:1,hands:[[66,6],[60,12]]})+bubble(60,26,'Cái gì đây?')+ball(178,131,6,'#e94f64')+`<path d="M196 136l18-10" stroke="#888" stroke-width="3"/><ellipse cx="216" cy="125" rx="4" ry="3" fill="#888"/>`,
+32:()=>`<rect x="92" y="102" width="132" height="30" rx="6" fill="#f1ece3" stroke="#d8cdb9"/>`+ball(112,117,6)+cup(140,126)+`<path d="M166 109l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#f6c945"/><circle cx="202" cy="117" r="9" fill="none" stroke="#999" stroke-dasharray="3 2"/>`+txt(202,121,'?',12,'#999')+C(48,{face:1,hands:[[6,-20],[12,-18]],elbows:[[16,0],[20,0]]})+txt(140,30,'Nhắm mắt… mở ra: thiếu gì?',11),
+33:()=>fig(92,134,.7,KD,Object.assign({face:-1,hands:[[-14,26],[-6,30]]},cross))+kneel(160,{face:-1,hands:[[-56,38],[-20,30]],elbows:[[-30,20]]})+txt(140,56,'A',30,'#5b4bc4',700)+txt(140,30,'Con đoán bố vẽ gì',10,'#777',400),
+34:()=>`<line x1="120" y1="20" x2="120" y2="${F}" stroke="#bbb" stroke-dasharray="4 4"/>`+A(170,{face:-1,hands:[[-28,-26],[16,30]]})+C(70,{face:1,hands:[[-16,30],[28,-26]]})+txt(120,16,'gương',10,'#999',400),
+35:()=>txt(40,44,'♪',22,'#5b4bc4')+txt(70,30,'♫',20,'#5b4bc4')+C(90,{face:1,feet:[[-14,40],[14,30]],knees:[[-8,20],[20,16]],hands:[[-24,-22],[28,-6]]})+`<polygon points="186,40 202,40 214,52 214,68 202,80 186,80 174,68 174,52" fill="#e53935"/>`+txt(194,64,'DỪNG!',10,'#fff',700),
+36:()=>A(186,{face:-1,hands:[[-20,-34],[8,30]]})+bubble(150,22,'Nhảy 3 cái!')+fig(80,96,.7,KD,{face:1,feet:[[-6,30],[6,30]],knees:[[-12,16],[12,16]],hands:[[-22,-18],[22,-18]]})+txt(124,112,'1… 2… 3!',12,KD),
+37:()=>`<rect x="18" y="96" width="210" height="8" rx="3" fill="#c9a27e"/><path d="M30 104V${F}M216 104V${F}" stroke="#a17e5c" stroke-width="5"/>`+fig(52,112,.7,KD,{face:1,lean:24,feet:[[-12,36],[6,36]],hands:[[24,2],[20,8]]})+`<line x1="74" y1="84" x2="100" y2="90" stroke="#4a90e2" stroke-width="3"/><circle cx="124" cy="89" r="7" fill="#fff" stroke="#aaa"/><path d="M104 86q4-3 8 0M104 92q4-3 8 0" stroke="#999" fill="none"/>`+flag(212).replace(/138/g,'96').replace(/F-46/g,'50'),
+38:()=>chair(58)+chair(182)+`<path d="M38 82Q120 58 202 82L212 138H28Z" fill="#f7c873" stroke="#e0a94a"/><path d="M100 138L120 98L140 138Z" fill="#6b5844"/><circle cx="120" cy="122" r="7" fill="${KD}"/><circle cx="123" cy="121" r="1.4" fill="#fff"/>`+txt(120,40,'Lều của con 🏕',11),
+39:()=>`<rect x="58" y="112" width="112" height="25" rx="12.5" fill="#f2e4c4" stroke="#d0b98a"/><path d="M164 124a6 6 0 1 1-6-6" stroke="#d0b98a" fill="none"/><circle cx="50" cy="124" r="8" fill="${KD}"/><circle cx="46" cy="123" r="1.6" fill="#fff"/>`+kneel(206,{face:-1,hands:[[-50,10],[-10,30]]})+`<circle cx="148" cy="96" r="2" fill="#4caf50"/><circle cx="136" cy="102" r="2" fill="#4caf50"/><circle cx="124" cy="97" r="2" fill="#4caf50"/>`+bubble(110,28,'Rắc hành… cuốn nào!'),
+40:()=>`<rect x="36" y="130" width="96" height="7" rx="2" fill="#9ccfd8"/>`+fig(80,128,.7,KD,Object.assign({face:1,hands:[[-26,8],[26,8]]},cross))+`<path d="M130 133L160 97" stroke="#9ccfd8" stroke-width="4"/>`+A(182,{face:-1,lean:10,hands:[[-26,30],[-24,34]],feet:[[-2,40],[16,38]]})+arr(150,40,200,40,undefined,undefined,INK,false)+txt(100,40,'Thảm bay!',12,KD),
+41:()=>kneel(165,{face:-1,hands:[[-40,6],[-40,12]]})+C(94,{face:1,feet:[[-3,40],[3,40]],hands:[[44,-6],[44,0]]})+txt(124,30,'Ai bước chân là thua',11),
+42:()=>C(88,{face:1,blind:true,hands:[[36,2],[32,8]],feet:[[-8,40],[10,40]]})+teddy(150,128)+A(204,{face:-1,hands:[[-14,-4],[10,30]]})+bubble(140,22,'Tiến 2 bước… dừng!'),
+43:()=>C(80,{face:1,hands:[[12,24],[-18,28]],elbows:[[14,4]]})+txt(80,48,'🐘',16)+A(180,{face:-1,hands:[[-12,-12],[10,30]]})+bubble(176,22,'Con voi à?'),
+44:()=>cup(160,F)+cup(182,F)+cup(204,F)+cup(171,F-18)+cup(193,F-18)+cup(182,F-36)+C(68,{face:1,hands:[[-18,24],[18,-32]],elbows:[[],[22,-12]]})+ball(94,52,6)+arr(102,50,168,92,140,10),
+45:()=>kneel(196,{face:-1,hands:[[-30,52],[-24,50]],elbows:[[-24,24],[-18,24]]})+`<path d="M28 134q12-9 24 0t24 0 24 0 24 0 24 0 18-8" stroke="#8d6e63" stroke-width="3" fill="none"/>`+fig(96,90,.7,KD,{face:1,feet:[[-8,30],[10,30]],knees:[[-14,15],[14,13]],hands:[[-22,-22],[22,-22]]})+txt(70,30,'Nhảy qua rắn!',12,KD),
+46:()=>chair(40)+`<line x1="56" y1="78" x2="196" y2="86" stroke="#2e7d32" stroke-width="4" stroke-linecap="round"/>`+A(212,{face:-1,hands:[[-16,22],[8,30]]})+fig(120,112,.7,KD,{lean:-50,face:1,feet:[[-6,36],[14,36]],knees:[[6,14],[20,14]],hands:[[-26,14],[-20,18]]})+txt(120,30,'Ngả người, chui qua!',11,KD),
+47:()=>C(110,{face:1,hands:[[12,4],[14,8]],elbows:[[16,14],[18,16]]})+ball(118,28,7,'#4a90e2')+arr(134,72,134,40)+arr(146,40,146,72)+txt(66,60,'vỗ tay!',12,KD),
+48:()=>A(186,{face:-1,hands:[[-22,10],[-18,14]]})+ball(122,131,6)+arr(160,78,124,126)+arr(120,128,94,84)+C(70,{face:1,hands:[[28,-4],[28,2]]}),
+49:()=>chair(196)+C(70,{face:1,feet:[[-8,40],[26,30]],knees:[[-4,20],[18,22]],hands:[[-22,18],[20,8]]})+ball(104,131)+arr(116,131,180,131)+txt(196,60,'khung thành',10,'#777',400),
+50:()=>C(80,{face:1,hands:[[30,-30],[-10,28]]})+`<line x1="101" y1="65" x2="104" y2="62" stroke="#888" stroke-width="3"/><circle cx="108" cy="56" r="10" fill="#fff" stroke="#bbb" stroke-width="2"/>`+balloon(132,30)+A(190,{face:-1,hands:[[-30,-30],[10,30]]})+`<circle cx="152" cy="28" r="12" fill="#fff" stroke="#bbb" stroke-width="2"/>`,
+51:()=>fig(100,100,.7,KD,{face:1,feet:[[-4,30],[4,30]],hands:[[-10,12],[10,12]]})+`<rect x="88" y="98" width="24" height="26" rx="5" fill="#c8b6e2" stroke="#a48fcf"/>`+arr(124,110,180,110,152,80)+flag(206)+`<path d="M86 132q14-6 28 0" stroke="#bbb" fill="none" stroke-dasharray="3 3"/>`,
+52:()=>`<rect x="22" y="24" width="30" height="80" rx="8" fill="#37474f"/><circle cx="37" cy="40" r="9" fill="#6d3434"/><circle cx="37" cy="64" r="9" fill="#6d6434"/><circle cx="37" cy="88" r="9" fill="#43d17a"/><line x1="37" y1="104" x2="37" y2="${F}" stroke="#37474f" stroke-width="4"/>`+C(130,{face:1,lean:12,feet:[[-16,40],[14,38]],knees:[[-4,22],[14,18]],hands:[[-20,18],[22,8]]})+txt(150,30,'Xanh chạy · Vàng chậm · Đỏ dừng',9.5),
+53:()=>C(80,{face:-1,lean:-12,feet:[[16,38],[-14,40]],knees:[[4,22],[-14,18]],hands:[[20,18],[-22,8]]})+`<path d="M86 108q10 4 14 16" stroke="#9b8cf0" stroke-width="4" fill="none" stroke-linecap="round"/>`+A(180,{face:-1,lean:-10,hands:[[-44,14],[-30,24]],feet:[[10,40],[-14,38]],knees:[[2,20],[-6,22]]})+txt(120,30,'Bắt đuôi!',12,KD),
+54:()=>C(60,{face:1})+bubble(72,24,'Sói ơi, mấy giờ rồi?')+A(205,{face:1})+bubble(170,44,'3 giờ!')+[0,1,2].map(i=>`<ellipse cx="${92+i*22}" cy="134" rx="6" ry="3" fill="${KD}" opacity=".5"/>`+txt(92+i*22,124,i+1,10,KD)).join(''),
+55:()=>C(80,{face:1,feet:[[0,40],[4,20]],knees:[[0,20],[18,12]],hands:[[-2,-34],[2,-34]],elbows:[[-12,-18],[12,-18]]})+A(176,{face:-1,feet:[[0,40],[-4,20]],knees:[[0,20],[-18,12]],hands:[[-2,-34],[2,-34]],elbows:[[-12,-18],[12,-18]]})+txt(128,24,'Tư thế cây, đếm đến 10',11,KD),
+56:()=>`<line x1="40" y1="${F}" x2="40" y2="${F-10}" stroke="#e94f64" stroke-width="3"/>`+[110,140,170].map((x,i)=>`<line x1="${x}" y1="${F}" x2="${x}" y2="${F-8}" stroke="#4a90e2" stroke-width="3"/>`+txt(x,F-12,['lần 1','lần 2','kỷ lục'][i],9,'#4a90e2',500)).join('')+fig(100,82,.7,KD,{face:1,feet:[[-14,28],[-8,30]],knees:[[8,18],[12,20]],hands:[[-28,-4],[-24,0]]})+arr(46,118,166,118,104,30),
+57:()=>`<path d="M70 137L170 137L184 117L84 117Z M120 137L134 117 M77 127L177 127" stroke="#4a90e2" stroke-width="2" fill="#fff"/>`+fig(128,84,.7,KD,{face:1,feet:[[-8,30],[10,30]],knees:[[-14,15],[14,13]],hands:[[-22,-20],[22,-20]]})+bubble(128,22,'Trái! Phải! Trước!'),
+58:()=>C(120,{face:1,hands:[[12,8],[22,4]]})+`<rect x="40" y="100" width="160" height="7" rx="2" fill="#c9a27e"/><path d="M52 107V${F}M188 107V${F}" stroke="#a17e5c" stroke-width="5"/><path d="M60 86Q78 110 96 86Z" fill="#9ccfd8"/><path d="M150 86Q168 110 186 86Z" fill="#9ccfd8"/><circle cx="72" cy="90" r="3.5" fill="#e94f64"/><circle cx="80" cy="92" r="3.5" fill="#f6c945"/><circle cx="87" cy="89" r="3.5" fill="#4a90e2"/><path d="M135 92L152 82M136 94L153 85" stroke="#666" stroke-width="2"/><circle cx="155" cy="83" r="3.5" fill="#e94f64"/>`+arr(92,70,150,70,122,46),
+59:()=>{const pyr=x=>cup(x-11,F)+cup(x+11,F)+cup(x,F-18);return pyr(84)+pyr(158)+C(40,{face:1,hands:[[30,22],[26,26]]})+kneel(214,{face:-1,hands:[[-36,40],[-30,42]]})+txt(120,40,'Ai xếp nhanh hơn?',12,KD);},
+60:()=>`<rect x="20" y="30" width="40" height="30" rx="4" fill="#fff" stroke="#bbb"/><rect x="90" y="30" width="40" height="30" rx="4" fill="#fff" stroke="#bbb"/>`+txt(40,52,'🛋',18)+txt(110,52,'👟',18)+arr(62,45,88,45)+arr(132,45,170,100,162,44)+`<rect x="168" y="108" width="40" height="28" rx="4" fill="#a1683a"/><path d="M168 108q20-16 40 0z" fill="#8d5a2b"/>`+txt(188,128,'⭐',13)+C(40,{face:1,hands:[[10,-30],[24,2]]}),
+61:()=>C(70,{face:1,hands:[[-34,-2],[34,-2]]})+txt(70,44,'T',24,KD,700)+A(170,{face:-1,hands:[[-26,-32],[26,-32]]})+txt(208,40,'Y',24,AD,700),
+62:()=>fig(70,134,.7,KD,Object.assign({face:1},cross))+fig(170,132,1,AD,Object.assign({face:-1},cross))+bubble(140,22,'Ngày xưa có một chú mèo…')+bubble(90,54,'…chú mèo đi tìm cá!'),
+63:()=>A(186,{face:-1})+bubble(150,22,'Bố thấy một thứ màu đỏ…')+C(70,{face:1,hands:[[44,-6],[-10,28]]})+pillow(140,128,34,16,'#e94f64')+txt(110,70,'?',16,KD,700),
+64:()=>fig(70,134,.7,KD,Object.assign({face:1,blind:true},cross))+bubble(70,52,'Lọ gạo!')+kneel(184,{face:-1,hands:[[-34,-10],[-26,-6]]})+`<rect x="140" y="54" width="16" height="22" rx="3" fill="#e3f3f9" stroke="#86b6c8"/><circle cx="145" cy="68" r="1.5" fill="#c9a27e"/><circle cx="150" cy="64" r="1.5" fill="#c9a27e"/><circle cx="148" cy="71" r="1.5" fill="#c9a27e"/><path d="M128 58q-5 7 0 14M120 54q-8 11 0 22" stroke="#999" fill="none"/>`,
+};
+
+
+
+/* ---------- app ---------- */
+{
+const EN={cao:'xả năng lượng',vua:'vừa sức',nhe:'nhẹ nhàng'};
+const Q=[
+  {k:'age',label:'👶 Bé mấy tuổi?',opts:[[4,'4 tuổi'],[5,'5 tuổi trở lên']],main:true},
+  {k:'energy',label:'⚡ Con đang thế nào?',opts:[['cao','Cần xả năng lượng'],['vua','Bình thường'],['nhe','Cần dịu lại / sắp ngủ']],main:true},
+  {k:'time',label:'⏱ Có bao lâu?',opts:[[5,'5 phút'],[10,'10 phút'],[20,'20 phút trở lên']],main:true},
+  {k:'space',label:'📍 Chơi ở đâu?',opts:[['rong','Phòng có chỗ trống'],['nho','Góc nhỏ / quanh bàn']]},
+  {k:'items',label:'🧺 Đồ dùng?',opts:[['khong','Không cần gì'],['co','Lấy được đồ trong nhà']]},
+  {k:'cat',label:'🗂 Nhóm trò',opts:CATS.map(c=>[c.id,c.icon+' '+c.name])},
+];
+const store={get(k,d){try{const v=localStorage.getItem('tcon_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('tcon_'+k,JSON.stringify(v))}catch(e){}}};
+const f=Object.assign({age:null,energy:null,time:null,space:null,items:null,cat:null},{age:store.get('age',null)});
+let hist=store.get('hist',[]), favs=store.get('favs',[]);
+let deck=[], cur=null, prevScreen='loc', histMode='all';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const byId=id=>GAMES.find(g=>g.id===id);
+const catOf=g=>CATS.find(c=>c.id===g.cat)||{name:'',icon:'🎲'};
+
+function ok(g){
+  if(f.age===4&&g.age>4) return false;
+  if(f.energy&&g.energy!==f.energy) return false;
+  if(f.time&&f.time<20&&g.time>f.time) return false;
+  if(f.space==='nho'&&g.space!=='nho') return false;
+  if(f.items==='khong'&&g.items.length) return false;
+  if(f.cat&&g.cat!==f.cat) return false;
+  return true;
+}
+const qHTML=q=>`<div class="q"><b>${q.label}</b><div class="chips">${q.opts.map(([v,t])=>`<button class="chip${f[q.k]===v?' on':''}" data-k="${q.k}" data-v="${v}">${esc(t)}</button>`).join('')}</div></div>`;
+function drawFilters(){
+  $('mainQ').innerHTML=Q.filter(q=>q.main).map(qHTML).join('');
+  $('moreQ').innerHTML=Q.filter(q=>!q.main).map(qHTML).join('');
+  const n=GAMES.filter(ok).length;
+  $('count').textContent=n?`Có ${n} trò hợp với lựa chọn`:'Chưa có trò nào hợp. Bỏ bớt một lựa chọn nhé.';
+  $('goBtn').disabled=!n;
+}
+document.addEventListener('click',e=>{
+  const c=e.target.closest('.chip[data-k]'); if(!c) return;
+  const q=Q.find(x=>x.k===c.dataset.k), v=q.opts.find(o=>String(o[0])===c.dataset.v)[0];
+  f[q.k]=f[q.k]===v?null:v; if(q.k==='age') store.set('age',f.age); drawFilters();
+});
+$('moreBtn').onclick=()=>$('moreQ').classList.toggle('open');
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function newDeck(){const pool=GAMES.filter(ok).map(g=>g.id);const seen=new Set(hist.slice(0,10).map(h=>h.id));
+  deck=shuffle(pool.filter(id=>!seen.has(id))).concat(shuffle(pool.filter(id=>seen.has(id))));}
+function nextGame(){
+  if(!deck.length) newDeck(); if(!deck.length) return;
+  showGame(deck.shift(),true);
+}
+function showGame(id,log){
+  cur=id; const g=byId(id), c=catOf(g);
+  if(log){hist.unshift({id,t:Date.now()}); hist=hist.slice(0,300); store.set('hist',hist);}
+  const pic=(typeof S!=='undefined'&&S[id])?svg(S[id]()):`<div class="fallback">${c.icon}</div>`;
+  $('game').innerHTML=`<div class="card">
+    <div class="small" style="margin:0">${c.icon} ${esc(c.name)}</div>
+    <h2>${esc(g.name)}${g.age>4?'<span class="badge" style="background:#ffe9d6;color:#c05f0e">5 tuổi+</span>':''}${g.fromClip?'<span class="badge">từ clip</span>':''}</h2>
+    <div class="tags"><span class="tag">⏱ ${g.time===20?'20+':g.time} phút</span><span class="tag">⚡ ${EN[g.energy]}</span><span class="tag">📍 ${g.space==='rong'?'cần chỗ trống':'chỗ nhỏ'}</span>${(g.skills||[]).map(s=>`<span class="tag">${esc(s)}</span>`).join('')}</div>
+    <div class="pic">${pic}</div>
+    <div class="small"><b>Cần:</b> ${g.items.length?esc(g.items.join(', ')):'không cần gì'}</div>
+    <ol>${g.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
+    ${g.variation?`<div class="small"><b>Biến tấu:</b> ${esc(g.variation)}</div>`:''}
+    ${g.safety?`<div class="safe">⚠️ ${esc(g.safety)}</div>`:''}
+  </div>`;
+  drawFav(); go('tro'); window.scrollTo(0,0);
+}
+function drawFav(){const on=favs.includes(cur);$('favBtn').textContent=on?'♥':'♡';$('favBtn').classList.toggle('on',on);}
+$('favBtn').onclick=()=>{const i=favs.indexOf(cur);i<0?favs.push(cur):favs.splice(i,1);store.set('favs',favs);drawFav();};
+$('nextBtn').onclick=nextGame;
+$('goBtn').onclick=()=>{newDeck();nextGame();};
+
+function drawHist(){
+  let list=hist; if(histMode==='fav') list=favs.slice().reverse().map(id=>({id,t:null}));
+  if(!list.length){$('hist').innerHTML=`<div class="empty">${histMode==='fav'?'Chưa có trò nào được thả ♥.':'Chưa xem trò nào. Chọn trò ở trang đầu nhé.'}</div>`;return;}
+  let out='',last='';
+  list.forEach(h=>{const g=byId(h.id); if(!g) return;
+    if(h.t){const d=new Date(h.t), day=d.toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric'});
+      if(day!==last){out+=`<div class="day">${day}</div>`;last=day;}}
+    out+=`<button class="row" data-id="${g.id}">${catOf(g).icon} ${esc(g.name)}${favs.includes(g.id)?' ♥':''}<span>${h.t?new Date(h.t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):''}</span></button>`;});
+  $('hist').innerHTML=out;
+}
+$('hist').onclick=e=>{const r=e.target.closest('.row');if(r)showGame(+r.dataset.id,false);};
+document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{histMode=b.dataset.h;document.querySelectorAll('[data-h]').forEach(x=>x.classList.toggle('on',x===b));drawHist();});
+$('backBtn').onclick=()=>go(cur&&prevScreen==='tro'?'tro':'loc');
+
+function go(s){
+  const now=location.hash.slice(1)||'loc';
+  if(s==='lichsu'&&now!=='lichsu') prevScreen=now;
+  if(now!==s) location.hash=s; else render();
+}
+function render(){
+  let s=location.hash.slice(1)||'loc'; if(s==='tro'&&cur===null) s='loc';
+  ['loc','tro','lichsu'].forEach(x=>$('s-'+x).hidden=x!==s);
+  if(s==='loc') drawFilters(); if(s==='lichsu') drawHist();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go);});
+window.addEventListener('hashchange',render);
+render();
+}
+</script>
+</body>
+</html>
