@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-05
+- Math illustrations kit: a pen on every illustration (from SAT Math Lib v0.25.2 with the iPad lag fix): "Pen" in the top bar opens the pen bar next to Back / Next (nothing else moves); draw over the picture and the working column; Eraser, Select, Delete, Undo, Redo, Clear, Finger draws, Thin / Thick, 4 pens + 3 highlighters (one even stroke); ink stays on Next / Back and on its spot of the picture when the window changes size; Start over and a new activity clear it. On in Mixture problems, Mean/median/mode and the kit template.
+
 ## 2026-12-04
 - Mean, median, mode and spread (`illustrations/statistics-explorer.html`) rebuilt on the kit by Minh's rules: one thing at a time (order → middle → median ◆ → total → mean ▲ → mode → range → distances → SD → your turn → show/hide → change every value), one screen, nothing moves, working on the right, Back + Next together; The rule card (formulas, meanings, things to try), Your numbers card (type a list / frequency table), New numbers, Start over. Same 9 data sets and same maths (SD = σx). New thumbnail.
 - Mixture problems: at "Guess the percent" the mix shows "? L" and "? %"; the litres appear with the "Total liquid" line of working (Minh, 04/12).

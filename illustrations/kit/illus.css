@@ -213,3 +213,40 @@ var, .m { font-family: Georgia, "Times New Roman", serif; font-style: italic; }
   .ill-navbtns .ill-btn { min-width: 84px; }
 }
 @media (prefers-reduced-motion: reduce) { .ill-work li { animation: none; } .ill-at { transition: none; } }
+
+/* =====================================================================
+   Pen (ticket #9, from SAT Math Lib v0.25.2): bar in the bottom bar next to Back / Next, canvas over .ill-main.
+   Same icons and behaviour as SML; active state in the house colours.
+   ===================================================================== */
+.ill-main > .ill-pen-cv { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; }
+body.ill-pen-on .ill-main > .ill-pen-cv { pointer-events: auto; touch-action: none; cursor: crosshair; }
+body.ill-pen-on.ill-pen-select .ill-main > .ill-pen-cv { cursor: default; }
+body.ill-pen-on .ill-main, body.ill-pen-on .ill-main * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ill-penbtn { display: inline-flex; align-items: center; gap: 6px; }
+.ill-penbtn svg { width: 20px; height: 20px; }
+.ill-penbtn.on { background: var(--accent-soft); border-color: var(--ink); }
+.ill-penbar { display: flex; align-items: center; gap: 4px; flex: none; flex-wrap: nowrap; }
+.ill-penbar[hidden] { display: none; }
+.ill-penbar .pb-i { width: 40px; height: 40px; flex: none; display: inline-grid; place-items: center; padding: 0; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; color: var(--ink); cursor: pointer; }
+.ill-penbar .pb-i svg { width: 24px; height: 24px; overflow: visible; pointer-events: none; }
+.ill-penbar .pb-i.on { background: var(--accent-soft); border-color: var(--ink); color: var(--ink); }
+.ill-penbar .pb-i[aria-disabled="true"] { opacity: .38; }
+.ill-penbar .pb-pen .i-on, .ill-penbar .pb-pen.on .i-off { display: none; }
+.ill-penbar .pb-pen.on .i-on { display: block; }
+.ill-penbar .pb-sep { width: 1px; height: 24px; background: var(--line); margin: 0 3px; font-style: normal; flex: none; }
+.ill-penbar .pb-colors { display: flex; align-items: center; gap: 4px; margin-left: 4px; }
+.ill-penbar .pb-gap { width: 6px; font-style: normal; }
+.ill-penbar .pb-c { width: 28px; height: 28px; flex: none; border-radius: 50%; border: 2px solid #fff; background: var(--c); box-shadow: 0 0 0 1.5px #b9bfcc; cursor: pointer; padding: 0; }
+.ill-penbar .pb-c.pb-hl { border-radius: 8px; }
+.ill-penbar .pb-c.on { box-shadow: 0 0 0 3px var(--ink); }
+.ill-penbar .pb-i:focus-visible, .ill-penbar .pb-c:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 760px) { .ill-penbar { position: fixed; left: 6px; right: 6px; bottom: 64px; z-index: 6; overflow-x: auto; background: var(--page); padding: 4px; border-radius: 12px; box-shadow: 0 4px 16px rgba(54,29,70,.15); } }
+.ill-navbar .ill-stepbox, .ill-navbar .ill-dots { overflow: hidden; min-width: 0; }
+.ill-navbar { min-width: 0; }
+@media (max-width: 1100px) {
+  .ill-penbar { gap: 3px; }
+  .ill-penbar .pb-i { width: 36px; height: 36px; border-radius: 9px; }
+  .ill-penbar .pb-i svg { width: 21px; height: 21px; }
+  .ill-penbar .pb-c { width: 24px; height: 24px; }
+  .ill-penbar .pb-sep { margin: 0 2px; }
+}
