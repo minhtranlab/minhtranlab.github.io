@@ -2,93 +2,98 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Hôm nay chơi gì?</title>
+<title>Chơi gì?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600&display=swap">
 <style>
-:root{color-scheme:light;--bg:#fbf7f0;--ink:#2f3542;--mut:#7a7f8a;--line:#e8e0d2;--ad:#1f7a8c;--kd:#f4892a;--acc:#5b4bc4}
+:root{--bg:#fff;--ink:#1a1a1a;--mut:#6b6b6b;--acc:#E4002B;--on:#E4002B;--onink:#fff;--card:#fff;--font:system-ui,sans-serif}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
-.wrap{max-width:560px;margin:auto;padding:16px 16px 110px}
-.top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.top h1{font-size:24px;margin:0;flex:1}
-.link{background:none;border:0;color:var(--acc);font:inherit;font-weight:600;padding:8px 4px;cursor:pointer}
-.q{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0}
-.q b{display:block;margin-bottom:8px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:9px 14px;font:inherit;font-size:15px;color:var(--ink);cursor:pointer}
-.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:520px;margin:auto;padding:18px 18px 120px;position:relative}
+.top{display:flex;align-items:center;gap:8px;min-height:48px;margin-bottom:8px}
+.top h1{margin:0;font-size:34px;flex:1;line-height:1.1}
+.ico{background:none;border:0;font-size:24px;min-width:44px;min-height:44px;border-radius:12px}
+.q{margin:14px 0;position:relative}
+.q b{display:block;font-size:14px;color:var(--mut);margin:0 0 8px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{min-height:48px;min-width:64px;padding:0 18px;border:2px solid #ddd;background:#fff;border-radius:999px;font-size:18px;font-weight:700}
+.chip.on{background:var(--on);border-color:var(--on);color:var(--onink)}
 .more{display:none}.more.open{display:block}
-.bottom{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 16px calc(14px + env(safe-area-inset-bottom))}
-.bottom .in{max-width:560px;margin:auto;display:flex;gap:10px}
-.btn{flex:1;border:0;border-radius:14px;padding:15px;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
-.main{background:var(--kd);color:#fff}.main:disabled{background:#ddd;color:#999}
-.soft{background:#fff;border:1.5px solid var(--line);color:var(--ink);flex:0 0 auto;padding:15px 18px}
-.soft.on{background:#ffe9d6;border-color:var(--kd)}
-.count{text-align:center;color:var(--mut);font-size:14px;margin-top:6px}
-.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px}
-.card h2{margin:0 0 4px;font-size:22px}
-.badge{font-size:11px;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:3px;background:#efe9ff;color:var(--acc)}
-.tags{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
-.tag{font-size:12.5px;background:#f4efe6;border-radius:6px;padding:2px 8px;color:#555}
-.pic{background:#fffdf8;border:1px solid #f0e8da;border-radius:14px;margin:8px 0}
+.plus{background:none;border:0;color:var(--mut);font-size:16px;font-weight:600;min-height:44px;padding:0}
+.bottom{position:fixed;left:0;right:0;bottom:0;padding:14px 18px calc(14px + env(safe-area-inset-bottom));background:var(--bg)}
+.bottom .in{max-width:520px;margin:auto;display:flex;gap:10px}
+.btn{flex:1;min-height:58px;border:0;border-radius:999px;font-size:20px;font-weight:800;background:var(--acc);color:#fff;position:relative}
+.btn:disabled{opacity:.35}
+.btn.soft{flex:0 0 64px;background:#fff;color:var(--ink);border:2px solid #ddd;font-size:24px}
+.btn.soft.on{color:#E4002B}
+.card{background:var(--card);padding:16px;position:relative}
+.card h2{margin:4px 0 8px;font-size:28px;line-height:1.15}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.tag{font-size:14px;padding:3px 10px;border-radius:999px;background:#f2f2f2}
+.pic{margin:8px 0;border-radius:14px;background:#fffdf8;overflow:hidden}
 .pic svg{display:block;width:100%;height:auto}
 .fallback{font-size:64px;text-align:center;padding:30px 0}
-ol{padding-left:22px;margin:6px 0}li{margin:4px 0}
-.small{font-size:14.5px;color:#4b4f5a;margin:6px 0}
-.safe{font-size:14px;background:#fff3e6;border-left:3px solid var(--kd);padding:6px 10px;border-radius:4px;margin:8px 0}
-.day{margin:16px 0 6px;color:var(--mut);font-size:14px;font-weight:600}
-.row{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0;cursor:pointer;width:100%;font:inherit;text-align:left;color:inherit}
-.row span{color:var(--mut);font-size:13px;margin-left:auto}
-.empty{color:var(--mut);text-align:center;padding:40px 10px}
+.need{font-size:16px;margin:8px 0}
+ol{padding-left:24px;margin:8px 0;font-size:17px;line-height:1.45}li{margin:5px 0}
+.var{font-size:15.5px;color:var(--mut);margin:8px 0}
+.safe{font-size:15px;margin:8px 0}
+.row{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;border:0;border-bottom:1px solid #eee;background:none;text-align:left;font-size:17px;padding:0 4px}
+.row span{margin-left:auto;color:var(--mut);font-size:14px}
+.day{margin:18px 0 4px;color:var(--mut);font-size:14px;font-weight:700}
+.empty{color:var(--mut);text-align:center;padding:60px 0;font-size:40px}
 [hidden]{display:none!important}
+.top h1 i{font-style:normal}
+
+/* ===== 3 Blueprint ===== */
+.s3{--font:'Chakra Petch',sans-serif;--ink:#0B4F8A;--mut:#3d7ab0;--acc:#0B4F8A;--on:#0B4F8A;--card:transparent;background-image:linear-gradient(#E3F0FA 1px,transparent 1px),linear-gradient(90deg,#E3F0FA 1px,transparent 1px);background-size:24px 24px}
+.s3 .wrap{counter-reset:q}
+.s3 .chip,.s3 .btn,.s3 .tag,.s3 .pic,.s3 .btn.soft{border-radius:0;border:1.5px solid var(--ink);background:#fff;color:var(--ink)}
+.s3 .chip.on{background:var(--ink);color:#fff}
+.s3 .q b::before{counter-increment:q;content:counter(q,upper-alpha)" · "}
+.s3 .btn.main{text-transform:uppercase;letter-spacing:1px}
+.s3 .card{border:1.5px solid var(--ink);background:#fff}
+.s3 .bottom{background:rgba(255,255,255,.96);border-top:1.5px solid #0B4F8A}
+.chip.on{color:var(--onink)!important;background:var(--on)!important}
 </style>
 </head>
 <body>
 
-<!-- Screen 1: filters -->
 <section id="s-loc" class="wrap">
-  <div class="top"><h1>Hôm nay chơi gì? 🎈</h1><button class="link" data-go="lichsu">🕘 Lịch sử</button></div>
+  <div class="top"><h1>Chơi <i>gì?</i></h1><button class="ico" data-go="lichsu" aria-label="Lịch sử">🕘</button></div>
   <div id="mainQ"></div>
-  <button class="link" id="moreBtn">＋ Thêm lọc (nếu có thời gian)</button>
+  <button class="plus" id="moreBtn">＋ Thêm</button>
   <div class="more" id="moreQ"></div>
-  <div class="bottom"><div class="in" style="flex-direction:column;gap:0">
-    <button class="btn main" id="goBtn">Chọn trò cho con →</button>
-    <div class="count" id="count"></div>
-  </div></div>
+  <div class="bottom"><div class="in"><button class="btn main" id="goBtn">Chơi</button></div></div>
 </section>
 
-<!-- Screen 2: one game -->
 <section id="s-tro" class="wrap" hidden>
-  <div class="top"><button class="link" data-go="loc">← Đổi lọc</button><span style="flex:1"></span><button class="link" data-go="lichsu">🕘 Lịch sử</button></div>
+  <div class="top"><button class="ico" data-go="loc" aria-label="Quay lại">‹</button><span style="flex:1"></span><button class="ico" data-go="lichsu" aria-label="Lịch sử">🕘</button></div>
   <div id="game"></div>
-  <div class="bottom"><div class="in">
-    <button class="btn soft" id="favBtn">♡</button>
-    <button class="btn main" id="nextBtn">↻ Trò khác</button>
-  </div></div>
+  <div class="bottom"><div class="in"><button class="btn soft" id="favBtn" aria-label="Con thích">♡</button><button class="btn main" id="nextBtn">↻ Trò khác</button></div></div>
 </section>
 
-<!-- Screen 3: history -->
 <section id="s-lichsu" class="wrap" hidden>
-  <div class="top"><button class="link" id="backBtn">← Quay lại</button><span style="flex:1"></span></div>
-  <h1 style="margin:0 0 4px;font-size:24px">🕘 Trò đã xem</h1>
-  <div class="chips" style="margin:8px 0"><button class="chip on" data-h="all">Tất cả</button><button class="chip" data-h="fav">♥ Con thích</button></div>
+  <div class="top"><button class="ico" id="backBtn" aria-label="Quay lại">‹</button><span style="flex:1"></span></div>
+  <div class="chips"><button class="chip on" data-h="all">🕘 Đã xem</button><button class="chip" data-h="fav">♥ Con thích</button></div>
   <div id="hist"></div>
 </section>
 
 <script>
 /* =====================================================================
    DATA — thêm trò / nhóm trò ở đây
-   - Nhóm mới: thêm 1 dòng vào CATS.
-   - Trò mới: thêm 1 dòng vào GAMES (id mới, không trùng). Không có hình
-     vẽ thì app hiện biểu tượng của nhóm.
+   - Nhóm mới: thêm 1 dòng vào CATS (short = chữ trên nút lọc).
+   - Trò mới: thêm 1 dòng vào GAMES (id mới). Không có hình vẽ thì app
+     hiện biểu tượng của nhóm.
    ===================================================================== */
 const CATS=[
-  {id:'px',name:'Phản xạ & bắt nhanh',icon:'⚡'},
-  {id:'vd',name:'Vận động, xả năng lượng',icon:'🏃'},
-  {id:'tb',name:'Thăng bằng & khéo léo',icon:'🎯'},
-  {id:'bm',name:'Vật lộn nhẹ cùng bố mẹ',icon:'🤸'},
-  {id:'nn',name:'Nhẹ nhàng · trí nhớ · ngôn ngữ',icon:'🌙'},
+  {id:'px',name:'Phản xạ & bắt nhanh',short:'Phản xạ',icon:'⚡'},
+  {id:'vd',name:'Vận động, xả năng lượng',short:'Vận động',icon:'🏃'},
+  {id:'tb',name:'Thăng bằng & khéo léo',short:'Khéo léo',icon:'🎯'},
+  {id:'bm',name:'Vật lộn nhẹ cùng bố mẹ',short:'Cùng bố mẹ',icon:'🤸'},
+  {id:'nn',name:'Nhẹ nhàng · trí nhớ · ngôn ngữ',short:'Nhẹ nhàng',icon:'🌙'},
 ];
 // age: 4 hoặc 5 (tuổi nhỏ nhất) · time: 5/10/20 phút · energy: cao/vua/nhe · space: rong/nho
 const GAMES=[
@@ -268,26 +273,27 @@ const S={
 
 
 
+document.body.classList.add('s3');
+
 /* ---------- app ---------- */
 {
-const EN={cao:'xả năng lượng',vua:'vừa sức',nhe:'nhẹ nhàng'};
+const EN={cao:'🔥',vua:'🙂',nhe:'🌙'};
 const Q=[
-  {k:'age',label:'👶 Bé mấy tuổi?',opts:[[4,'4 tuổi'],[5,'5 tuổi trở lên']],main:true},
-  {k:'energy',label:'⚡ Con đang thế nào?',opts:[['cao','Cần xả năng lượng'],['vua','Bình thường'],['nhe','Cần dịu lại / sắp ngủ']],main:true},
-  {k:'time',label:'⏱ Có bao lâu?',opts:[[5,'5 phút'],[10,'10 phút'],[20,'20 phút trở lên']],main:true},
-  {k:'space',label:'📍 Chơi ở đâu?',opts:[['rong','Phòng có chỗ trống'],['nho','Góc nhỏ / quanh bàn']]},
-  {k:'items',label:'🧺 Đồ dùng?',opts:[['khong','Không cần gì'],['co','Lấy được đồ trong nhà']]},
-  {k:'cat',label:'🗂 Nhóm trò',opts:CATS.map(c=>[c.id,c.icon+' '+c.name])},
+  {k:'age',label:'Tuổi',opts:[[4,'4'],[5,'5+']],main:true},
+  {k:'energy',label:'Con đang',opts:[['cao','🔥 Sung'],['vua','🙂 Vừa'],['nhe','🌙 Dịu']],main:true},
+  {k:'time',label:'Thời gian',opts:[[5,'5′'],[10,'10′'],[20,'20′+']],main:true},
+  {k:'space',label:'Chỗ',opts:[['rong','🏠 Rộng'],['nho','🪑 Hẹp']]},
+  {k:'items',label:'Đồ',opts:[['khong','✋ Không cần'],['co','🧺 Có']]},
+  {k:'cat',label:'Nhóm',opts:CATS.map(c=>[c.id,c.icon+' '+c.short])},
 ];
 const store={get(k,d){try{const v=localStorage.getItem('tcon_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('tcon_'+k,JSON.stringify(v))}catch(e){}}};
-const f=Object.assign({age:null,energy:null,time:null,space:null,items:null,cat:null},{age:store.get('age',null)});
+const f={age:store.get('age',null),energy:null,time:null,space:null,items:null,cat:null};
 let hist=store.get('hist',[]), favs=store.get('favs',[]);
 let deck=[], cur=null, prevScreen='loc', histMode='all';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const byId=id=>GAMES.find(g=>g.id===id);
 const catOf=g=>CATS.find(c=>c.id===g.cat)||{name:'',icon:'🎲'};
-
 function ok(g){
   if(f.age===4&&g.age>4) return false;
   if(f.energy&&g.energy!==f.energy) return false;
@@ -302,7 +308,7 @@ function drawFilters(){
   $('mainQ').innerHTML=Q.filter(q=>q.main).map(qHTML).join('');
   $('moreQ').innerHTML=Q.filter(q=>!q.main).map(qHTML).join('');
   const n=GAMES.filter(ok).length;
-  $('count').textContent=n?`Có ${n} trò hợp với lựa chọn`:'Chưa có trò nào hợp. Bỏ bớt một lựa chọn nhé.';
+  $('goBtn').textContent=n?`Chơi · ${n} trò`:'0 trò';
   $('goBtn').disabled=!n;
 }
 document.addEventListener('click',e=>{
@@ -310,27 +316,22 @@ document.addEventListener('click',e=>{
   const q=Q.find(x=>x.k===c.dataset.k), v=q.opts.find(o=>String(o[0])===c.dataset.v)[0];
   f[q.k]=f[q.k]===v?null:v; if(q.k==='age') store.set('age',f.age); drawFilters();
 });
-$('moreBtn').onclick=()=>$('moreQ').classList.toggle('open');
-
+$('moreBtn').onclick=()=>{const m=$('moreQ');m.classList.toggle('open');$('moreBtn').textContent=m.classList.contains('open')?'－ Bớt':'＋ Thêm';};
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function newDeck(){const pool=GAMES.filter(ok).map(g=>g.id);const seen=new Set(hist.slice(0,10).map(h=>h.id));
   deck=shuffle(pool.filter(id=>!seen.has(id))).concat(shuffle(pool.filter(id=>seen.has(id))));}
-function nextGame(){
-  if(!deck.length) newDeck(); if(!deck.length) return;
-  showGame(deck.shift(),true);
-}
+function nextGame(){ if(!deck.length) newDeck(); if(deck.length) showGame(deck.shift(),true); }
 function showGame(id,log){
   cur=id; const g=byId(id), c=catOf(g);
   if(log){hist.unshift({id,t:Date.now()}); hist=hist.slice(0,300); store.set('hist',hist);}
   const pic=(typeof S!=='undefined'&&S[id])?svg(S[id]()):`<div class="fallback">${c.icon}</div>`;
   $('game').innerHTML=`<div class="card">
-    <div class="small" style="margin:0">${c.icon} ${esc(c.name)}</div>
-    <h2>${esc(g.name)}${g.age>4?'<span class="badge" style="background:#ffe9d6;color:#c05f0e">5 tuổi+</span>':''}${g.fromClip?'<span class="badge">từ clip</span>':''}</h2>
-    <div class="tags"><span class="tag">⏱ ${g.time===20?'20+':g.time} phút</span><span class="tag">⚡ ${EN[g.energy]}</span><span class="tag">📍 ${g.space==='rong'?'cần chỗ trống':'chỗ nhỏ'}</span>${(g.skills||[]).map(s=>`<span class="tag">${esc(s)}</span>`).join('')}</div>
+    <h2>${esc(g.name)}</h2>
+    <div class="tags"><span class="tag">⏱ ${g.time===20?'20+':g.time}′</span><span class="tag">${EN[g.energy]}</span><span class="tag">${g.space==='rong'?'🏠':'🪑'}</span>${g.age>4?'<span class="tag">5+</span>':''}</div>
     <div class="pic">${pic}</div>
-    <div class="small"><b>Cần:</b> ${g.items.length?esc(g.items.join(', ')):'không cần gì'}</div>
+    ${g.items.length?`<div class="need">🧺 ${esc(g.items.join(', '))}</div>`:''}
     <ol>${g.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
-    ${g.variation?`<div class="small"><b>Biến tấu:</b> ${esc(g.variation)}</div>`:''}
+    ${g.variation?`<div class="var">✨ ${esc(g.variation)}</div>`:''}
     ${g.safety?`<div class="safe">⚠️ ${esc(g.safety)}</div>`:''}
   </div>`;
   drawFav(); go('tro'); window.scrollTo(0,0);
@@ -339,13 +340,12 @@ function drawFav(){const on=favs.includes(cur);$('favBtn').textContent=on?'♥':
 $('favBtn').onclick=()=>{const i=favs.indexOf(cur);i<0?favs.push(cur):favs.splice(i,1);store.set('favs',favs);drawFav();};
 $('nextBtn').onclick=nextGame;
 $('goBtn').onclick=()=>{newDeck();nextGame();};
-
 function drawHist(){
   let list=hist; if(histMode==='fav') list=favs.slice().reverse().map(id=>({id,t:null}));
-  if(!list.length){$('hist').innerHTML=`<div class="empty">${histMode==='fav'?'Chưa có trò nào được thả ♥.':'Chưa xem trò nào. Chọn trò ở trang đầu nhé.'}</div>`;return;}
+  if(!list.length){$('hist').innerHTML=`<div class="empty">${histMode==='fav'?'♡':'🕘'}</div>`;return;}
   let out='',last='';
   list.forEach(h=>{const g=byId(h.id); if(!g) return;
-    if(h.t){const d=new Date(h.t), day=d.toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric'});
+    if(h.t){const day=new Date(h.t).toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric'});
       if(day!==last){out+=`<div class="day">${day}</div>`;last=day;}}
     out+=`<button class="row" data-id="${g.id}">${catOf(g).icon} ${esc(g.name)}${favs.includes(g.id)?' ♥':''}<span>${h.t?new Date(h.t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):''}</span></button>`;});
   $('hist').innerHTML=out;
@@ -353,12 +353,7 @@ function drawHist(){
 $('hist').onclick=e=>{const r=e.target.closest('.row');if(r)showGame(+r.dataset.id,false);};
 document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{histMode=b.dataset.h;document.querySelectorAll('[data-h]').forEach(x=>x.classList.toggle('on',x===b));drawHist();});
 $('backBtn').onclick=()=>go(cur&&prevScreen==='tro'?'tro':'loc');
-
-function go(s){
-  const now=location.hash.slice(1)||'loc';
-  if(s==='lichsu'&&now!=='lichsu') prevScreen=now;
-  if(now!==s) location.hash=s; else render();
-}
+function go(s){const now=location.hash.slice(1)||'loc'; if(s==='lichsu'&&now!=='lichsu') prevScreen=now; if(now!==s) location.hash=s; else render();}
 function render(){
   let s=location.hash.slice(1)||'loc'; if(s==='tro'&&cur===null) s='loc';
   ['loc','tro','lichsu'].forEach(x=>$('s-'+x).hidden=x!==s);
