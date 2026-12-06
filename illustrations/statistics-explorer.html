@@ -4,26 +4,54 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mean, median, mode and spread</title>
-<meta name="description" content="Dots on a number line, one idea at a time: order, median, mean, mode, range and standard deviation.">
+<meta name="description" content="Dots on a number line, one idea at a time: the numbers, order, median, mean, mode, range and standard deviation built row by row.">
 <link rel="stylesheet" href="kit/illus.css">
 <style>
-  /* Mean, median, mode and spread · one thing at a time, one screen, nothing moves (pilot #5). */
-  #plot .rank { font: 800 15px var(--font); fill: #fff; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  /* Mean, median, mode and spread · v2 (#10): lean by default, data first, one dot per Next, SD built one row per number. */
+  #plot .rank { font: 800 calc(14px * var(--k)) var(--font); fill: #fff; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  #plot .rank tspan { font-size: calc(9px * var(--k)); }
   #plot .dot { cursor: default; }
   #plot.edit .dot { cursor: grab; }
-  .st-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-  .st-row .ill-chip { min-height: 40px; display: inline-flex; align-items: center; gap: 6px; }
-  .st-row .ill-chip .sw { width: 12px; height: 12px; border-radius: 3px; background: var(--sc); opacity: .35; }
+  #plot .drop { animation: st-drop .5s cubic-bezier(.3, 1.3, .5, 1) both; transform-box: fill-box; transform-origin: center; }
+  @keyframes st-drop { from { transform: translateY(-70px); opacity: 0; } }
+  #plot .fadein { animation: st-fade .5s ease both; }
+  @keyframes st-fade { from { opacity: 0; } }
+  #plot .bin { pointer-events: none; }
+  .st-row { display: flex; flex-wrap: nowrap; justify-content: center; gap: 8px; }
+  .st-row > div { display: flex; gap: 8px; transition: opacity .45s ease; }
+  .st-row > div.off { opacity: 0; visibility: hidden; }
+  .st-row .ill-chip, .st-row .ill-btn { min-height: 42px; padding: 7px 13px; }
+  .st-row .ill-chip { display: inline-flex; align-items: center; gap: 6px; }
+  .st-row .ill-chip .sw { width: 12px; height: 12px; border-radius: 3px; background: var(--sc); opacity: .3; }
   .st-row .ill-chip[aria-pressed="true"] { background: var(--card); color: var(--ink); border-color: var(--ink); }
   .st-row .ill-chip[aria-pressed="true"] .sw { opacity: 1; }
   .st-row .ill-chip[aria-pressed="false"] { color: var(--muted); }
-  .st-row .ill-btn { min-width: 0; padding: 8px 14px; border-color: var(--drag); color: var(--drag); font-weight: 800; }
-  /* one compact row per line so all of them fit on one screen */
-  .ill-work li { padding: 5px 10px; margin-bottom: 5px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
-  .ill-work .lab { display: inline; font-size: .8rem; }
-  .ill-work .mth { display: inline; white-space: normal; font-size: clamp(14px, 1.3vw, 18px); }
-  @media (max-width: 1100px) { .ill-tools .ill-btn { padding: 7px 11px; font-size: .92rem; } .ill-bar .ill-title { font-size: 1.3rem; } }
+  .st-row .ill-btn { min-width: 0; border-color: var(--drag); color: var(--drag); font-weight: 800; }
+  .st-row .gap { width: 14px; }
+  @media (max-width: 1100px) { .st-row .ill-chip, .st-row .ill-btn { padding: 6px 9px; font-size: .88rem; } .st-row, .st-row > div { gap: 5px; } }
+  /* right column: compact lines so they all fit */
+  .ill-main { grid-template-columns: minmax(0, 1fr) clamp(280px, 31%, 420px); }
+  @media (max-width: 1100px) { .ill-main { grid-template-columns: minmax(0, 1fr) 35%; } }
+  @media (max-width: 760px) { .ill-main { grid-template-columns: 1fr; } .st-row { flex-wrap: wrap; row-gap: 6px; } .st-row .gap { display: none; } }
+  .ill-work li { padding: 4px 9px; margin-bottom: 4px; }
+  .ill-work .lab { font-size: .74rem; line-height: 1.25; }
+  .ill-work .mth { font-size: calc(clamp(13px, 1.15vw, 16px) * var(--wf, 1)); white-space: normal; line-height: 1.35; }
+  .wm-box { height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+  #workm *, #workm li { animation: none !important; }
+  .ill-work .mth + .mth { margin-top: 1px; }
+  .ill-work .mth.half { display: inline-block; min-width: 47%; margin-right: 2%; }
+  .ill-work .mth.in { animation: ill-up .45s ease both; }
   .ill-work .r1 { color: var(--r1); } .ill-work .r2 { color: var(--r2); }
+  .ords { display: flex; flex-wrap: wrap; gap: 2px 3px; margin-top: 2px; }
+  .ord { display: inline-flex; flex-direction: column; align-items: center; min-width: 25px; }
+  .ord .v { font-weight: 800; font-size: calc(clamp(13px, 1.15vw, 16px) * var(--wf, 1)); line-height: 1.25; padding: 0 2px; border-radius: 6px; }
+  .ord .o { width: 25px; height: 25px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--card); display: flex; align-items: center; justify-content: center;
+            font-size: 10px; font-weight: 800; color: var(--muted); letter-spacing: -.03em; }
+  .ord.mid .v { background: var(--r2); color: #fff; }
+  .ord.mid .o { border-color: var(--r2); color: var(--r2); }
+  .ords.anim .ord { animation: ill-up .35s ease both; animation-delay: calc(var(--i) * 110ms); }
+  @media (max-width: 1100px) { .ill-work li { padding: 3px 8px; margin-bottom: 3px; } .ill-work .lab { font-size: .7rem; } .ill-tools .ill-btn { padding: 7px 11px; font-size: .92rem; } .ill-bar .ill-title { font-size: 1.3rem; } }
+  @media (prefers-reduced-motion: reduce) { #plot .drop, #plot .fadein, .ords.anim .ord, .ill-work .mth.in { animation: none; } }
   .ill-pop .card { max-height: 86%; overflow: auto; text-align: left; }
   .ill-pop .card h2, .ill-pop .card .ill-formula { text-align: center; }
   .rule-list { margin: 0; padding: 0; list-style: none; }
@@ -54,23 +82,30 @@
       <button class="ill-btn" id="ruleb">The rule</button>
       <button class="ill-btn" id="ynb">Your numbers</button>
       <button class="ill-btn" id="newb">New numbers</button>
-      <button class="ill-btn" id="restart">Start over</button>
+      <button class="ill-btn" id="restart" title="Back to the first data set, first step">Home</button>
     </div>
   </header>
 
   <div class="ill-main">
     <div class="ill-stagebox">
-      <div class="ill-stagewrap" id="wrap" style="--ar: 1000 / 690">
-        <svg id="plot" class="ill-stage" viewBox="0 0 1000 690" aria-label="Dot plot of the data on a number line"></svg>
-        <div class="ill-at off" id="showRow" style="left:1%;width:98%;transform:none"><div class="st-row" id="toggles"></div></div>
-        <div class="ill-at off" id="chgRow" style="left:1%;width:98%;transform:none"><div class="st-row">
-          <button class="ill-btn" data-all="up">Add 1 to all</button><button class="ill-btn" data-all="down">Take 1 from all</button>
-          <button class="ill-btn" data-all="spread">Spread out</button><button class="ill-btn" data-all="squeeze">Squeeze in</button></div></div>
+      <div class="ill-stagewrap" id="wrap" style="--ar: 1000 / 840">
+        <svg id="plot" class="ill-stage" viewBox="0 0 1000 840" aria-label="The numbers as dots on a number line"></svg>
+        <div class="ill-at" id="ctlRow" style="left:1%;width:98%;transform:none"><div class="st-row">
+          <div id="tgRow" class="off">
+            <button class="ill-chip" id="tgSd" aria-pressed="false" style="--sc:var(--helper)"><span class="sw"></span>SD bars</button>
+            <button class="ill-chip" id="tgMean" aria-pressed="false" style="--sc:var(--r1)"><span class="sw"></span>Mean line</button>
+          </div>
+          <span class="gap"></span>
+          <div id="chgRow" class="off">
+            <button class="ill-btn" data-all="up">Add 1</button><button class="ill-btn" data-all="down">Take 1</button>
+            <button class="ill-btn" data-all="spread">Spread out</button><button class="ill-btn" data-all="squeeze">Squeeze in</button>
+          </div>
+        </div></div>
       </div>
     </div>
-    <aside class="ill-side" aria-label="Working"><ol class="ill-work" id="work" aria-live="polite"></ol></aside>
+    <aside class="ill-side" id="side" aria-label="Working"><ol class="ill-work" id="work" aria-live="polite"></ol><div class="wm-box" aria-hidden="true"><ol class="ill-work" id="workm"></ol></div></aside>
 
-    <div class="ill-pop" id="rule" hidden><div class="card"><button class="x" aria-label="Close">×</button><h2>The rule</h2>
+<div class="ill-pop" id="rule" hidden><div class="card"><button class="x" aria-label="Close">×</button><h2>The rule</h2>
       <ul class="rule-list">
         <li><b class="t-r1" style="color:var(--r1)">Mean ▲</b> — share the total out equally. The balance point of the dots; one far dot pulls it a long way.
           <span class="f">Mean = <span class="ill-frac"><span>total</span><span>how many</span></span></span></li>
@@ -84,8 +119,8 @@
       <p style="margin:12px 0 4px;font-weight:800">Things to try</p>
       <ul class="rule-tries">
         <li>"With an outlier": drag the dot at 20 further right. The mean and SD change; the median doesn't.</li>
-        <li>Switch between "Same mean, small spread" and "Same mean, big spread". The mean is 10 both times, but look at the SD band.</li>
-        <li>Press "Add 1 to all" a few times. What happens to the SD?</li>
+        <li>Switch between "Same mean, small spread" and "Same mean, big spread". The mean is 10 both times. Turn on "SD bars": what changes?</li>
+        <li>Press "Add 1" a few times. What happens to the SD?</li>
         <li>Make the SD as small as possible. What do the dots have to look like?</li>
         <li>Build a data set where the mean, median and mode are all different.</li>
       </ul>
@@ -122,24 +157,30 @@ const PRESETS = [
   { name: 'Hours of sleep', cap: 'Hours of sleep', data: [6, 7, 7, 8, 8, 8, 9, 7, 6, 8, 9, 5], axis: [0, 12] },
   { name: 'Heights (cm)', cap: 'Heights in cm', data: [152, 158, 160, 161, 163, 165, 165, 168, 170, 174, 178] },
   { name: 'Empty: build your own', cap: 'Tap to add dots', data: [], axis: [0, 20] }];
-const MAXN = 60, W = 1000, X0 = 70, X1 = 930;
-let AXY = 300, ROW = {}, H = 690;
-/* rows from top to bottom; gaps grow with the phone factor k so labels never touch (fixed for a screen size: nothing moves between steps) */
+const MAXN = 60, W = 1000, X0 = 70, X1 = 930, MAXROWS = 12, ONEBYONE = 12;
+let AXY = 280, ROW = {}, H = 840, RH = 24;
+/* Fixed rows from top to bottom, with space kept for everything that comes later (nothing moves between steps).
+   Gaps grow with the phone factor k so labels never touch. */
 function layout(k, scale) {
-  const y0 = 12 + 10 * k, top = y0 + 12 * k + 10; AXY = top + 250;
-  const tick = AXY + 10 + 16 * k, med = tick + 22 * k + 18, mean = med + 28 * k + 16, range = mean + 26 * k + 12, sd = range + 46 * k + 20;
-  const ctl = sd + 36 * k + 14, btn = 56 / scale;
-  ROW = { y0, top, tick, med, mean, range, sd, ctl }; H = Math.round(ctl + 2 * btn + 6);
+  const two = window.innerWidth <= 760, strip = 14 + 13 * k, sdr = strip + (two ? 34 * k : 0) + 16 * k + 26, top = sdr + 12 * k + 8;
+  AXY = top + 190;
+  const tick = AXY + 10 + 18 * k, med = tick + 18 * k + 14, mean = med + 26 * k + 8, range = mean + 26 * k + 8;
+  RH = 22 * k + 3;
+  const rows = range + 16 * k + 18, sum = rows + (MAXROWS - 1) * RH + 16 * k + 16, ctl = sum + 14 * k + 12, btn = (window.innerWidth <= 760 ? 100 : 52) / scale;
+  ROW = { two, strip, sdr, top, tick, med, mean, range, rows, sum, ctl }; H = Math.round(ctl + btn + 6);
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); $('wrap').style.setProperty('--ar', `${W} / ${H}`);
-  $('showRow').style.top = (100 * ctl / H) + '%'; $('chgRow').style.top = (100 * (ctl + btn) / H) + '%';
+  $('ctlRow').style.top = (100 * ctl / H) + '%';
 }
-let data = [], lo = 0, hi = 20, drag = null, allMsg = '', capName = '', build = false;
-const show = { mean: true, median: true, mode: true, range: true, sd: true };
+const BIN = () => ({ x: 948, y: AXY - 64, w: 46, h: 58 });
+let data = [], lo = 0, hi = 20, drag = null, allMsg = '', capName = '', build = false, STEPS = [], prevStep = 0, stepAnim = false;
+const tog = { sd: false, mean: false };
 
 /* ---------- maths: same as before (SD = σx, divide by n) ---------- */
 const r2 = n => Math.round(n * 100) / 100;
 const f = n => { let r = r2(n); if (Object.is(r, -0)) r = 0; return String(r).replace('-', '−'); };
 const key = v => String(r2(v));
+const ith = i => i + ({ 1: 'st', 2: 'nd', 3: 'rd' }[i % 10 * (Math.floor(i / 10) % 10 !== 1)] || 'th');
+const sfx = i => ith(i).slice(String(i).length);
 function parse(s) { s = String(s).trim().replace(/−/g, '-'); if (!/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return NaN; return parseFloat(s); }
 function stats() {
   const n = data.length; if (!n) return { n: 0 };
@@ -150,8 +191,7 @@ function stats() {
   let modes = [...counts].filter(([k, c]) => c === maxc).map(([k]) => parseFloat(k)).sort((a, b) => a - b);
   if (counts.size > 1 && modes.length === counts.size) modes = [];
   const ss = data.reduce((a, v) => a + (v - mean) ** 2, 0), sd = Math.sqrt(ss / n);
-  const within = data.filter(v => Math.abs(v - mean) <= sd + 1e-9).length;
-  return { n, s, sum, mean, median, modes, maxc, min: s[0], max: s[n - 1], range: s[n - 1] - s[0], ss, sd, within };
+  return { n, s, sum, mean, median, modes, maxc, min: s[0], max: s[n - 1], range: s[n - 1] - s[0], ss, sd, msq: ss / n };
 }
 function niceStep(span) { const raw = span / 10, p = Math.pow(10, Math.floor(Math.log10(raw))); for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= raw - 1e-9) return m * p; return 10 * p; }
 function fitAxis() {
@@ -165,114 +205,216 @@ const ensureAxis = () => { if (data.some(v => v < lo || v > hi)) fitAxis(); };
 const snapStep = () => { const t = niceStep(hi - lo); return t <= 5 ? 1 : t / 5; };
 const X = v => X0 + (v - lo) / (hi - lo) * (X1 - X0);
 
-/* ---------- steps: one new thing per Next ---------- */
-const STEPS = [
-  { on: ['dots'], cap: () => capName }, { on: ['order'], cap: 'Put them in order' }, { on: ['middle'], cap: 'Find the middle' },
-  { on: ['median'], cap: 'The median' }, { on: ['total'], cap: 'Add them all up' }, { on: ['mean'], cap: 'The mean: balance point' },
-  { on: ['mode'], cap: 'The most common: mode' }, { on: ['range'], cap: 'The range' }, { on: ['dist'], cap: 'How far from the mean?' },
-  { on: ['sd'], cap: 'Standard deviation' }, { on: ['edit', 'note'], cap: 'Your turn: move a dot' },
-  { on: ['show'], cap: 'Show or hide each one' }, { on: ['change'], cap: 'Change every value' }];
-const tokens = n => new Set(STEPS.slice(0, n + 1).flatMap(s => s.on));
-const T = () => tokens(Illus.current ? Illus.current.step : 0);
-const vis = (tk, k) => tk.has(k) && (show[k] === undefined || show[k]);
+/* ---------- steps: one new thing per Next. The list depends on how many numbers there are. ---------- */
+function buildSteps() {
+  const n = data.length, srt = () => data.slice().sort((a, b) => a - b);
+  const S = [{ id: 'data', cap: () => build ? 'Tap above the line to add dots' : `${capName}: ${data.length} numbers` }];
+  if (!build) {
+    if (n <= ONEBYONE) for (let j = 1; j <= n; j++) S.push({ id: 'dot', j, cap: () => { const v = data[j - 1]; if (v === undefined) return 'The next one goes on the line';
+      const c = data.slice(0, j - 1).filter(u => key(u) === key(v)).length; return (c === 0 ? '' : c === 1 ? 'Another ' : `A ${ith(c + 1)} `) + f(v) + ' goes on the line'; } });
+    else S.push({ id: 'dot', j: n, cap: 'Each number goes on the line' });
+  }
+  S.push({ id: 'order', cap: 'Put them in order' }, { id: 'middle', cap: 'Find the middle' }, { id: 'median', cap: 'The median' },
+    { id: 'meanq', cap: 'What is the mean?' }, { id: 'total', cap: 'Add them all up' }, { id: 'mean', cap: 'The mean: share the total out' },
+    { id: 'mode', cap: 'The most common: mode' }, { id: 'range', cap: 'The range' });
+  const nd = build ? 3 : Math.min(3, n);
+  for (let i = 0; i < nd; i++) S.push({ id: 'd' + (i + 1), cap: () => { const s = srt(); return s[i] === undefined ? 'How far from the mean?' : i ? (key(s[i]) !== key(s[i - 1]) ? `And ${f(s[i])}?` : i === 2 && key(s[1]) === key(s[0]) ? `And one more ${f(s[i])}?` : `And the next ${f(s[i])}?`) : `${f(s[0])}: how far from the mean?`; } });
+  if (build || n > 3) S.push({ id: 'drest', cap: 'All the differences' });
+  S.push({ id: 'sq', cap: 'Square each one' }, { id: 'sum', cap: 'Add them up' }, { id: 'div', cap: () => `Share it out: ÷ ${data.length}` },
+    { id: 'root', cap: 'Square root: the SD' }, { id: 'edit', cap: 'Your turn: move a dot' }, { id: 'change', cap: 'Change every value' });
+  return S;
+}
+let FORCE = null;   // used only to measure the full right column
+const cur = () => FORCE !== null ? FORCE : Illus.current ? Illus.current.step : 0;
+const at = id => STEPS.findIndex(s => s.id === id);
+const has = id => { const p = at(id); return p > -1 && p <= cur(); };
+const sid = () => (STEPS[cur()] || {}).id;
+const editable = () => build || has('edit');
+function dotsShown() { if (build || has('order')) return data.length; const s = STEPS[cur()]; return s && s.id === 'dot' ? Math.min(s.j, data.length) : 0; }
+function rowsShown(n) {
+  if (has('edit')) return tog.sd ? n : 0;
+  if (has('drest')) return n;
+  return ['d1', 'd2', 'd3'].filter(has).length;
+}
+/* data changed from a card or New numbers: rebuild the step list; stay on the same step unless it was before the dots were all in */
+function resetSteps(keepAny) {
+  const id = sid(); STEPS = buildSteps();
+  let to = 0; if ((keepAny && id !== 'data' && id !== 'dot') || id === 'edit' || id === 'change') to = Math.max(0, at(id));
+  Illus.current.setSteps(STEPS.map(s => s.cap), to);
+}
 
 /* ---------- picture ---------- */
 let pos = [];
 function draw() {
-  const tk = T(), st = stats(), k = Illus.k(svg), editable = tk.has('edit') || build;
-  svg.classList.toggle('edit', editable); svg.innerHTML = '';
-  const groups = new Map(); data.forEach((v, i) => { const kk = key(v); if (!groups.has(kk)) groups.set(kk, []); groups.get(kk).push(i); });
-  const maxStack = Math.max(1, ...[...groups.values()].map(g => g.length));
-  const unit = (X1 - X0) / (hi - lo) * snapStep();
-  let R = Math.min(15, Math.max(5, unit / 2 - 1)), dy = 2 * R + 3;
-  if (maxStack * dy > 225) { dy = 225 / maxStack; R = Math.max(3, Math.min(R, dy / 2 - .5)); }
-  el('rect', { x: 0, y: ROW.top - 10, width: W, height: AXY - ROW.top + 10, fill: 'transparent', 'data-add': 1, class: 'no-check' }, svg);
-  // SD band (helper) behind everything
-  let band = null;
-  if (st.n && vis(tk, 'sd')) {
-    const a = X(st.mean - st.sd), b = X(st.mean + st.sd); band = [a, b];
-    el('rect', { x: a, y: 2, width: Math.max(0, b - a), height: AXY - 2, class: 'f-helper' }, svg);   // full height: labels inside it never cross its edge
-    if (b - a > 120 * k) label(svg, (a + b) / 2, ROW.y0, 'within 1 SD', 'sm t-muted');
+  const st = stats(), k = Illus.k(svg), ed = editable(), n = st.n, id = sid(), anim = stepAnim;
+  svg.classList.toggle('edit', ed); svg.innerHTML = '';
+  // the numbers, as text (given), in the order they came
+  const shown = dotsShown(), dotPhase = !build && !has('order');
+  if (n) {
+    const many = n > 20, list = many ? data.slice(0, 18) : data, small = n > ONEBYONE || k > 1.4;
+    const wide = Math.max(...list.map(v => f(v).length)) * (small ? 18 : 24) * k * .62 + 14 * k;   // room one number needs
+    const lines = ROW.two && wide > (X1 - X0) / (list.length + (many ? 1.5 : 0)) ? 2 : 1, per = Math.ceil((list.length + (many ? 1.5 : 0)) / lines);
+    const gap = lines > 1 ? (X1 - X0) / per : Math.min(n > ONEBYONE ? 46 : 76, (X1 - X0) / per);
+    list.forEach((v, i) => {
+      const row = Math.floor(i / per), cnt = Math.min(per, list.length - row * per) + (many && row === lines - 1 ? 1.5 : 0), x0 = W / 2 - gap * (cnt - 1) / 2;
+      const t = label(svg, x0 + (i - row * per) * gap, ROW.strip + row * 34 * k, f(v), small ? 'sm' : '');
+      if (dotPhase && i < shown - 1) t.classList.add('t-muted');
+      if (dotPhase && i === shown - 1 && n <= ONEBYONE) {
+        const bb = t.getBBox(), p = 6 * k;
+        svg.insertBefore(el('rect', { x: bb.x - p, y: bb.y - p / 2, width: bb.width + 2 * p, height: bb.height + p, rx: 8 * k, fill: 'var(--accent-soft)', stroke: 'var(--accent)', 'stroke-width': 2, class: 'no-check' }), t);
+      }
+    });
+    if (many) { const row = lines - 1, cnt = list.length - row * per + 1.5; label(svg, W / 2 - gap * (cnt - 1) / 2 + (list.length - row * per + .6) * gap - gap, ROW.strip + row * 34 * k, `+ ${n - list.length} more`, 'sm start t-muted'); }
   }
+  el('rect', { x: 0, y: ROW.top - 6, width: X1 + 14, height: AXY - ROW.top + 6, fill: 'transparent', 'data-add': 1, class: 'no-check' }, svg);
   // axis + ticks (given)
   const st5 = niceStep(hi - lo), nt = Math.round((hi - lo) / st5);
   el('line', { x1: X0 - 14, y1: AXY, x2: X1 + 14, y2: AXY, class: 's-axis' }, svg);
   for (let i = 0; i <= nt; i++) { const v = lo + i * st5, x = X(v); el('line', { x1: x, y1: AXY, x2: x, y2: AXY + 8 * k, class: 's-axis' }, svg);
     if (i % (nt > 12 ? 2 : 1) === 0) label(svg, x, ROW.tick, f(v), 'sm t-muted'); }
+  // stacks
+  const groups = new Map(); data.forEach((v, i) => { if (i >= shown) return; const kk = key(v); if (!groups.has(kk)) groups.set(kk, []); groups.get(kk).push(i); });
+  const maxStack = Math.max(1, ...[...groups.values()].map(g => g.length)), room = AXY - ROW.top - 34 * k;
+  const unit = (X1 - X0) / (hi - lo) * snapStep();
+  let R = Math.min(15, Math.max(5, unit / 2 - 1)), dy = 2 * R + 3;
+  if (maxStack * dy > room) { dy = room / maxStack; R = Math.max(3, Math.min(R, dy / 2 - .5)); }
   pos = [];
   groups.forEach((idx, kk) => idx.forEach((i, j) => { pos[i] = [X(parseFloat(kk)), AXY - R - 4 - j * dy]; }));
-  // distances to the mean (helper)
-  if (st.n && vis(tk, 'dist')) {
-    const mx = X(st.mean); el('line', { x1: mx, y1: AXY - maxStack * dy - 2, x2: mx, y2: AXY, class: 's-helper' }, svg);
-    data.forEach((v, i) => { const [x, y] = pos[i]; if (Math.abs(x - mx) > R + 2) el('line', { x1: x + (x > mx ? -R : R), y1: y, x2: mx, y2: y, class: 's-helper s-thin s-solid' }, svg); });
-  }
+  const mx = n ? X(st.mean) : 0, meanLine = n && has('edit') && (tog.mean || tog.sd);
+  // mean line (helper, dashed): only when "Mean line" or "SD bars" is on
+  if (meanLine) el('line', { x1: mx, y1: ROW.top + 6, x2: mx, y2: AXY, class: 's-helper' }, svg);
   // mode: box around the tallest stack(s)
-  if (st.n && vis(tk, 'mode') && st.modes.length) st.modes.forEach(m => {
+  if (n && has('mode') && st.modes.length) st.modes.forEach(m => {
     const x = X(m), top = AXY - st.maxc * dy - 6;
     el('rect', { x: x - R - 6, y: top, width: 2 * R + 12, height: AXY - top - 2, rx: R + 6, class: 's-helper s-solid' }, svg);
-    const t = label(svg, x, top - 16 * k, 'mode', 'sm t-muted');
-    if (band) {   // never let the word cross the edge of the SD band: slide it fully inside or fully outside
-      const bb = t.getBBox(), g = 6 * k, x0 = bb.x, x1 = bb.x + bb.width;
-      const crosses = e => x0 - g < e && x1 + g > e;
-      if (crosses(band[0]) || crosses(band[1])) {
-        const moves = [band[0] - g - x1, band[1] + g - x0];                       // fully left / fully right of the band
-        if (band[1] - band[0] > bb.width + 2 * g) moves.push(Math.max(band[0] + g - x0, Math.min(0, band[1] - g - x1)));   // fully inside
-        const dx = moves.sort((p, q) => Math.abs(p) - Math.abs(q))[0];
-        t.setAttribute('x', x + dx);
+    label(svg, x, top - 16 * k, 'mode', 'sm t-muted');
+  });
+  // dots (given); from "in order" on, each dot shows its place 1st, 2nd ...
+  const order = data.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]), rank = []; order.forEach(([v, i], r) => rank[i] = r + 1);
+  data.forEach((v, i) => {
+    if (i >= shown) return;
+    const [x, y] = pos[i], dr = drag && drag.i === i;
+    const c = el('circle', { cx: x, cy: y, r: R, class: 'dot ' + (dr ? 'd-drag' : 'd-given'), opacity: dr && drag.remove ? .3 : 1, 'data-i': i }, svg);
+    if (anim && dotPhase && (n > ONEBYONE || i === shown - 1) && cur() > prevStep) { c.classList.add('drop'); if (n > ONEBYONE) c.style.animationDelay = (i * 60) + 'ms'; }
+    if (has('order') && R >= 9 * k + 2 && !dr) { const t = el('text', { x, y: y + .5, class: 'rank no-check', text: rank[i] }, svg); el('tspan', { text: sfx(rank[i]) }, t); }
+  });
+  // labels go on the side away from the other marker, so the two never meet
+  const right = (x, other) => (other === undefined ? x < 640 : x >= other) ? x < 760 : x < 240;
+  const inside = (t, x) => { const b = t.getBBox();   // never past the edge of the picture: then the label goes to the other side
+    if (b.x + b.width > W - 4) { t.setAttribute('x', x - 22 * k); t.classList.replace('start', 'end'); } else if (b.x < 4) { t.setAttribute('x', x + 22 * k); t.classList.replace('end', 'start'); } };
+  const side = (x, other, txt) => right(x, other) ? [x + 22 * k, 'start ' + txt] : [x - 22 * k, 'end ' + txt];
+  // median ◆ (result 2) and mean ▲ (result 1): their own rows under the axis, no lines
+  if (n && has('median')) { const x = X(st.median), y = ROW.med, s = 11 * k;
+    el('path', { d: `M${x},${y - s} L${x + s},${y} L${x},${y + s} L${x - s},${y} Z`, class: 'd-r2' }, svg);
+    const [lx, c] = side(x, has('mean') ? mx : undefined, 't-r2'); inside(label(svg, lx, y, 'Median = ' + f(st.median), c), x); }
+  if (n && has('meanq') && !has('mean')) label(svg, X0, ROW.mean, 'Mean = ?', 'start t-muted');
+  if (n && has('mean')) { const y = ROW.mean, s = 12 * k;
+    el('path', { d: `M${mx},${y - s} L${mx + s},${y + s * .8} L${mx - s},${y + s * .8} Z`, class: 'd-r1' }, svg);
+    const [lx, c] = side(mx, has('median') ? X(st.median) : undefined, 't-r1'); inside(label(svg, lx, y, 'Mean = ' + f(st.mean), c), mx); }
+  // range: a ruler from the smallest to the largest (helper)
+  const ruler = (a, b, y) => { el('line', { x1: a, y1: y, x2: b, y2: y, class: 's-helper s-solid' }, svg);
+    [a, b].forEach(x => el('line', { x1: x, y1: y - 9 * k, x2: x, y2: y + 9 * k, class: 's-helper s-solid' }, svg)); };
+  const beside = (a, b, y, txt) => { const t = label(svg, b + 14 * k, y, txt, 'sm start t-muted'), w = t.getBBox().width;
+    if (b + 14 * k + w > W - 6) { t.setAttribute('x', a - 14 * k); t.classList.replace('start', 'end'); } return t; };
+  if (n && has('range')) { ruler(X(st.min), X(st.max), ROW.range); beside(X(st.min), X(st.max), ROW.range, 'Range = ' + f(st.range)); }
+  // distances to the mean: one row per number, in order (helper)
+  const nr = n ? Math.min(n, rowsShown(n)) : 0, rh = n > MAXROWS ? RH * MAXROWS / n : RH, words = rh >= RH * .9;
+  const phase = has('edit') ? 'diff' : has('sum') ? 'none' : has('sq') ? 'sq' : 'diff', fly = anim && id === 'sum' && STEPS[prevStep] && STEPS[prevStep].id === 'sq';
+  const flyers = [];
+  for (let i = 0; i < nr; i++) {
+    const v = st.s[i], d = v - st.mean, x = X(v), y = ROW.rows + i * rh, isNew = anim && cur() > prevStep && /^d\d$|^drest$/.test(id) && (id === 'drest' ? i >= 3 : i === nr - 1);
+    const g = el('g', isNew ? { class: 'fadein' } : {}, svg);
+    if (Math.abs(x - mx) > .5) el('line', { x1: mx, y1: y, x2: x, y2: y, class: 's-helper s-solid', 'stroke-width': Math.max(2, Math.min(5, rh / 5)) * k }, g);
+    el('circle', { cx: x, cy: y, r: Math.min(5 * k, rh / 3), class: 'd-given' }, g);
+    if (!words) continue;
+    const vb = label(g, 36, y, f(v), 'sm t-muted').getBBox(), left = vb.x + vb.width + 10 * k;
+    const txt = phase === 'sq' || (fly) ? `${d < 0 ? '(' + f(d) + ')' : f(d)}² = ${f(d * d)}` : phase === 'diff' ? f(d) : '';
+    if (!txt) continue;
+    // at the outer end of the bar; if there is no room, on the other side of the mean; if still no room, only the result
+    const t = label(fly ? svg : g, d < 0 ? x - 12 * k : x + 12 * k, y, txt, 'sm ' + (d < 0 ? 'end' : 'start'));
+    const fits = () => { const bb = t.getBBox(); return bb.x >= left && bb.x + bb.width <= W - 6; };
+    if (!fits()) { t.setAttribute('x', d < 0 ? mx + 12 * k : mx - 12 * k); t.classList.replace(d < 0 ? 'end' : 'start', d < 0 ? 'start' : 'end');
+      if (!fits()) { t.textContent = phase === 'sq' || fly ? f(d * d) : txt; t.setAttribute('x', d < 0 ? x - 12 * k : x + 12 * k); t.classList.replace(d < 0 ? 'start' : 'end', d < 0 ? 'end' : 'start'); } }
+    if (fly) flyers.push(t);
+  }
+  // the SD, built under the rows: sum → ÷ n → √
+  if (n && !has('edit')) {
+    const txt = has('root') ? `SD = √${f(st.msq)} = ${f(st.sd)}` : has('div') ? `${f(st.ss)} ÷ ${n} = ${f(st.msq)}` : has('sum') ? `Add the squares: ${f(st.ss)}` : '';
+    if (txt) {
+      const t = label(svg, W / 2, ROW.sum, txt, ''), bb = t.getBBox(), tx = bb.x + bb.width / 2, ty = bb.y + bb.height / 2;
+      if (fly) {
+        flyers.forEach((e, i) => { const b = e.getBBox(), dx = tx - (b.x + b.width / 2), dy2 = ty - (b.y + b.height / 2);
+          e.classList.add('no-check');
+          e.animate([{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${dx}px,${dy2}px)`, opacity: 0 }], { duration: 800, delay: i * 70, easing: 'ease-in', fill: 'forwards' })
+            .onfinish = () => e.remove(); });
+        t.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 800 + flyers.length * 70, fill: 'backwards' });
       }
     }
-  });
-  // dots (given); the middle one(s) ringed; rank numbers
-  const order = data.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]), rank = []; order.forEach(([v, i], r) => rank[i] = r + 1);
-  const n = st.n, mid = new Set(n ? (n % 2 ? [order[(n - 1) / 2][1]] : [order[n / 2 - 1][1], order[n / 2][1]]) : []);
-  data.forEach((v, i) => {
-    const [x, y] = pos[i], dr = drag && drag.i === i;
-    if (tk.has('middle') && show.median && mid.has(i)) el('circle', { cx: x, cy: y, r: R + 5, fill: 'none', stroke: 'var(--r2)', 'stroke-width': 3.5 }, svg);
-    el('circle', { cx: x, cy: y, r: R, class: 'dot ' + (dr ? 'd-drag' : 'd-given'), opacity: dr && drag.remove ? .3 : 1, 'data-i': i }, svg);
-    if (tk.has('order') && R >= 11 && !dr) el('text', { x, y: y + .5, class: 'rank no-check', text: rank[i] }, svg);
-  });
-  const below = (x, y0, y) => el('line', { x1: x, y1: y0, x2: x, y2: y - 14 * k, class: 's-helper s-thin' }, svg);
-  // labels go on the side away from the other marker, so a connector never crosses a label
-  const right = (x, other) => (other === undefined ? x < 640 : x >= other) ? x < 760 : x < 240;
-  const side = (x, other, txt) => right(x, other) ? [x + 22 * k, 'start ' + txt] : [x - 22 * k, 'end ' + txt];
-  // median ◆ (result 2) and mean ▲ (result 1): own rows under the axis
-  if (st.n && vis(tk, 'median')) { const x = X(st.median), y = ROW.med, s = 11 * k; below(x, ROW.tick + 12 * k, y);
-    el('path', { d: `M${x},${y - s} L${x + s},${y} L${x},${y + s} L${x - s},${y} Z`, class: 'd-r2' }, svg);
-    const [lx, c] = side(x, vis(tk, 'mean') ? X(st.mean) : undefined, 't-r2'); label(svg, lx, y, 'Median = ' + f(st.median), c); }
-  if (st.n && tk.has('total') && !tk.has('mean')) label(svg, X0, ROW.mean, 'Mean = ?', 'start t-muted');
-  if (st.n && vis(tk, 'mean')) { const x = X(st.mean), y = ROW.mean, s = 12 * k; below(x, ROW.tick + 12 * k, y);
-    el('path', { d: `M${x},${y - s} L${x + s},${y + s * .8} L${x - s},${y + s * .8} Z`, class: 'd-r1' }, svg);
-    const [lx, c] = side(x, vis(tk, 'median') ? X(st.median) : undefined, 't-r1'); label(svg, lx, y, 'Mean = ' + f(st.mean), c); }
-  // range and 1 SD rulers (helper)
-  const ruler = (a, b, y, txt) => { el('line', { x1: a, y1: y, x2: b, y2: y, class: 's-helper s-solid' }, svg);
-    [a, b].forEach(x => el('line', { x1: x, y1: y - 9 * k, x2: x, y2: y + 9 * k, class: 's-helper s-solid' }, svg)); label(svg, Math.max(X0 + 90, Math.min(X1 - 90, (a + b) / 2)), y + 24 * k, txt, 'sm t-muted'); };
-  if (st.n && vis(tk, 'range')) ruler(X(st.min), X(st.max), ROW.range, 'Range = ' + f(st.range));
-  if (st.n && vis(tk, 'sd')) ruler(X(st.mean), X(st.mean + st.sd), ROW.sd, '1 SD = ' + f(st.sd));
-  if (!st.n) label(svg, W / 2, AXY / 2, 'Tap above the line to add a dot', 't-muted');
-  if (drag) { el('rect', { x: 6, y: AXY + 44, width: W - 12, height: ROW.ctl - AXY - 54, rx: 12, fill: drag.remove ? 'var(--drag-fill)' : 'none', stroke: 'var(--line)', 'stroke-width': 2, 'stroke-dasharray': '6 5', class: 'no-check' }, svg);
-    label(svg, W / 2, (AXY + ROW.ctl) / 2, drag.remove ? 'Let go to remove this dot' : 'Drag down here to remove', 'sm t-muted'); }
+  }
+  // 1 SD from the mean (helper): at "Square root", and later when "SD bars" is on
+  if (n && (has('root') && !has('edit') || has('edit') && tog.sd)) { const b = X(st.mean + st.sd); ruler(mx, b, ROW.sdr); beside(mx, b, ROW.sdr, '1 SD = ' + f(st.sd)); }
+  if (meanLine && nr) el('line', { x1: mx, y1: ROW.rows - rh / 2 - 4, x2: mx, y2: ROW.rows + (nr - .5) * rh + 4, class: 's-helper' }, svg);
+  if (!n) label(svg, W / 2, (ROW.top + AXY) / 2, 'Tap above the line to add a dot', 't-muted');
+  // the bin: drop a dot here to remove it
+  if (ed) {
+    const b = BIN(), hot = drag && drag.remove, g = el('g', { class: 'bin no-check' }, svg), c = hot ? 'var(--drag)' : 'var(--helper)';
+    el('rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 10, fill: hot ? 'var(--drag-fill)' : 'var(--card)', stroke: c, 'stroke-width': 2 }, g);
+    const cx = b.x + b.w / 2, top = b.y + 14;
+    el('path', { d: `M${cx - 13},${top} h26 M${cx - 5},${top} v-4 h10 v4 M${cx - 10},${top + 4} l2,28 h16 l2,-28 Z M${cx - 4},${top + 10} v16 M${cx + 4},${top + 10} v16`,
+      fill: 'none', stroke: c, 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
+  }
 }
 
-/* ---------- right column: one line per Next ---------- */
+/* ---------- right column: one new line per Next ---------- */
+let seen = new Set();
+function workHtml() {
+  const st = stats(), L = [], n = st.n;
+  if (!n) return ['', new Set()];
+  const mid = n % 2 ? [(n + 1) / 2] : [n / 2, n / 2 + 1];
+  if (has('order')) L.push(['In order', [`<div class="ords${seen.has('ords') ? '' : ' anim'}">` + st.s.map((v, i) => `<span class="ord${has('middle') && mid.includes(i + 1) ? ' mid' : ''}" style="--i:${i}"><span class="v">${f(v)}</span><span class="o">${ith(i + 1)}</span></span>`).join('') + '</div>']]);
+  if (has('middle')) { const M = [n % 2 ? `The middle is the ${ith(mid[0])}: ${f(st.median)}` : `The middle: ${ith(mid[0])} and ${ith(mid[1])} → ${f(st.s[n / 2 - 1])} and ${f(st.s[n / 2])}`];
+    if (has('median')) M.push(n % 2 ? `Median = <span class="r2">${f(st.median)}</span>` : `Median = (${f(st.s[n / 2 - 1])} + ${f(st.s[n / 2])}) ÷ 2 = <span class="r2">${f(st.median)}</span>`);
+    L.push(['Median ◆', M]); }
+  if (has('meanq')) { const M = ['Mean = ?'];
+    if (has('total')) M.push(`Total = ${(n <= 20 ? st.s.map(f).join(' + ') : `${st.s.slice(0, 3).map(f).join(' + ')} + … + ${f(st.s[n - 1])}`)} = ${f(st.sum)}`);
+    if (has('mean')) M.push(`Mean = ${f(st.sum)} ÷ ${n} = <span class="r1">${f(st.mean)}</span>`);
+    L.push(['Mean ▲', M]); }
+  if (has('mode')) { const M = ['Mode = ' + (st.modes.length ? `${st.modes.map(f).join(' and ')} (${st.maxc} time${st.maxc > 1 ? 's' : ''}${st.modes.length > 1 ? ' each' : ''})` : 'none: every value appears equally often')];
+    if (has('range')) M.push(`Range = ${f(st.max)} − ${f(st.min)} = ${f(st.range)}`);
+    L.push([has('range') ? 'Mode · Range' : 'Mode', M]); }
+  if (has('d1')) { const M = [], nd = has('drest') ? 3 : ['d1', 'd2', 'd3'].filter(has).length;
+    for (let i = 0; i < Math.min(nd, n); i++) M.push([`${f(st.s[i])} − ${f(st.mean)} = ${f(st.s[i] - st.mean)}`, 'half']);
+    if (has('drest') && n > 3) M.push((n <= 20 ? st.s.slice(3) : st.s.slice(3, 9)).map(v => f(v - st.mean)).join(', ') + (n > 20 ? ', …' : ''));
+    L.push(['How far from the mean', M]); }
+  if (has('sq')) { const sq = (n <= 20 ? st.s : st.s.slice(0, 6)).map(v => f((v - st.mean) ** 2));
+    const M = [has('sum') ? sq.join(' + ') + (n > 20 ? ' + …' : '') + ` = ${f(st.ss)}` : sq.join(', ') + (n > 20 ? ', …' : '')];
+    if (has('div')) M.push(`${f(st.ss)} ÷ ${n} = ${f(st.msq)}`);
+    if (has('root')) M.push(`SD = √${f(st.msq)} = <b>${f(st.sd)}</b>`);
+    L.push(['Squares → SD', M]); }
+  if (has('edit')) { const d = st.mean - st.median, big = Math.max(.3, .08 * Math.max(st.range, 1)); L.push(['', [`<span class="r1">Mean</span> ${d > big ? '>' : d < -big ? '<' : '≈'} <span class="r2">median</span>: ${note(st)}`].concat(has('change') && allMsg ? ['Changed: ' + allMsg] : [])]); }
+  const now = new Set(); let html = '';
+  L.forEach(([a, M]) => { html += `<li>${a ? `<span class="lab">${a}</span>` : ''}` + M.map((m, j) => { const kk = (a.split(' ')[0] || 'note') + '|' + j; now.add(kk); const [h, c] = Array.isArray(m) ? m : [m, '']; return `<span class="mth${c ? ' ' + c : ''}${seen.has(kk) || j === 0 && a === 'In order' ? '' : ' in'}">${h}</span>`; }).join('') + '</li>'; });
+  if (has('order')) now.add('ords');
+  return [html, now];
+}
+/* the right column must hold every line of the last step: if it would not, make its writing a little smaller (same size for every step) */
+let fitKey = '';
+function fitWork() {
+  const side = $('side'), m = $('workm'), sv = seen, am = allMsg;
+  if (window.innerWidth <= 760) { side.style.setProperty('--wf', 1); fitKey = ''; return; }   // phones: the page may scroll
+  FORCE = STEPS.length - 1; allMsg = 'mean about the same; range, SD smaller'; const [h] = workHtml(); FORCE = null; allMsg = am; seen = sv;
+  const keyNow = h + '|' + side.clientWidth + 'x' + side.clientHeight; if (keyNow === fitKey) return; fitKey = keyNow;
+  m.innerHTML = h; let wf = 1; side.style.setProperty('--wf', wf);
+  const room = side.clientHeight - 32;
+  while (m.offsetHeight > room && wf > .8) { wf -= .02; side.style.setProperty('--wf', wf.toFixed(2)); }
+}
 function work() {
-  const tk = T(), st = stats(), L = [];
-  if (!st.n) { $('work').innerHTML = ''; return; }
-  const n = st.n, ord = st.s.map(f).join('  ');
-  const ith = i => i + ({ 1: 'st', 2: 'nd', 3: 'rd' }[i % 10 * (Math.floor(i / 10) % 10 !== 1)] || 'th');
-  if (tk.has('order')) L.push(['In order', ord]);
-  if (tk.has('middle')) L.push(['The middle', n % 2 ? `${ith((n + 1) / 2)} value → ${f(st.median)}` : `${ith(n / 2)} and ${ith(n / 2 + 1)} → ${f(st.s[n / 2 - 1])} and ${f(st.s[n / 2])}`]);
-  if (tk.has('median')) L.push(['Median', n % 2 ? `<span class="r2">${f(st.median)}</span>` : `(${f(st.s[n / 2 - 1])} + ${f(st.s[n / 2])}) ÷ 2 = <span class="r2">${f(st.median)}</span>`]);
-  if (tk.has('total')) L.push(['Total of ' + n, (n <= 5 ? st.s.map(f).join(' + ') : `${f(st.s[0])} + … + ${f(st.s[n - 1])}`) + ' = ' + f(st.sum)]);
-  if (tk.has('mean')) L.push(['Mean', `${f(st.sum)} ÷ ${n} = <span class="r1">${f(st.mean)}</span>`]);
-  if (tk.has('mode')) L.push(['Mode', st.modes.length ? `${st.modes.map(f).join(' and ')} (${st.maxc} time${st.maxc > 1 ? 's' : ''}${st.modes.length > 1 ? ' each' : ''})` : 'none: every value appears equally often']);
-  if (tk.has('range')) L.push(['Range', `${f(st.max)} − ${f(st.min)} = ${f(st.range)}`]);
-  if (tk.has('dist')) L.push(['Sum of (x − mean)²', f(st.ss)]);
-  if (tk.has('sd')) L.push(['SD', `√(${f(st.ss)} ÷ ${n}) = ${f(st.sd)}`]);
-  if (tk.has('note')) { const d = st.mean - st.median, big = Math.max(.3, .08 * Math.max(st.range, 1)); L.push([`<span class="r1">Mean</span> ${d > big ? '>' : d < -big ? '<' : '≈'} <span class="r2">median</span>`, note(st)]); }
-  if (tk.has('change') && allMsg) L.push(['Changed', allMsg]);
-  const ol = $('work'), had = ol.children.length;
-  const html = L.map(([a, b]) => `<li><span class="lab">${a}</span><span class="mth">${b}</span></li>`).join('');
-  if (ol.innerHTML !== html) { ol.innerHTML = html; [...ol.children].forEach((li, i) => { if (i < had) li.style.animation = 'none'; }); if (ol.lastElementChild && ol.children.length > had) ol.lastElementChild.scrollIntoView({ block: 'nearest' }); }
+  fitWork();
+  const [html, now] = workHtml(), ol = $('work');
+  if (ol.dataset.h !== html) { const had = ol.children.length; ol.innerHTML = html; ol.dataset.h = html;
+    [...ol.children].forEach((li, i) => { if (i < had) li.style.animation = 'none'; });
+    const ins = ol.querySelectorAll('.mth.in'), last = ins[ins.length - 1] || ol.lastElementChild; if (last) last.scrollIntoView({ block: 'nearest' }); }
+  seen = now;
 }
 function note(st) {
   if (st.n === 1) return 'One value: mean = median = mode, no spread.';
@@ -282,12 +424,8 @@ function note(st) {
   return 'fairly balanced';
 }
 
-/* ---------- Show / hide (step 11) and Change every value (step 12) ---------- */
-const TOG = [['mean', 'Mean ▲', 'var(--r1)'], ['median', 'Median ◆', 'var(--r2)'], ['mode', 'Mode', 'var(--helper)'], ['range', 'Range', 'var(--helper)'], ['sd', 'SD', 'var(--helper)']];
-function toggles() {
-  $('toggles').innerHTML = TOG.map(([k, nm, c]) => `<button class="ill-chip" data-s="${k}" aria-pressed="${show[k]}" style="--sc:${c}"><span class="sw"></span>${nm}</button>`).join('');
-}
-$('toggles').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; show[b.dataset.s] = !show[b.dataset.s]; render(); });
+/* ---------- Your turn: SD bars / Mean line (off by default), Change every value ---------- */
+[['tgSd', 'sd'], ['tgMean', 'mean']].forEach(([b, kk]) => $(b).addEventListener('click', () => { tog[kk] = !tog[kk]; render(); }));
 document.querySelectorAll('[data-all]').forEach(b => b.addEventListener('click', () => {
   if (!data.length) return;
   const m = stats().mean, a = b.dataset.all, r1 = x => Math.round(x * 10) / 10;
@@ -310,67 +448,73 @@ function table() {
   $('ft').innerHTML = [...counts].map(([k, c]) => `<tr><td><input class="fv" data-k="${k}" value="${f(parseFloat(k))}" inputmode="decimal" aria-label="value"></td><td><button class="pm" data-dec="${k}" aria-label="one fewer">−</button> <input class="ff" data-k="${k}" value="${c}" inputmode="numeric" aria-label="how many" style="width:56px"> <button class="pm" data-inc="${k}" aria-label="one more">+</button></td><td><button class="del" data-del="${k}" aria-label="remove">✕</button></td></tr>`).join('') + `<tr><td><b>Total</b></td><td><b>${data.length}</b></td><td></td></tr>`;
 }
 $('list').addEventListener('input', () => {
-  const raw = $('list').value.trim(); if (!raw) { $('listerr').textContent = ''; data = []; render(); return; }
+  const raw = $('list').value.trim(); if (!raw) { $('listerr').textContent = ''; data = []; changed(); return; }
   const toks = raw.split(/[\s,;]+/).filter(Boolean), vals = [];
   for (const t of toks) { const v = parse(t); if (isNaN(v)) { $('listerr').textContent = '"' + t + '" is not a number.'; return; } if (Math.abs(v) > 100000) { $('listerr').textContent = t + ' is too big for this picture.'; return; } vals.push(v); }
   if (vals.length > MAXN) { $('listerr').textContent = 'Up to ' + MAXN + ' values, please.'; return; }
-  $('listerr').textContent = ''; data = vals; fitAxis(); allMsg = ''; render();
+  $('listerr').textContent = ''; data = vals; fitAxis(); allMsg = ''; changed();
 });
 $('ft').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.inc) { if (data.length >= MAXN) { $('fterr').textContent = 'Up to ' + MAXN + ' values, please.'; return; } data.push(parseFloat(b.dataset.inc)); }
   else if (b.dataset.dec) { const i = data.findIndex(v => key(v) === b.dataset.dec); if (i > -1) data.splice(i, 1); }
   else if (b.dataset.del) data = data.filter(v => key(v) !== b.dataset.del);
-  $('fterr').textContent = ''; allMsg = ''; render();
+  $('fterr').textContent = ''; allMsg = ''; changed();
 });
 $('ft').addEventListener('change', e => {
   const inp = e.target, k = inp.dataset.k; if (!k) return;
   if (inp.classList.contains('fv')) { const v = parse(inp.value); if (isNaN(v)) { inp.classList.add('bad'); $('fterr').textContent = 'Type a number for the value.'; return; } data = data.map(x => key(x) === k ? v : x); ensureAxis(); }
   else { const c = parse(inp.value); if (isNaN(c) || c < 0 || !Number.isInteger(c)) { inp.classList.add('bad'); $('fterr').textContent = 'How many must be a whole number, 0 or more.'; return; }
     const others = data.filter(x => key(x) !== k); if (others.length + c > MAXN) { inp.classList.add('bad'); $('fterr').textContent = 'Up to ' + MAXN + ' values, please.'; return; } data = others.concat(Array(c).fill(parseFloat(k))); }
-  inp.blur(); $('fterr').textContent = ''; allMsg = ''; render();
+  inp.blur(); $('fterr').textContent = ''; allMsg = ''; changed();
 });
 $('ft').addEventListener('input', e => { e.target.classList.remove('bad'); $('fterr').textContent = ''; });
 function addValue() { const v = parse($('newv').value); if (isNaN(v)) { $('fterr').textContent = 'Type a number first.'; return; } if (data.length >= MAXN) { $('fterr').textContent = 'Up to ' + MAXN + ' values, please.'; return; }
-  data.push(v); ensureAxis(); $('newv').value = ''; $('fterr').textContent = ''; allMsg = ''; render(); }
+  data.push(v); ensureAxis(); $('newv').value = ''; $('fterr').textContent = ''; allMsg = ''; changed(); }
 $('addv').onclick = addValue; $('newv').addEventListener('keydown', e => { if (e.key === 'Enter') addValue(); });
 
-/* ---------- drag dots (from "Your turn"): move, tap above the line to add, drag down to remove ---------- */
+/* ---------- drag dots (Your turn): move, tap above the line to add, drop on the bin to remove ---------- */
 function toVal(ev) { const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse());
-  const st = snapStep(); let v = lo + (q.x - X0) / (X1 - X0) * (hi - lo); v = Math.round(v / st) * st; return [Math.max(lo, Math.min(hi, r2(v))), q.y]; }
+  const st = snapStep(); let v = lo + (q.x - X0) / (X1 - X0) * (hi - lo); v = Math.round(v / st) * st; return [Math.max(lo, Math.min(hi, r2(v))), q.x, q.y]; }
+const inBin = (x, y) => { const b = BIN(), p = 18; return x > b.x - p && x < b.x + b.w + p && y > b.y - p && y < b.y + b.h + p; };
 svg.addEventListener('pointerdown', ev => {
-  if (!(T().has('edit') || build)) return;
+  if (!editable()) return;
   const t = ev.target, i = t.getAttribute('data-i');
   if (i !== null) drag = { i: +i, remove: false };
   else if (t.getAttribute('data-add')) { if (data.length >= MAXN) return; const [v] = toVal(ev); data.push(v); drag = { i: data.length - 1, remove: false }; allMsg = ''; }
   else return;
   svg.setPointerCapture(ev.pointerId); ev.preventDefault(); render();
 });
-svg.addEventListener('pointermove', ev => { if (!drag) return; const [v, y] = toVal(ev); drag.remove = y > AXY + 44; if (!drag.remove) data[drag.i] = v; allMsg = ''; render(); });
+svg.addEventListener('pointermove', ev => { if (!drag) return; const [v, x, y] = toVal(ev); drag.remove = inBin(x, y); if (!drag.remove) data[drag.i] = v; allMsg = ''; render(); });
 function endDrag() { if (!drag) return; if (drag.remove) data.splice(drag.i, 1); drag = null; render(); }
 svg.addEventListener('pointerup', endDrag); svg.addEventListener('pointercancel', endDrag);
 
-/* ---------- data sets, New numbers, Start over ---------- */
+/* ---------- data sets, New numbers, Home ---------- */
 $('preset').innerHTML = PRESETS.map((p, i) => `<option value="${i}">${p.name}</option>`).join('');
 function loadPreset(i) { const p = PRESETS[i]; data = p.data.slice(); build = !p.data.length; capName = p.cap; if (p.axis) { lo = p.axis[0]; hi = p.axis[1]; } else fitAxis();
-  $('listerr').textContent = ''; $('fterr').textContent = ''; allMsg = ''; if (Illus.current) Illus.current.go(0); else render(); }
+  $('listerr').textContent = ''; $('fterr').textContent = ''; allMsg = ''; tog.sd = tog.mean = false; STEPS = buildSteps();
+  if (Illus.current) Illus.current.setSteps(STEPS.map(s => s.cap), 0); }
 $('preset').addEventListener('change', e => loadPreset(+e.target.value));
-$('newb').onclick = () => { const n = 8 + Math.floor(Math.random() * 5); data = Array.from({ length: n }, () => 2 + Math.floor(Math.random() * 17)); lo = 0; hi = 20; build = false; capName = n + ' new numbers'; allMsg = '';
-  if (Illus.current.step >= 10) render(); else Illus.current.go(0); };
-$('restart').onclick = () => Illus.current.go(0);
+$('newb').onclick = () => { const n = 8 + Math.floor(Math.random() * 5); data = Array.from({ length: n }, () => 2 + Math.floor(Math.random() * 17)); lo = 0; hi = 20; build = false; capName = 'New numbers'; allMsg = ''; resetSteps(false); };
+$('restart').onclick = () => { $('preset').value = '0'; ['rule', 'yn'].forEach(b => $(b).hidden = true); loadPreset(0); };
 Illus.pop($('ruleb'), $('rule'));
 Illus.pop($('ynb'), $('yn'));
 $('ynb').addEventListener('click', () => { listText(); table(); });
+function changed() { if (data.length && !build) { capName = 'Your numbers'; resetSteps(true); } else { if (!data.length && !build) { build = true; capName = 'Tap to add dots'; resetSteps(true); } else render(); } }
 
 function render() {
-  const tk = T();
-  draw(); work(); toggles(); listText(); if (!$('yn').hidden) table();
-  $('showRow').classList.toggle('off', !tk.has('show')); $('chgRow').classList.toggle('off', !tk.has('change'));
-  if (Illus.current) $('ill-step').textContent = (s => typeof s === 'function' ? s() : s)(STEPS[Illus.current.step].cap);
+  draw(); work(); listText(); if (!$('yn').hidden) table();
+  $('tgRow').classList.toggle('off', !has('edit')); $('chgRow').classList.toggle('off', !has('change'));
+  $('tgSd').setAttribute('aria-pressed', tog.sd); $('tgMean').setAttribute('aria-pressed', tog.mean);
+  if (Illus.current) $('ill-step').textContent = (s => typeof s === 'function' ? s() : s)(STEPS[cur()].cap);
+  stepAnim = false;
 }
 loadPreset(0);
-Illus.fitSvg(svg, { onFit: ({ k, scale }) => { layout(k, scale); render(); } });
-Illus.stepper({ steps: STEPS.map(s => s.cap), onStep: () => render() });
+let refit = null, again = false;   // the height of the picture depends on k, so fit once more when its width changed
+refit = Illus.fitSvg(svg, { minPx: 14.3, onFit: ({ k, scale }) => { layout(k, scale); if (Illus.current) render();
+  if (refit && !again) for (let i = 0; i < 5 && Math.abs(svg.getBoundingClientRect().width / W - svg.dataset.scale) > .001; i++) { again = true; refit(); again = false; } } });
+refit(); requestAnimationFrame(() => refit()); if (document.fonts) document.fonts.ready.then(() => refit());
+Illus.stepper({ steps: STEPS.map(s => s.cap), onStep: (s, p) => { prevStep = p; stepAnim = true; render(); } });
 }
 </script>
 </body>
