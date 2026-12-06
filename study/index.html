@@ -7,6 +7,9 @@
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#eef2fb">
 <title>Study with Mr Minh</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500&display=swap" rel="stylesheet">
 <meta name="description" content="All of Mr Minh's study apps in one place. Tap an app to open it.">
 <style>
   :root {
@@ -106,24 +109,17 @@
     border-radius: 999px;
   }
 
-  .dock-wrap { margin-top: auto; padding-top: 48px; display: flex; justify-content: center; }
-  .dock {
-    display: inline-flex; align-items: center; gap: 12px;
-    padding: 10px 20px 10px 10px;
-    border-radius: 24px;
-    background: rgba(255, 255, 255, .62);
-    -webkit-backdrop-filter: blur(18px) saturate(1.4);
-    backdrop-filter: blur(18px) saturate(1.4);
-    box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 8px 24px rgba(15, 23, 42, .10);
-    border: 1px solid rgba(255, 255, 255, .7);
-    color: var(--ink); text-decoration: none;
-    font-size: 16px; font-weight: 600;
-    transition: transform .14s ease;
+  /* "About your tutor": a quiet handwritten link under the icon rows (Dancing Script 500) */
+  .tutor-wrap { margin-top: auto; padding-top: 56px; padding-bottom: 8px; display: flex; justify-content: center; }
+  .tutor {
+    font-family: "Dancing Script", cursive; font-weight: 500; font-size: 27px; line-height: 1.2;
+    color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px;
+    text-decoration-color: rgba(31, 41, 55, .45); text-underline-offset: 6px;
+    padding: 4px 8px; border-radius: 8px;
+    transition: text-decoration-color .2s ease;
   }
-  .dock img { width: 44px; height: 44px; border-radius: 22.5%; display: block; }
-  .dock:active { transform: scale(.96); }
-  .dock:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
-  .dock .arrow { color: var(--muted); font-weight: 500; }
+  .tutor:hover, .tutor:focus-visible { text-decoration-color: rgba(31, 41, 55, .85); }
+  .tutor:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
 
   @media (min-width: 600px) {
     :root { --icon: 84px; --label: 13px; --cols: 6; --gap-y: 34px; }
@@ -133,13 +129,14 @@
     h1 { font-size: 30px; }
   }
   @media (min-width: 1024px) {
+    .tutor { font-size: 31px; }
     :root { --icon: 96px; --label: 14px; }
     .screen { padding-top: 80px; }
     h1 { font-size: 34px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .tile, .dock { transition: none; }
-    a.app:active .tile, a.app:hover .tile, .dock:active { transform: none; }
+    .tile, .tutor { transition: none; }
+    a.app:active .tile, a.app:hover .tile { transform: none; }
   }
 </style>
 </head>
@@ -152,11 +149,8 @@
 
   <div class="rows" id="apps"></div>
 
-  <nav class="dock-wrap" aria-label="About">
-    <a class="dock" href="/about/">
-      <img src="icons/about.svg" alt="">
-      <span>About your tutor</span><span class="arrow" aria-hidden="true">›</span>
-    </a>
+  <nav class="tutor-wrap" aria-label="About">
+    <a class="tutor" href="/about/">About your tutor</a>
   </nav>
 </main>
 

@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-06
+- Student portal `study/`: "About your tutor" is now a quiet underlined handwritten link (Dancing Script 500) instead of the dock box; removed study/icons/about.svg.
 - Hôm nay chơi gì?: +20 active games (ids 65–84), mostly ages 3–8: Cá sấu qua sông, Leo núi bố, Cướp tất, Chân nhỏ đạp chân to, Hai người ba chân, Kẹp bóng bay bằng lưng, Nhảy qua sông, Góc số, Vỗ tay theo bố, Ếch dưới ao, Rồng rắn lên mây, Bịt mắt bắt dê, Mèo đuổi chuột (crowd only, `family:false`), Kéo cưa lừa xẻ, Lộn cầu vồng, Chim cánh cụt kẹp bóng, Quạt bóng bay, Mê cung tia laser, Lăn khúc gỗ, Nhảy dây thun. 84 games now.
 
 ## 2026-12-05
