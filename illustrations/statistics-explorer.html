@@ -162,12 +162,12 @@ let AXY = 280, ROW = {}, H = 840, RH = 24;
 /* Fixed rows from top to bottom, with space kept for everything that comes later (nothing moves between steps).
    Gaps grow with the phone factor k so labels never touch. */
 function layout(k, scale) {
-  const two = window.innerWidth <= 760, strip = 14 + 13 * k, sdr = strip + (two ? 34 * k : 0) + 16 * k + 26, top = sdr + 12 * k + 8;
+  const two = window.innerWidth <= 760, strip = 14 + 13 * k, top = strip + (two ? 34 * k : 0) + 16 * k + 26;
   AXY = top + 190;
-  const tick = AXY + 10 + 18 * k, med = tick + 18 * k + 14, mean = med + 26 * k + 8, range = mean + 26 * k + 8;
+  const tick = AXY + 10 + 18 * k, med = tick + 18 * k + 14, mean = med + 26 * k + 8, range = mean + 26 * k + 8, sdbar = range + 26 * k + 8;
   RH = 22 * k + 3;
-  const rows = range + 16 * k + 18, sum = rows + (MAXROWS - 1) * RH + 16 * k + 16, ctl = sum + 14 * k + 12, btn = (window.innerWidth <= 760 ? 100 : 52) / scale;
-  ROW = { two, strip, sdr, top, tick, med, mean, range, rows, sum, ctl }; H = Math.round(ctl + btn + 6);
+  const rows = sdbar + 16 * k + 18, sum = rows + (MAXROWS - 1) * RH + 16 * k + 16, ctl = sum + 14 * k + 12, btn = (window.innerWidth <= 760 ? 100 : 52) / scale;
+  ROW = { two, strip, top, tick, med, mean, range, sdbar, rows, sum, ctl }; H = Math.round(ctl + btn + 6);
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); $('wrap').style.setProperty('--ar', `${W} / ${H}`);
   $('ctlRow').style.top = (100 * ctl / H) + '%';
 }
@@ -220,7 +220,7 @@ function buildSteps() {
   const nd = build ? 3 : Math.min(3, n);
   for (let i = 0; i < nd; i++) S.push({ id: 'd' + (i + 1), cap: () => { const s = srt(); return s[i] === undefined ? 'How far from the mean?' : i ? (key(s[i]) !== key(s[i - 1]) ? `And ${f(s[i])}?` : i === 2 && key(s[1]) === key(s[0]) ? `And one more ${f(s[i])}?` : `And the next ${f(s[i])}?`) : `${f(s[0])}: how far from the mean?`; } });
   if (build || n > 3) S.push({ id: 'drest', cap: 'All the differences' });
-  S.push({ id: 'sq', cap: 'Square each one' }, { id: 'sum', cap: 'Add them up' }, { id: 'div', cap: () => `Share it out: ÷ ${data.length}` },
+  S.push({ id: 'sq', cap: 'Square each one' }, { id: 'sum', cap: 'Sum of the squares' }, { id: 'div', cap: () => `Share it out: ÷ ${data.length}` },
     { id: 'root', cap: 'Square root: the SD' }, { id: 'edit', cap: 'Your turn: move a dot' }, { id: 'change', cap: 'Change every value' });
   return S;
 }
@@ -339,7 +339,7 @@ function draw() {
   }
   // the SD, built under the rows: sum → ÷ n → √
   if (n && !has('edit')) {
-    const txt = has('root') ? `SD = √${f(st.msq)} = ${f(st.sd)}` : has('div') ? `${f(st.ss)} ÷ ${n} = ${f(st.msq)}` : has('sum') ? `Add the squares: ${f(st.ss)}` : '';
+    const txt = has('root') ? `SD = √${f(st.msq)} = ${f(st.sd)}` : has('div') ? `Average of the squares = ${f(st.ss)} ÷ ${n} = ${f(st.msq)}` : has('sum') ? `Sum of the squares = ${f(st.ss)}` : '';
     if (txt) {
       const t = label(svg, W / 2, ROW.sum, txt, ''), bb = t.getBBox(), tx = bb.x + bb.width / 2, ty = bb.y + bb.height / 2;
       if (fly) {
@@ -351,8 +351,10 @@ function draw() {
       }
     }
   }
-  // 1 SD from the mean (helper): at "Square root", and later when "SD bars" is on
-  if (n && (has('root') && !has('edit') || has('edit') && tog.sd)) { const b = X(st.mean + st.sd); ruler(mx, b, ROW.sdr); beside(mx, b, ROW.sdr, '1 SD = ' + f(st.sd)); }
+  // the SD on the picture, like the range: a bar from mean − 1 SD to mean + 1 SD, from "Square root" on (helper)
+  if (n && has('root')) { const a = X(st.mean - st.sd), b = X(st.mean + st.sd); ruler(a, b, ROW.sdbar);
+    el('line', { x1: mx, y1: ROW.sdbar - 6 * k, x2: mx, y2: ROW.sdbar + 6 * k, class: 's-helper s-solid' }, svg);
+    beside(a, b, ROW.sdbar, `Mean ± 1 SD (SD = ${f(st.sd)})`); }
   if (meanLine && nr) el('line', { x1: mx, y1: ROW.rows - rh / 2 - 4, x2: mx, y2: ROW.rows + (nr - .5) * rh + 4, class: 's-helper' }, svg);
   if (!n) label(svg, W / 2, (ROW.top + AXY) / 2, 'Tap above the line to add a dot', 't-muted');
   // the bin: drop a dot here to remove it
@@ -387,8 +389,8 @@ function workHtml() {
     if (has('drest') && n > 3) M.push((n <= 20 ? st.s.slice(3) : st.s.slice(3, 9)).map(v => f(v - st.mean)).join(', ') + (n > 20 ? ', …' : ''));
     L.push(['How far from the mean', M]); }
   if (has('sq')) { const sq = (n <= 20 ? st.s : st.s.slice(0, 6)).map(v => f((v - st.mean) ** 2));
-    const M = [has('sum') ? sq.join(' + ') + (n > 20 ? ' + …' : '') + ` = ${f(st.ss)}` : sq.join(', ') + (n > 20 ? ', …' : '')];
-    if (has('div')) M.push(`${f(st.ss)} ÷ ${n} = ${f(st.msq)}`);
+    const M = [has('sum') ? 'Sum of the squares = ' + sq.join(' + ') + (n > 20 ? ' + …' : '') + ` = ${f(st.ss)}` : sq.join(', ') + (n > 20 ? ', …' : '')];
+    if (has('div')) M.push(`Average of the squares = ${f(st.ss)} ÷ ${n} = ${f(st.msq)}`);
     if (has('root')) M.push(`SD = √${f(st.msq)} = <b>${f(st.sd)}</b>`);
     L.push(['Squares → SD', M]); }
   if (has('edit')) { const d = st.mean - st.median, big = Math.max(.3, .08 * Math.max(st.range, 1)); L.push(['', [`<span class="r1">Mean</span> ${d > big ? '>' : d < -big ? '<' : '≈'} <span class="r2">median</span>: ${note(st)}`].concat(has('change') && allMsg ? ['Changed: ' + allMsg] : [])]); }
