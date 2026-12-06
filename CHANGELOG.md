@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-06
+- Hôm nay chơi gì?: +20 active games (ids 65–84), mostly ages 3–8: Cá sấu qua sông, Leo núi bố, Cướp tất, Chân nhỏ đạp chân to, Hai người ba chân, Kẹp bóng bay bằng lưng, Nhảy qua sông, Góc số, Vỗ tay theo bố, Ếch dưới ao, Rồng rắn lên mây, Bịt mắt bắt dê, Mèo đuổi chuột (crowd only, `family:false`), Kéo cưa lừa xẻ, Lộn cầu vồng, Chim cánh cụt kẹp bóng, Quạt bóng bay, Mê cung tia laser, Lăn khúc gỗ, Nhảy dây thun. 84 games now.
+
 ## 2026-12-05
 - Hôm nay chơi gì?: every game now has an age range (`ages:[min,max]`, 10 = 10+). Age filter is 3…10+; pick up to 2 ages for siblings and only games both can play show (remembered). New "Người" filter under ＋ Thêm: 🎉 Đông shows games that also work for a big group (`crowd:true`); party-only games (`family:false`) stay hidden unless 🎉 is chosen. Game card shows "4–10 tuổi" and 🎉.
 - Hôm nay chơi gì? now uses Minh's style 3 "Bản vẽ kỹ thuật" (Chakra Petch, blue grid, thin blue outlines, A·B·C labels) with very few words: filters "4 / 5+", "🔥 Sung · 🙂 Vừa · 🌙 Dịu", "5′ · 10′ · 20′+", "＋ Thêm"; button "Chơi · N trò"; game page uses icons instead of labels. Style previews stay at `tro-choi-styles/` (not listed).
