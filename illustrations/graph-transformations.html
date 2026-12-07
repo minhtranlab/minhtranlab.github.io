@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graph transformations</title>
+<meta name="description" content="Move three points of a graph, one at a time, then see the whole new graph: shifts, reflections, stretches.">
+<link rel="stylesheet" href="kit/illus.css">
+<style>
+  /* Graph transformations (#12): start from 3 key points, each Next moves one thing, then the whole new graph. */
+  .ill-main { grid-template-columns: minmax(0, 1fr) clamp(270px, 28%, 390px); }
+  @media (max-width: 1100px) { .ill-main { grid-template-columns: minmax(0, 1fr) 30%; } .ill-tools .ill-btn { padding: 7px 11px; font-size: .92rem; } .ill-bar .ill-title { font-size: 1.3rem; } }
+  @media (max-width: 760px) { .ill-main { grid-template-columns: 1fr; } }
+  .ill-bar select.ill-select { padding-right: 36px; padding-left: 10px; }
+  .ill-bar { gap: 6px 10px; }
+  #gr .grid { stroke: var(--line); stroke-width: calc(1.2px * var(--k)); }
+  #gr .big { font-size: calc(30px * var(--k)); }
+  #gr .tdrag { fill: var(--drag); }
+  #gr .fadein { animation: gt-fade .5s ease both; }
+  @keyframes gt-fade { from { opacity: 0; } }
+  #gr .slide { animation: gt-slide .9s cubic-bezier(.45, 0, .3, 1) both; }
+  @keyframes gt-slide { from { transform: translate(var(--dx), var(--dy)); } }
+  .gt-pm { display: flex; gap: 8px; align-items: center; }
+  .gt-pm button { width: 48px; height: 44px; border-radius: 12px; border: 2px solid var(--drag); background: var(--card); color: var(--drag);
+                  font: 800 26px/1 var(--font); cursor: pointer; touch-action: manipulation; padding: 0; }
+  .gt-pm button:hover:not(:disabled) { background: var(--drag-fill); }
+  .gt-pm button:disabled { opacity: .3; cursor: default; }
+  .gt-pm button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .ill-work li { padding: 6px 11px; margin-bottom: 6px; }
+  .ill-work .mth { font-size: clamp(15px, 1.35vw, 19px); }
+  .ill-work .mth.in, .ill-work li.in { animation: ill-up .45s ease both; }
+  .ill-work li:not(.in) { animation: none; }
+  .ill-work .r1 { color: var(--r1); } .ill-work .r2 { color: var(--r2); } .ill-work .dg { color: var(--drag); } .ill-work .q { color: var(--muted); }
+  .pt { width: 100%; border-collapse: collapse; font-weight: 800; font-variant-numeric: tabular-nums; font-size: clamp(15px, 1.35vw, 19px); }
+  .pt td { padding: 2px 3px; white-space: nowrap; }
+  .pt td.n { width: 1.6em; } .pt td.a { color: var(--muted); width: 1.2em; text-align: center; }
+  .pt tr.ask td { background: var(--accent-soft); }
+  .pt tr.in td { animation: ill-up .45s ease both; }
+  .pt .in { animation: ill-up .45s ease both; }
+  .map { font-size: clamp(17px, 1.6vw, 22px) !important; }
+  .rule-list { margin: 0; padding: 0; list-style: none; text-align: left; }
+  .rule-list li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .rule-list .f { display: block; font-size: 1.2rem; font-weight: 800; }
+  .rule-list .f i { font-family: Georgia, serif; }
+  @media (prefers-reduced-motion: reduce) { #gr .fadein, #gr .slide, .ill-work .in { animation: none; } }
+</style>
+</head>
+<body>
+<main class="ill-app">
+  <header class="ill-bar">
+    <a class="ill-back" href="./">← Math illustrations</a>
+    <h1 class="ill-title">Graph transformations</h1>
+    <select class="ill-select" id="parent" aria-label="The graph f"></select>
+    <select class="ill-select" id="act" aria-label="Activity"></select>
+    <div class="ill-tools">
+      <button class="ill-btn" id="ruleb">The rule</button>
+      <button class="ill-btn" id="newb">New numbers</button>
+      <button class="ill-btn" id="restart">Start over</button>
+    </div>
+  </header>
+
+  <div class="ill-main">
+    <div class="ill-stagebox">
+      <div class="ill-stagewrap" id="wrap" style="--ar: 1000 / 760">
+        <svg id="gr" class="ill-stage" viewBox="0 0 1000 760" role="img" aria-label="A graph and its points on a grid"></svg>
+        <div class="ill-at off" id="pm"><div class="gt-pm"><button id="pmMinus" aria-label="smaller">−</button><button id="pmPlus" aria-label="bigger">+</button></div></div>
+      </div>
+    </div>
+    <aside class="ill-side" id="side" aria-label="Points and working"><ol class="ill-work" id="work" aria-live="polite"></ol></aside>
+    <div class="ill-pop" id="rule" hidden><div class="card"><button class="x" aria-label="Close">×</button><h2>The rule</h2><ul class="rule-list" id="ruletext"></ul></div></div>
+  </div>
+
+  <nav class="ill-navbar">
+    <div class="ill-stepbox"><div class="ill-step" id="ill-step"></div><div class="ill-dots" id="ill-dots"></div></div>
+    <div class="ill-navbtns"><button class="ill-btn" id="ill-back">← Back</button><button class="ill-btn next" id="ill-next">Next →</button></div>
+  </nav>
+</main>
+
+<script src="kit/illus.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), svg = $('gr'), { el, label } = Illus;
+const XMIN = -11, XMAX = 11, YMIN = -6, YMAX = 9;
+const M = s => String(s).replace(/-/g, '−');
+const num = v => { let r = Math.round(v * 100) / 100; if (Object.is(r, -0)) r = 0; return M(String(r)); };
+const pr = (p, c) => `(${num(p[0])}, ${num(p[1])})`;
+const wrap = u => u === 'x' ? 'x' : `(${u})`;
+
+/* ---------- parent graphs f: formula, exact function, 3 key points (chosen so they stay on screen for every allowed number) ---------- */
+const PARENTS = [
+  { id: 'sq', menu: 'f(x) = x²', fx: 'x²', f: x => x * x, br: [[-25, 25]], pts: [[-2, 4], [0, 0], [1, 1]], form: u => `${wrap(u)}²` },
+  { id: 'abs', menu: 'f(x) = |x|', fx: '|x|', f: x => Math.abs(x), br: [[-25, 25]], pts: [[-3, 3], [0, 0], [2, 2]], form: u => `|${u}|` },
+  { id: 'sqrt', menu: 'f(x) = √x', fx: '√x', f: x => Math.sqrt(x), br: [[0, 25]], pts: [[0, 0], [1, 1], [4, 2]], form: u => u === 'x' ? '√x' : `√(${u})` },
+  { id: 'cube', menu: 'f(x) = x³', fx: 'x³', f: x => x * x * x, br: [[-25, 25]], pts: [[-1, -1], [0, 0], [1, 1]], form: u => `${wrap(u)}³` },
+  { id: 'rec', menu: 'f(x) = 1/x', fx: '1/x', f: x => 1 / x, br: [[-25, -0.03], [0.03, 25]], pts: [[-1, -1], [1, 1], [2, 0.5]], form: u => `1/${wrap(u)}`, asym: true },
+  { id: 'zig', menu: 'Mystery shape', fx: null, poly: [[-4, 0], [-2, 3], [1, -1], [3, 2], [5, 0]], pts: [[-2, 3], [1, -1], [3, 2]] }];
+
+/* ---------- activities: a mapping of points (x, y) → (x′, y′) with ONE number to change ---------- */
+const sgn = v => v < 0 ? ' − ' : ' + ';
+const ACTS = [
+  { id: 'up', menu: '1 · Shift up / down', key: 'k', def: 3, min: -5, max: 5,
+    map: (p, n) => [p[0], p[1] + n],
+    rule: n => [['y = f(x)', ''], [sgn(n) + num(Math.abs(n)), 'n']],
+    gform: (P, n) => P.form('x') + sgn(n) + num(Math.abs(n)),
+    why: (a, b, n) => `y: ${num(a[1])}${sgn(n)}${num(Math.abs(n))} = ${num(b[1])}`,
+    mapping: n => `(x, y) → (x, <span class="dg">y${sgn(n)}${num(Math.abs(n))}</span>)`,
+    move: n => n === 0 ? 'A stays where it is' : `A moves ${n > 0 ? 'up' : 'down'} ${num(Math.abs(n))}`,
+    arrow: n => (n < 0 ? '−' : '+') + num(Math.abs(n)),
+    ask: () => 'Where does A go?',
+    card: '<span class="f">y = f(<i>x</i>) + <i>k</i></span>The graph moves <b>up</b> k (down if k is negative).<br>Every point: (<i>x</i>, <i>y</i>) → (<i>x</i>, <i>y</i> + <i>k</i>)' },
+  { id: 'side', menu: '2 · Shift left / right', key: 'h', def: 2, min: -5, max: 5,
+    map: (p, n) => [p[0] + n, p[1]],
+    rule: n => [['y = f(x', ''], [(n < 0 ? ' + ' : ' − ') + num(Math.abs(n)), 'n'], [')', '']],
+    gform: (P, n) => P.form('x' + (n < 0 ? ' + ' : ' − ') + num(Math.abs(n))),
+    why: (a, b, n) => `g(${num(b[0])}) = f(${num(b[0])}${n < 0 ? ' + ' : ' − '}${num(Math.abs(n))}) = f(${num(a[0])}) = ${num(a[1])}`,
+    mapping: n => `(x, y) → (<span class="dg">x${sgn(n)}${num(Math.abs(n))}</span>, y)`,
+    move: n => n === 0 ? 'A stays where it is' : `A moves ${n > 0 ? 'right' : 'left'} ${num(Math.abs(n))}!`,
+    arrow: n => (n < 0 ? '−' : '+') + num(Math.abs(n)),
+    ask: n => n === 0 ? 'Where does A go?' : `x ${n < 0 ? '+' : '−'} ${num(Math.abs(n))}: left or right?`,
+    card: '<span class="f">y = f(<i>x</i> − <i>h</i>)</span>The graph moves <b>right</b> h (left if h is negative). <b>x − 2 moves RIGHT 2</b>: the new graph needs x − 2 to be the old x.<br>Every point: (<i>x</i>, <i>y</i>) → (<i>x</i> + <i>h</i>, <i>y</i>)' }];
+
+/* steps: one new thing per Next (step table approved in steps.md) */
+const STEP_IDS = ['f', 'pts', 'rule', 'ask', 'moveA', 'moveBC', 'graph', 'map', 'try'];
+let PI = 0, AI = 0, n = ACTS[0].def, prevStep = 0, stepAnim = false;
+const A = () => ACTS[AI], PAR = () => PARENTS[PI];
+const caps = () => [() => 'The graph of f', () => 'Three points on f', () => 'The rule: ' + A().rule(n).map(r => r[0]).join('').replace(/  +/g, ' '),
+  () => A().ask(n), () => A().move(n), () => 'B and C move too', () => 'The new graph g', () => 'Every point does the same',
+  () => `Your turn: change the ${num(Math.abs(n))}`];
+const cur = () => Illus.current ? Illus.current.step : 0;
+const has = id => STEP_IDS.indexOf(id) <= cur();
+
+/* ---------- layout (viewBox units). Gaps grow with the phone factor k; space for the rule strip is kept from the start. ---------- */
+const W = 1000; let L = {}, H = 760;
+function layout(k, scale) {
+  const pmW = 112 / scale, pmH = 48 / scale, strip = Math.max(34 * k + 34, pmH + 22);
+  const lm = 24 * k + 22, bm = 18 * k + 18, U = (W - lm - 14) / (XMAX - XMIN);
+  L = { k, scale, strip, lm, U, top: strip, left: lm, right: lm + U * (XMAX - XMIN), bottom: strip + U * (YMAX - YMIN), pmX: W - 14 - pmW / 2, pmW };
+  H = Math.round(L.bottom + bm);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); $('wrap').style.setProperty('--ar', `${W} / ${H}`);
+  Illus.place($('pm'), L.pmX, (strip - pmH) / 2, W, H);
+}
+const X = x => L.left + (x - XMIN) * L.U, Y = y => L.top + (YMAX - y) * L.U;
+
+/* ---------- maths: sample f exactly, map every point, clip to the grid (no line across an asymptote: branches are separate) ---------- */
+function parentRuns(P) {
+  if (P.poly) return [P.poly.map(p => p.slice())];
+  return P.br.map(([a, b]) => { const r = []; for (let i = 0, N = Math.ceil((b - a) / 0.02); i <= N; i++) { const x = a + (b - a) * i / N; r.push([x, P.f(x)]); } return r; });
+}
+function clipSeg(p, q) {        // Liang–Barsky on the grid rectangle
+  let t0 = 0, t1 = 1; const dx = q[0] - p[0], dy = q[1] - p[1];
+  for (const [pp, qq] of [[-dx, p[0] - XMIN], [dx, XMAX - p[0]], [-dy, p[1] - YMIN], [dy, YMAX - p[1]]]) {
+    if (pp === 0) { if (qq < 0) return null; continue; }
+    const t = qq / pp; if (pp < 0) { if (t > t1) return null; if (t > t0) t0 = t; } else { if (t < t0) return null; if (t < t1) t1 = t; } }
+  return [[p[0] + t0 * dx, p[1] + t0 * dy], [p[0] + t1 * dx, p[1] + t1 * dy], t0 > 0, t1 < 1];
+}
+function clipRuns(runs) {
+  const out = [];
+  runs.forEach(r => { let curRun = null;
+    for (let i = 1; i < r.length; i++) { const c = clipSeg(r[i - 1], r[i]);
+      if (!c) { curRun = null; continue; }
+      if (!curRun || c[2]) { curRun = [c[0]]; out.push(curRun); }
+      curRun.push(c[1]); if (c[3]) curRun = null; } });
+  return out.filter(r => r.length > 1);
+}
+const pathD = runs => runs.map(r => 'M' + r.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('L')).join('');
+const mapRuns = (runs, fn) => runs.map(r => r.map(fn));
+function model() {
+  const P = PAR(), act = A(), mp = p => act.map(p, n), base = parentRuns(P);
+  return { P, act, f: clipRuns(base), g: clipRuns(mapRuns(base, mp)), pts: P.pts, img: P.pts.map(mp),
+    asym: P.asym ? { x: act.map([0, 0], n)[0], y: act.map([0, 0], n)[1] } : null, ends: P.poly ? [P.poly[0], P.poly[P.poly.length - 1]] : null };
+}
+Illus.model = model;   // for the maths check script
+
+/* ---------- labels: one place for every label, worked out for the LAST step, so nothing jumps between steps ---------- */
+function obstacles(md) {
+  const ob = [], k = L.k, add = (runs, r) => runs.forEach(run => { for (let i = 1; i < run.length; i++) { const a = [X(run[i - 1][0]), Y(run[i - 1][1])], b = [X(run[i][0]), Y(run[i][1])], d = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.ceil(d / 5));
+    for (let j = 0; j <= m; j++) ob.push([a[0] + (b[0] - a[0]) * j / m, a[1] + (b[1] - a[1]) * j / m, r]); } });
+  add([[[XMIN, 0], [XMAX, 0]], [[0, YMIN], [0, YMAX]]], 2 * k);
+  add(md.f, 3 * k); add(md.g, 3 * k);
+  if (md.asym) add([[[XMIN, md.asym.y], [XMAX, md.asym.y]], [[md.asym.x, YMIN], [md.asym.x, YMAX]]], 2 * k);
+  md.pts.forEach((p, i) => add([[p, md.img[i]]], 7 * k));   // arrow + its head
+  md.pts.concat(md.img).forEach(p => ob.push([X(p[0]), Y(p[1]), 9 * k]));
+  return ob;
+}
+function placer(md) {
+  const ob = obstacles(md), boxes = [], pad = 2.5 / (L.scale || 1) + 1.5;
+  const hit = b => ob.some(o => o[0] > b.x0 - o[2] && o[0] < b.x1 + o[2] && o[1] > b.y0 - o[2] && o[1] < b.y1 + o[2])
+    || boxes.some(c => b.x0 < c.x1 && c.x0 < b.x1 && b.y0 < c.y1 && c.y0 < b.y1);
+  const inside = b => b.x0 >= L.left + 2 && b.x1 <= L.right - 2 && b.y0 >= L.top + 2 && b.y1 <= L.bottom - 2;
+  const DIRS = [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1], [0, -1], [0, 1], [-.5, -1], [.5, -1], [-.5, 1], [.5, 1], [-1, -.5], [1, -.5], [-1, .5], [1, .5]];
+  /* m = measured ink box of the text drawn at (0, 0). Try around (x, y): distances × dirs, nearest first.
+     Returns the text anchor {x, y, far} (far = needs a leader line back to the dot). */
+  function near(x, y, m, gap, dirs = DIRS, dists = [1, 1.4, 1.9, 2.5, 3.2, 4, 5, 6.5, 8]) {
+    for (const s of dists) for (const [dx, dy] of dirs) {
+      const cx = x + dx * (m.w / 2 + gap * s), cy = y + dy * (m.h / 2 + gap * s);
+      const b = { x0: cx - m.w / 2 - pad, x1: cx + m.w / 2 + pad, y0: cy - m.h / 2 - pad, y1: cy + m.h / 2 + pad };
+      if (!inside(b) || hit(b)) continue;
+      const r = { x: cx - m.cx, y: cy - m.cy, b };
+      if (s > 3.3) {           // far from its dot: a thin leader line back to the dot, which must not cross another label
+        const qx = Math.max(b.x0, Math.min(b.x1, x)), qy = Math.max(b.y0, Math.min(b.y1, y)), d = Math.hypot(qx - x, qy - y), k = L.k;
+        r.lead = [x + (qx - x) * 10 * k / d, y + (qy - y) * 10 * k / d, qx - (qx - x) * 3 * k / d, qy - (qy - y) * 3 * k / d];
+        const seg = []; for (let j = 0; j <= 20; j++) seg.push([r.lead[0] + (r.lead[2] - r.lead[0]) * j / 20, r.lead[1] + (r.lead[3] - r.lead[1]) * j / 20]);
+        if (seg.some(q => boxes.some(c => q[0] > c.x0 - 2 * k && q[0] < c.x1 + 2 * k && q[1] > c.y0 - 2 * k && q[1] < c.y1 + 2 * k))) continue;
+        seg.forEach(q => ob.push([q[0], q[1], 2 * k]));
+      }
+      boxes.push(b); return r; }
+    return null;
+  }
+  const addLine = (a, c, r) => { const d = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.ceil(d / 4)); for (let j = 0; j <= n; j++) ob.push([a[0] + (c[0] - a[0]) * j / n, a[1] + (c[1] - a[1]) * j / n, r]); };
+  return { near, addLine };
+}
+/* ink box of a label (same measure as the label check): width from getBBox, height from the glyphs */
+const ictx = document.createElement('canvas').getContext('2d');
+function measure(text, cls) {
+  const t = label(svg, 0, 0, text, cls), b = t.getBBox(), cs = getComputedStyle(t), fs = parseFloat(cs.fontSize);
+  ictx.font = `${cs.fontStyle} ${cs.fontWeight} ${fs}px ${cs.fontFamily}`;
+  const m = ictx.measureText(text), fa = m.fontBoundingBoxAscent, fd = m.fontBoundingBoxDescent; t.remove();
+  let y0 = b.y, y1 = b.y + b.height; if (fa + fd > 0) { const kk = b.height / (fa + fd); y0 = b.y + (fa - m.actualBoundingBoxAscent) * kk; y1 = b.y + (fa + m.actualBoundingBoxDescent) * kk; }
+  return { w: b.width, h: y1 - y0, cx: b.x + b.width / 2, cy: (y0 + y1) / 2 };
+}
+function layoutLabels(md) {
+  const pl = placer(md), k = L.k, out = {}, gap = 9 * k;
+  const ptLab = (key, p, txt) => { const m = measure(txt, 'it'), x = X(p[0]), y = Y(p[1]); out[key] = pl.near(x, y, m, gap) || { x: x + 20 * k, y: y - 20 * k }; };
+  'ABC'.split('').forEach((c, i) => ptLab(c + '1', md.img[i], c + '′'));
+  'ABC'.split('').forEach((c, i) => ptLab(c, md.pts[i], c));
+  if (Math.hypot(md.img[0][0] - md.pts[0][0], md.img[0][1] - md.pts[0][1]) > 0) {
+    const m = measure(md.act.arrow(n), 'sm'), mid = [(X(md.pts[0][0]) + X(md.img[0][0])) / 2, (Y(md.pts[0][1]) + Y(md.img[0][1])) / 2];
+    out.arrow = pl.near(mid[0], mid[1], m, 6 * k, undefined, [1, 1.4, 1.9, 2.5, 3.2]); }
+  /* a graph's name goes near one END of the graph: f at its left end, g at its right end (then further along) */
+  const curveLab = (key, runs, txt, from) => { const m = measure(txt, 'it'), order = [];
+    runs.forEach(r => { const q = from ? r.slice().reverse() : r; let len = 0;
+      q.forEach((p, i) => { if (i) len += Math.hypot(X(p[0]) - X(q[i - 1][0]), Y(p[1]) - Y(q[i - 1][1])); order.push([[X(p[0]), Y(p[1])], len + Math.abs(X(p[0]) - (from ? L.right : L.left)) * .15]); }); });
+    order.sort((a, b) => a[1] - b[1]);
+    for (let i = 0; i < order.length; i += 4) { const c = pl.near(order[i][0][0], order[i][0][1], m, gap, [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]], [1, 1.5]); if (c) { out[key] = c; return; } }
+  };
+  curveLab('f', md.f, 'f', false); curveLab('g', md.g, 'g', true);
+  out.x = pl.near(X(XMAX), Y(0), measure('x', 'sm it'), 6 * k, [[-1, -1], [-1, 1]], [1, 1.5, 2.2, 3]);
+  out.y = pl.near(X(0), Y(YMAX), measure('y', 'sm it'), 6 * k, [[1, 1], [-1, 1]], [1, 1.5, 2.2, 3]);
+  return out;
+}
+
+/* ---------- picture ---------- */
+function draw() {
+  const md = model(), k = L.k, s = cur(), id = STEP_IDS[s], anim = stepAnim && s > prevStep;
+  svg.innerHTML = '';
+  // grid (background, never moves) + numbers on the edges
+  const gg = el('g', { class: 'no-check' }, svg);
+  for (let x = XMIN; x <= XMAX; x++) el('line', { x1: X(x), y1: L.top, x2: X(x), y2: L.bottom, class: 'grid' }, gg);
+  for (let y = YMIN; y <= YMAX; y++) el('line', { x1: L.left, y1: Y(y), x2: L.right, y2: Y(y), class: 'grid' }, gg);
+  for (let x = XMIN + 1; x < XMAX; x++) if (x % (k > 1.4 ? 4 : 2) === 0) label(svg, X(x), L.bottom + 10 * k + 9, num(x), 'sm t-muted');
+  for (let y = YMIN; y < YMAX; y++) if (y % 2 === 0) label(svg, L.left - 8 * k, Y(y), num(y), 'sm t-muted end');
+  el('line', { x1: L.left, y1: Y(0), x2: L.right, y2: Y(0), class: 's-axis' }, svg);
+  el('line', { x1: X(0), y1: L.top, x2: X(0), y2: L.bottom, class: 's-axis' }, svg);
+  const lab = layoutLabels(md), fade = (e, when) => { if (anim && id === when) e.classList.add('fadein'); return e; };
+  if (lab.x) label(svg, lab.x.x, lab.x.y, 'x', 'sm t-muted it');
+  if (lab.y) label(svg, lab.y.x, lab.y.y, 'y', 'sm t-muted it');
+  // the rule, in the strip above the grid
+  if (has('rule')) {
+    const t = el('text', { x: L.pmX - L.pmW / 2 - 22 * k, y: L.strip / 2 + 2, class: 'lbl big end' }, svg);
+    A().rule(n).forEach(([txt, c]) => el('tspan', { text: txt.replace(/  +/g, ' '), class: c ? 'tdrag' : '' }, t));
+    fade(t, 'rule');
+  }
+  // asymptotes of 1/x (helper) for the new graph
+  if (md.asym && has('graph')) { const g = fade(el('g', {}, svg), 'graph');
+    el('line', { x1: L.left, y1: Y(md.asym.y), x2: L.right, y2: Y(md.asym.y), class: 's-helper' }, g);
+    el('line', { x1: X(md.asym.x), y1: L.top, x2: X(md.asym.x), y2: L.bottom, class: 's-helper' }, g); }
+  // f (given) and g (result 1)
+  el('path', { d: pathD(md.f), class: 's-given', 'stroke-linejoin': 'round' }, svg);
+  if (md.ends) md.ends.forEach(p => Illus.dot(svg, X(p[0]), Y(p[1]), 'd-given', 5));
+  if (lab.f) label(svg, lab.f.x, lab.f.y, 'f', 'it t-given');
+  if (has('graph')) { const g = fade(el('g', {}, svg), 'graph');
+    el('path', { d: pathD(md.g), class: 's-r1', 'stroke-linejoin': 'round' }, g);
+    if (md.ends) md.ends.map(p => A().map(p, n)).forEach(p => Illus.dot(g, X(p[0]), Y(p[1]), 'd-r1', 5));
+    if (lab.g) label(g, lab.g.x, lab.g.y, 'g', 'it t-r1'); }
+  // arrows A → A′ (helper) + the moved points (result 1)
+  const movedAt = i => i === 0 ? 'moveA' : 'moveBC';
+  [0, 1, 2].forEach(i => {
+    if (!has(movedAt(i))) return;
+    const a = md.pts[i], b = md.img[i], ax = X(a[0]), ay = Y(a[1]), bx = X(b[0]), by = Y(b[1]), d = Math.hypot(bx - ax, by - ay);
+    const g = el('g', {}, svg);
+    if (d > 26 * k) { const ux = (bx - ax) / d, uy = (by - ay) / d; Illus.arrow(g, ax + ux * 12 * k, ay + uy * 12 * k, bx - ux * 12 * k, by - uy * 12 * k, 's-helper', 13); }
+    if (i === 0 && lab.arrow) label(g, lab.arrow.x, lab.arrow.y, A().arrow(n), 'sm tdrag');
+    fade(g, movedAt(i));
+    const p = el('g', {}, svg);
+    Illus.dot(p, bx, by, 'd-r1', 7);
+    const L1 = lab['ABC'[i] + '1']; label(p, L1.x, L1.y, 'ABC'[i] + '′', 'it t-r1'); if (L1.lead) el('line', { x1: L1.lead[0], y1: L1.lead[1], x2: L1.lead[2], y2: L1.lead[3], class: 's-helper s-thin s-solid' }, p);
+    if (anim && id === movedAt(i)) { p.style.setProperty('--dx', (ax - bx) + 'px'); p.style.setProperty('--dy', (ay - by) + 'px'); p.classList.add('slide'); }
+  });
+  // the three points of f (given); A is "being asked about" at the question step
+  if (has('pts')) [0, 1, 2].forEach(i => { const p = md.pts[i], c = 'ABC'[i], ask = i === 0 && (id === 'ask'), g = fade(el('g', {}, svg), 'pts');
+    Illus.dot(g, X(p[0]), Y(p[1]), ask ? 'd-drag' : 'd-given', ask ? 9 : 7);
+    label(g, lab[c].x, lab[c].y, c, 'it ' + (ask ? 'tdrag' : 't-given')); if (lab[c].lead) el('line', { x1: lab[c].lead[0], y1: lab[c].lead[1], x2: lab[c].lead[2], y2: lab[c].lead[3], class: 's-helper s-thin s-solid' }, g); });
+}
+
+/* ---------- right column: the point table + one line per Next ---------- */
+let shownTo = -1;
+function work() {
+  const md = model(), s = cur(), act = A(), P = PAR(), fresh = i => s > shownTo && STEP_IDS.indexOf(i) === s ? ' in' : '';
+  let h = `<li class="${fresh('f')}"><span class="lab">The graph f</span><span class="mth">${P.fx ? 'f(<i>x</i>) = ' + P.fx.replace('x', '<i>x</i>') : 'f: a picture only (no formula)'}</span></li>`;
+  if (has('pts')) {
+    h += `<li class="${fresh('pts')}"><span class="lab">Points</span><table class="pt">` + [0, 1, 2].map(i => {
+      const c = 'ABC'[i], movedStep = i ? 'moveBC' : 'moveA', ask = i === 0 && has('ask') && !has('moveA');
+      const img = has(movedStep) ? `<span class="r1${fresh(movedStep)}">${c}′ ${pr(md.img[i])}</span>` : ask ? `<span class="q in">${c}′ (?, ?)</span>` : '';
+      return `<tr class="${ask ? 'ask' : ''}"><td class="n">${c}</td><td>${pr(md.pts[i])}</td><td class="a">${img ? '→' : ''}</td><td>${img}</td></tr>`; }).join('') + '</table></li>';
+  }
+  if (has('rule')) h += `<li class="${fresh('rule')}"><span class="lab">The rule</span><span class="mth">${act.rule(n).map(([t, c]) => c ? `<span class="dg">${t}</span>` : t).join('').replace(/  +/g, ' ')}</span></li>`;
+  if (has('moveA')) h += `<li class="${fresh('moveA')}"><span class="lab">Why A′ is there</span><span class="mth">${act.why(md.pts[0], md.img[0], n)}</span></li>`;
+  if (has('graph')) h += `<li class="${fresh('graph')}"><span class="lab">The new graph</span><span class="mth r1">${P.fx ? 'g(<i>x</i>) = ' + act.gform(P, n) : 'g: same shape, moved'}</span></li>`;
+  if (has('map')) h += `<li class="${fresh('map')}"><span class="lab">Every point</span><span class="mth map">${act.mapping(n)}</span></li>`;
+  $('work').innerHTML = h; shownTo = s;
+}
+
+/* ---------- controls ---------- */
+function setN(v) { n = Math.max(A().min, Math.min(A().max, v)); render(); }
+$('pmMinus').onclick = () => setN(n - 1); $('pmPlus').onclick = () => setN(n + 1);
+$('parent').innerHTML = PARENTS.map((p, i) => `<option value="${i}">${p.menu}</option>`).join('');
+$('act').innerHTML = ACTS.map((a, i) => `<option value="${i}">${a.menu}</option>`).join('');
+$('parent').onchange = e => { PI = +e.target.value; render(); };                       // same step, same number: compare graphs
+$('act').onchange = e => { AI = +e.target.value; n = A().def; Illus.current.setSteps(caps(), 0); };
+$('newb').onclick = () => { let v; do { v = A().min + Math.floor(Math.random() * (A().max - A().min + 1)); } while (v === 0 || v === n); n = v; render(); };
+$('restart').onclick = () => { $('rule').hidden = true; n = A().def; Illus.current.go(0); };
+$('ruletext').innerHTML = ACTS.map(a => `<li>${a.card}</li>`).join('');
+Illus.pop($('ruleb'), $('rule'));
+
+function render() {
+  draw(); work();
+  const s = cur(); $('pm').classList.toggle('off', !has('try'));
+  $('pmMinus').disabled = n <= A().min; $('pmPlus').disabled = n >= A().max;
+  if (Illus.current) $('ill-step').textContent = caps()[s]();
+  stepAnim = false;
+}
+Illus.api = { toMath: (px, py) => [XMIN + (px - L.left) / L.U, YMAX - (py - L.top) / L.U], setN, get n() { return n; }, setParent: i => { PI = i; $('parent').value = i; render(); }, setAct: i => { $('act').value = i; $('act').onchange({ target: { value: i } }); }, ACTS, PARENTS };
+let refit = null, again = false;
+refit = Illus.fitSvg(svg, { minPx: 14.3, onFit: ({ k, scale }) => { layout(k, scale); if (Illus.current) render();
+  if (refit && !again) for (let i = 0; i < 5 && Math.abs(svg.getBoundingClientRect().width / W - svg.dataset.scale) > .001; i++) { again = true; refit(); again = false; } } });
+const Q = new URLSearchParams(location.hash.slice(1));      // e.g. #act=2&f=5&n=-3 (used by the checks; also a handy link)
+if (Q.has('act')) { AI = Math.max(0, Math.min(ACTS.length - 1, +Q.get('act') - 1)); $('act').value = AI; n = A().def; }
+if (Q.has('f')) { PI = Math.max(0, Math.min(PARENTS.length - 1, +Q.get('f') - 1)); $('parent').value = PI; }
+if (Q.has('n')) n = Math.max(A().min, Math.min(A().max, +Q.get('n')));
+Illus.stepper({ steps: caps(), start: Q.has('step') ? Math.max(0, Math.min(STEP_IDS.length - 1, +Q.get('step'))) : 0, onStep: (s, p) => { prevStep = p; stepAnim = true; render(); } });
+refit(); requestAnimationFrame(() => refit()); if (document.fonts) document.fonts.ready.then(() => refit());
+}
+</script>
+</body>
+</html>

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-07
+- Graph transformations (`illustrations/graph-transformations.html`, #12, delivery 1 of 2): new illustration for Kin (MYP 10) on the Functions shelf. Start from 3 points of f (x², |x|, √x, x³, 1/x or a mystery zig-zag); each Next moves one point, then the whole new graph g appears; right column = point table (x, y) → (x′, y′) and the general mapping. Activities 1 Shift up / down y = f(x) + k and 2 Shift left / right y = f(x − h), − / + on the number. Reflect, stretch, combine and Your turn come in delivery 2.
+
 ## 2026-12-06
 - Mean, median, mode: small fixes after Minh's review (#11): "Sum of the squares" and "Average of the squares" named on the picture and in the working; the SD now stays on the picture as a bar from mean − 1 SD to mean + 1 SD under the Range bar (the small bar at the top is gone).
 - Hôm nay chơi gì?: +22 games from other countries for 2–4 people (ids 105–126), new group 🌍 Các nước (`tg`), country shown on the card (`origin`). India: Hát nối chữ cuối, Đóng băng – tan băng, Đuổi bắt lò cò, Đổ tháp xây lại, Vua – Quan – Trộm – Lính. Arab: Thả khăn, Đua con quay. Africa: Ampe (Ghana), Sư tử và linh dương (South Africa). Americas: Thỏ về hang, Đánh cầu bằng tay (Brazil), Chiếc nhẫn đi đâu, Tìm từ theo chữ cái (Mexico), Mẹ ơi cho con, Đảo giấy báo, Ném túi vào bảng ca-rô (UK/US), Con là quả bóng bowling. East Asia: Diều hâu bắt gà con, Đan dây, Vỗ tay đôi theo vần, Ghép mặt bịt mắt (Japan), Lật giấy (Korea). 126 games now.
