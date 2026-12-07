@@ -17,6 +17,7 @@
   #gr .big { font-size: calc(30px * var(--k)); }
   #gr .tdrag { fill: var(--drag); }
   #gr .fadein { animation: gt-fade .5s ease both; }
+  #gr .late { animation: gt-fade .4s ease .75s both; }
   @keyframes gt-fade { from { opacity: 0; } }
   #gr .slide { animation: gt-slide .9s cubic-bezier(.45, 0, .3, 1) both; }
   @keyframes gt-slide { from { transform: translate(var(--dx), var(--dy)); } }
@@ -25,24 +26,34 @@
                   font: 800 26px/1 var(--font); cursor: pointer; touch-action: manipulation; padding: 0; }
   .gt-pm button:hover:not(:disabled) { background: var(--drag-fill); }
   .gt-pm button:disabled { opacity: .3; cursor: default; }
+  .gt-pm var { font: italic 700 26px Georgia, serif; color: var(--drag); min-width: 16px; text-align: right; }
+  .gt-pm var:empty { display: none; }
+  @media (max-width: 600px) { .gt-pm { gap: 5px; } .gt-pm button { width: 40px; height: 42px; font-size: 22px; } .gt-pm var { font-size: 22px; min-width: 12px; } }
   .gt-pm button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   .ill-work li { padding: 6px 11px; margin-bottom: 6px; }
-  .ill-work .mth { font-size: clamp(15px, 1.35vw, 19px); }
+  .ill-work .mth { font-size: calc(clamp(15px, 1.35vw, 19px) * var(--wf, 1)); }
+  .ill-work .lab { font-size: calc(.85rem * var(--wf, 1)); }
+  .wm-box { height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+  #workm *, #workm li { animation: none !important; }
+  #gr .d-helper { fill: var(--helper); }
   .ill-work .mth.in, .ill-work li.in { animation: ill-up .45s ease both; }
   .ill-work li:not(.in) { animation: none; }
   .ill-work .r1 { color: var(--r1); } .ill-work .r2 { color: var(--r2); } .ill-work .dg { color: var(--drag); } .ill-work .q { color: var(--muted); }
-  .pt { width: 100%; border-collapse: collapse; font-weight: 800; font-variant-numeric: tabular-nums; font-size: clamp(15px, 1.35vw, 19px); }
+  .pt { width: 100%; border-collapse: collapse; font-weight: 800; font-variant-numeric: tabular-nums; font-size: calc(clamp(15px, 1.35vw, 19px) * var(--wf, 1)); }
   .pt td { padding: 2px 3px; white-space: nowrap; }
+  .pt.many { font-size: calc(clamp(13px, 1.12vw, 16px) * var(--wf, 1)); }
+  .pt td.mut, .pt .mut { color: var(--muted); }
+  .ill-work .ok { color: var(--ok); }
   .pt td.n { width: 1.6em; } .pt td.a { color: var(--muted); width: 1.2em; text-align: center; }
   .pt tr.ask td { background: var(--accent-soft); }
   .pt tr.in td { animation: ill-up .45s ease both; }
   .pt .in { animation: ill-up .45s ease both; }
-  .map { font-size: clamp(17px, 1.6vw, 22px) !important; }
+  .map { font-size: calc(clamp(17px, 1.6vw, 22px) * var(--wf, 1)) !important; }
   .rule-list { margin: 0; padding: 0; list-style: none; text-align: left; }
   .rule-list li { padding: 8px 0; border-bottom: 1px solid var(--line); }
   .rule-list .f { display: block; font-size: 1.2rem; font-weight: 800; }
   .rule-list .f i { font-family: Georgia, serif; }
-  @media (prefers-reduced-motion: reduce) { #gr .fadein, #gr .slide, .ill-work .in { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { #gr .late, #gr .fadein, #gr .slide, .ill-work .in { animation: none; } }
 </style>
 </head>
 <body>
@@ -63,10 +74,12 @@
     <div class="ill-stagebox">
       <div class="ill-stagewrap" id="wrap" style="--ar: 1000 / 760">
         <svg id="gr" class="ill-stage" viewBox="0 0 1000 760" role="img" aria-label="A graph and its points on a grid"></svg>
-        <div class="ill-at off" id="pm"><div class="gt-pm"><button id="pmMinus" aria-label="smaller">−</button><button id="pmPlus" aria-label="bigger">+</button></div></div>
+        <div class="ill-at off" id="pm0"><div class="gt-pm"><var class="pl"></var><button class="mn" aria-label="smaller">−</button><button class="pl2" aria-label="bigger">+</button></div></div>
+        <div class="ill-at off" id="pm1"><div class="gt-pm"><var class="pl"></var><button class="mn" aria-label="smaller">−</button><button class="pl2" aria-label="bigger">+</button></div></div>
+        <div class="ill-at off" id="pm2"><div class="gt-pm"><var class="pl"></var><button class="mn" aria-label="smaller">−</button><button class="pl2" aria-label="bigger">+</button></div></div>
       </div>
     </div>
-    <aside class="ill-side" id="side" aria-label="Points and working"><ol class="ill-work" id="work" aria-live="polite"></ol></aside>
+    <aside class="ill-side" id="side" aria-label="Points and working"><ol class="ill-work" id="work" aria-live="polite"></ol><div class="wm-box" aria-hidden="true"><ol class="ill-work" id="workm"></ol></div></aside>
     <div class="ill-pop" id="rule" hidden><div class="card"><button class="x" aria-label="Close">×</button><h2>The rule</h2><ul class="rule-list" id="ruletext"></ul></div></div>
   </div>
 
@@ -83,65 +96,133 @@ const $ = id => document.getElementById(id), svg = $('gr'), { el, label } = Illu
 const XMIN = -11, XMAX = 11, YMIN = -6, YMAX = 9;
 const M = s => String(s).replace(/-/g, '−');
 const num = v => { let r = Math.round(v * 100) / 100; if (Object.is(r, -0)) r = 0; return M(String(r)); };
-const pr = (p, c) => `(${num(p[0])}, ${num(p[1])})`;
+const pr = p => `(${num(p[0])}, ${num(p[1])})`;
 const wrap = u => u === 'x' ? 'x' : `(${u})`;
+const fr = v => v === 0.5 ? '½' : v === -0.5 ? '−½' : num(v);              // a coefficient as written in a formula
+const coef = a => a === 1 ? '' : a === -1 ? '−' : fr(a);                     // 2f(x), −f(x), ½f(x)
+const pm = v => (v < 0 ? ' − ' : ' + ') + num(Math.abs(v));                  // " + 3", " − 3"
+const xin = h => h === 0 ? 'x' : 'x' + (h < 0 ? ' + ' : ' − ') + num(Math.abs(h));   // x − h
+const bx = b => (b === 1 ? '' : b === -1 ? '−' : fr(b)) + 'x';               // bx
+const par = v => v < 0 ? `(${num(v)})` : num(v);
+const on = p => p[0] >= XMIN - 1e-9 && p[0] <= XMAX + 1e-9 && p[1] >= YMIN - 1e-9 && p[1] <= YMAX + 1e-9;
+const PRIME = ['', '′', '″', '‴'];
 
-/* ---------- parent graphs f: formula, exact function, 3 key points (chosen so they stay on screen for every allowed number) ---------- */
+/* ---------- parent graphs f: formula, exact function, 3 key points (on screen for the default numbers) ---------- */
 const PARENTS = [
-  { id: 'sq', menu: 'f(x) = x²', fx: 'x²', f: x => x * x, br: [[-25, 25]], pts: [[-2, 4], [0, 0], [1, 1]], form: u => `${wrap(u)}²` },
-  { id: 'abs', menu: 'f(x) = |x|', fx: '|x|', f: x => Math.abs(x), br: [[-25, 25]], pts: [[-3, 3], [0, 0], [2, 2]], form: u => `|${u}|` },
+  { id: 'sq', menu: 'f(x) = x²', fx: 'x²', f: x => x * x, br: [[-25, 25]], pts: [[-2, 4], [0, 0], [1, 1]], form: u => `${wrap(u)}²`, even: true },
+  { id: 'abs', menu: 'f(x) = |x|', fx: '|x|', f: x => Math.abs(x), br: [[-25, 25]], pts: [[-3, 3], [0, 0], [2, 2]], form: u => `|${u}|`, even: true },
   { id: 'sqrt', menu: 'f(x) = √x', fx: '√x', f: x => Math.sqrt(x), br: [[0, 25]], pts: [[0, 0], [1, 1], [4, 2]], form: u => u === 'x' ? '√x' : `√(${u})` },
-  { id: 'cube', menu: 'f(x) = x³', fx: 'x³', f: x => x * x * x, br: [[-25, 25]], pts: [[-1, -1], [0, 0], [1, 1]], form: u => `${wrap(u)}³` },
-  { id: 'rec', menu: 'f(x) = 1/x', fx: '1/x', f: x => 1 / x, br: [[-25, -0.03], [0.03, 25]], pts: [[-1, -1], [1, 1], [2, 0.5]], form: u => `1/${wrap(u)}`, asym: true },
+  { id: 'cube', menu: 'f(x) = x³', fx: 'x³', f: x => x * x * x, br: [[-25, 25]], pts: [[-1, -1], [0, 0], [1, 1]], form: u => `${wrap(u)}³`, odd: true },
+  { id: 'rec', menu: 'f(x) = 1/x', fx: '1/x', f: x => 1 / x, br: [[-25, -0.02], [0.02, 25]], pts: [[-1, -1], [1, 1], [2, 0.5]], form: u => `1/${wrap(u)}`, asym: true, odd: true },
   { id: 'zig', menu: 'Mystery shape', fx: null, poly: [[-4, 0], [-2, 3], [1, -1], [3, 2], [5, 0]], pts: [[-2, 3], [1, -1], [3, 2]] }];
+/* a·f(u) written out: 2x², −|x − 1|, 2/(x − 1) */
+const aForm = (P, a, u) => P.id === 'rec' ? (a === 1 ? '' : a === -1 ? '−' : '') + (Math.abs(a) === 1 ? '1' : num(a)) + '/' + wrap(u) : coef(a) + P.form(u);
 
-/* ---------- activities: a mapping of points (x, y) → (x′, y′) with ONE number to change ---------- */
-const sgn = v => v < 0 ? ' − ' : ' + ';
+/* ---------- the numbers the student changes (lists, so − / + steps through nice values) ---------- */
+const R = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+const LISTS = { k: R(-5, 5), h: R(-5, 5), a: [-3, -2, -1, -0.5, 0.5, 1, 2, 3], b: [-2, -1, -0.5, 0.5, 1, 2] };
+const ID = { k: 0, h: 0, a: 1, b: 1 };
+
+/* ---------- moves ("stages"): each maps a point (x, y) → (x′, y′) ---------- */
+const ST = {
+  up: { map: (p, V) => [p[0], p[1] + V.k], rule: V => [['y = f(x)'], [pm(V.k), 'k']], ask: () => 'Where does A go?',
+        move: V => V.k === 0 ? 'A stays where it is' : `A moves ${V.k > 0 ? 'up' : 'down'} ${num(Math.abs(V.k))}`, bc: () => 'B and C move too',
+        why: (a, b, V) => `y: ${num(a[1])}${pm(V.k)} = ${num(b[1])}`, mapping: V => `(x, y) → (x, <span class="dg">y${pm(V.k)}</span>)`,
+        arrow: V => (V.k < 0 ? '−' : '+') + num(Math.abs(V.k)), gform: (P, V) => P.form('x') + pm(V.k) },
+  side: { map: (p, V) => [p[0] + V.h, p[1]], rule: V => [['y = f(x'], [V.h === 0 ? ' − 0' : xin(V.h).slice(1), 'h'], [')']],
+        ask: V => V.h === 0 ? 'Where does A go?' : `x ${V.h < 0 ? '+' : '−'} ${num(Math.abs(V.h))}: left or right?`,
+        move: V => V.h === 0 ? 'A stays where it is' : `A moves ${V.h > 0 ? 'right' : 'left'} ${num(Math.abs(V.h))}!`, bc: () => 'B and C move too',
+        why: (a, b, V, g) => `${g}(${num(b[0])}) = f(${num(b[0])}${V.h < 0 ? ' + ' : ' − '}${num(Math.abs(V.h))}) = f(${num(a[0])}) = ${num(a[1])}`,
+        mapping: V => `(x, y) → (<span class="dg">x${pm(V.h)}</span>, y)`, arrow: V => (V.h < 0 ? '−' : '+') + num(Math.abs(V.h)), gform: (P, V) => P.form(xin(V.h)) },
+  refX: { map: p => [p[0], -p[1]], rule: () => [['y = '], ['−', 'k'], ['f(x)']], ask: () => 'Where does A go?', move: () => 'A flips over the x-axis',
+        bc: () => 'B and C flip too', why: (a, b) => `y: ${num(a[1])} → ${num(b[1])}`, mapping: () => '(x, y) → (x, <span class="dg">−y</span>)', arrow: () => '', gform: P => aForm(P, -1, 'x') },
+  refY: { map: p => [-p[0], p[1]], rule: () => [['y = f('], ['−', 'k'], ['x)']], ask: () => 'Where does A go now?', move: () => 'A flips over the y-axis',
+        bc: () => 'B and C flip over too', why: (a, b) => `x: ${num(a[0])} → ${num(b[0])}`, mapping: () => '(x, y) → (<span class="dg">−x</span>, y)', arrow: () => '', gform: P => P.form('−x') },
+  strA: { map: (p, V) => [p[0], V.a * p[1]], rule: V => [['y = '], [coef(V.a) || '1', 'a'], ['f(x)']], ask: () => 'Where does A go?',
+        move: V => `A: y × ${par(V.a)}`, bc: V => `B and C: y × ${par(V.a)} too`, why: (a, b, V) => `y: ${num(a[1])} × ${par(V.a)} = ${num(b[1])}`,
+        mapping: V => `(x, y) → (x, <span class="dg">${coef(V.a)}y</span>)`, arrow: V => '×' + fr(V.a), gform: (P, V) => aForm(P, V.a, 'x') },
+  strB: { map: (p, V) => [p[0] / V.b, p[1]], rule: V => [['y = f('], [bx(V.b).slice(0, -1) || '1', 'b'], ['x)']], ask: () => 'x × 2 or x ÷ 2?',
+        move: V => `A: x ÷ ${par(V.b)}!`, bc: V => `B and C: x ÷ ${par(V.b)} too`,
+        why: (a, b, V, g) => `${g}(${num(b[0])}) = f(${fr(V.b)} × ${par(b[0])}) = f(${num(a[0])}) = ${num(a[1])}`,
+        mapping: V => `(x, y) → (<span class="dg">x ÷ ${par(V.b)}</span>, y)`, arrow: V => '÷' + fr(V.b), gform: (P, V) => P.form(bx(V.b)) }
+};
+/* combine: the same moves, with their own captions */
+const C = (base, extra) => Object.assign({}, ST[base], extra);
+
+/* ---------- activities. steps: one new thing per Next (step table approved by Minh in steps.md) ---------- */
+const STD = s => ['rule' + s, 'ask' + s, 'moveA' + s, 'moveBC' + s, 'graph' + s, 'map' + s];
 const ACTS = [
-  { id: 'up', menu: '1 · Shift up / down', key: 'k', def: 3, min: -5, max: 5,
-    map: (p, n) => [p[0], p[1] + n],
-    rule: n => [['y = f(x)', ''], [sgn(n) + num(Math.abs(n)), 'n']],
-    gform: (P, n) => P.form('x') + sgn(n) + num(Math.abs(n)),
-    why: (a, b, n) => `y: ${num(a[1])}${sgn(n)}${num(Math.abs(n))} = ${num(b[1])}`,
-    mapping: n => `(x, y) → (x, <span class="dg">y${sgn(n)}${num(Math.abs(n))}</span>)`,
-    move: n => n === 0 ? 'A stays where it is' : `A moves ${n > 0 ? 'up' : 'down'} ${num(Math.abs(n))}`,
-    arrow: n => (n < 0 ? '−' : '+') + num(Math.abs(n)),
-    ask: () => 'Where does A go?',
-    card: '<span class="f">y = f(<i>x</i>) + <i>k</i></span>The graph moves <b>up</b> k (down if k is negative).<br>Every point: (<i>x</i>, <i>y</i>) → (<i>x</i>, <i>y</i> + <i>k</i>)' },
-  { id: 'side', menu: '2 · Shift left / right', key: 'h', def: 2, min: -5, max: 5,
-    map: (p, n) => [p[0] + n, p[1]],
-    rule: n => [['y = f(x', ''], [(n < 0 ? ' + ' : ' − ') + num(Math.abs(n)), 'n'], [')', '']],
-    gform: (P, n) => P.form('x' + (n < 0 ? ' + ' : ' − ') + num(Math.abs(n))),
-    why: (a, b, n) => `g(${num(b[0])}) = f(${num(b[0])}${n < 0 ? ' + ' : ' − '}${num(Math.abs(n))}) = f(${num(a[0])}) = ${num(a[1])}`,
-    mapping: n => `(x, y) → (<span class="dg">x${sgn(n)}${num(Math.abs(n))}</span>, y)`,
-    move: n => n === 0 ? 'A stays where it is' : `A moves ${n > 0 ? 'right' : 'left'} ${num(Math.abs(n))}!`,
-    arrow: n => (n < 0 ? '−' : '+') + num(Math.abs(n)),
-    ask: n => n === 0 ? 'Where does A go?' : `x ${n < 0 ? '+' : '−'} ${num(Math.abs(n))}: left or right?`,
-    card: '<span class="f">y = f(<i>x</i> − <i>h</i>)</span>The graph moves <b>right</b> h (left if h is negative). <b>x − 2 moves RIGHT 2</b>: the new graph needs x − 2 to be the old x.<br>Every point: (<i>x</i>, <i>y</i>) → (<i>x</i> + <i>h</i>, <i>y</i>)' }];
+  { id: 'up', menu: '1 · Shift up / down', V: { k: 3 }, stages: [ST.up], steps: ['f', 'pts', ...STD(1), 'try:k'], tries: { k: V => `Your turn: change the ${num(Math.abs(V.k))}` },
+    card: '<span class="f">y = f(<i>x</i>) + <i>k</i></span>The graph moves <b>up</b> k (down if k is negative). (<i>x</i>, <i>y</i>) → (<i>x</i>, <i>y</i> + <i>k</i>)' },
+  { id: 'side', menu: '2 · Shift left / right', V: { h: 2 }, stages: [ST.side], steps: ['f', 'pts', ...STD(1), 'try:h'], tries: { h: V => `Your turn: change the ${num(Math.abs(V.h))}` },
+    card: '<span class="f">y = f(<i>x</i> − <i>h</i>)</span>The graph moves <b>right</b> h (left if h is negative): x − 2 moves RIGHT 2. (<i>x</i>, <i>y</i>) → (<i>x</i> + <i>h</i>, <i>y</i>)' },
+  { id: 'refl', menu: '3 · Reflect', V: {}, stages: [ST.refX, ST.refY], from: [0, 0], steps: ['f', 'pts', ...STD(1), ...STD(2)], tries: {},
+    card: '<span class="f">y = −f(<i>x</i>)</span>Flip over the <b>x-axis</b>: (<i>x</i>, <i>y</i>) → (<i>x</i>, −<i>y</i>)<span class="f">y = f(−<i>x</i>)</span>Flip over the <b>y-axis</b>: (<i>x</i>, <i>y</i>) → (−<i>x</i>, <i>y</i>)' },
+  { id: 'str', menu: '4 · Stretch', V: { a: 2, b: 2 }, stages: [ST.strA, ST.strB], from: [0, 0], steps: ['f', 'pts', ...STD(1), ...STD(2), 'try:a', 'try:b'],
+    tries: { a: () => 'Change a in a·f(x)', b: () => 'Change b in f(bx)' },
+    card: '<span class="f">y = <i>a</i>·f(<i>x</i>)</span>Stretch <b>up and down</b> by a: (<i>x</i>, <i>y</i>) → (<i>x</i>, <i>a</i><i>y</i>)<span class="f">y = f(<i>b</i><i>x</i>)</span>Squeeze <b>sideways</b> by 1/b — f(2x) makes the graph <b>half</b> as wide: (<i>x</i>, <i>y</i>) → (<i>x</i> ÷ <i>b</i>, <i>y</i>)' },
+  { id: 'c2', menu: '5a · Combine a·f(x) + k', V: { a: 2, k: -3 }, chain: true, other: true,
+    stages: [C('strA', { move: V => `First: × ${fr(V.a)}`, bc: () => 'After the stretch: graph g' }), C('up', { move: V => `Then: ${pm(V.k).trim()}`, bc: () => 'Then the shift: graph h' })],
+    whole: V => [['y = '], [coef(V.a) || '1', 'a'], ['f(x)'], [pm(V.k), 'k']],
+    steps: ['f', 'pts', 'rule', 'order', 'moveA1', 'moveBC1', 'moveA2', 'moveBC2', 'other', 'mapAll', 'try:a', 'try:k'], tries: { a: () => 'Change a (the stretch)', k: () => 'Change k (the shift)' },
+    card: '<span class="f">y = <i>a</i>·f(<i>x</i>) + <i>k</i></span><b>First</b> stretch by a, <b>then</b> move up k: (<i>x</i>, <i>y</i>) → (<i>x</i>, <i>a</i><i>y</i> + <i>k</i>). The other order gives <i>a</i>(<i>y</i> + <i>k</i>) — a different graph.' },
+  { id: 'c3', menu: '5b · Combine a·f(x − h) + k', V: { a: 2, h: 1, k: -3 }, chain: true, fadeOld: true,
+    stages: [C('side', { move: V => `First: ${xin(V.h)} → ${V.h >= 0 ? 'right' : 'left'} ${num(Math.abs(V.h))}`, bc: () => 'The first new graph' }),
+             C('strA', { move: V => `Then: y × ${par(V.a)}`, bc: () => 'The second new graph' }),
+             C('up', { move: V => `Last: ${pm(V.k).trim()}`, bc: () => 'The last new graph' })],
+    whole: V => [['y = '], [coef(V.a) || '1', 'a'], ['f('], [V.h === 0 ? 'x − 0' : xin(V.h), 'h'], [')'], [pm(V.k), 'k']],
+    steps: ['f', 'pts', 'rule', 'moveA1', 'moveBC1', 'moveA2', 'moveBC2', 'moveA3', 'moveBC3', 'mapAll', 'try:h', 'try:a', 'try:k'],
+    tries: { h: () => 'Your turn: change h', a: () => 'Your turn: change a', k: () => 'Your turn: change k' },
+    card: '<span class="f">y = <i>a</i>·f(<i>x</i> − <i>h</i>) + <i>k</i></span>Move <b>right</b> h, stretch by a, move <b>up</b> k: (<i>x</i>, <i>y</i>) → (<i>x</i> + <i>h</i>, <i>a</i><i>y</i> + <i>k</i>)' },
+  { id: 'turn', menu: '6 · Match it', V: { a: 1, h: 0, k: 0 }, turn: true, stages: [], steps: ['target', 'try:k', 'try:h', 'try:a'],
+    whole: V => [['y = '], [fr(V.a), 'a'], ['·f('], [V.h === 0 ? 'x − 0' : xin(V.h), 'h'], [')'], [pm(V.k).replace(' + 0', ' + 0'), 'k']],
+    tries: { k: () => 'Up or down?', h: () => 'Left or right?', a: () => 'Stretch or flip?' },
+    card: '<span class="f">Match the dashed graph</span>Change k (up / down), h (left / right) and a (stretch, or flip with a negative a) until your green graph sits on the dashed one.' }];
+ACTS.forEach(a => { a.keys = Object.keys(a.V); if (!a.from) a.from = a.stages.map((_, i) => i); });   // chain: stage s starts from stage s − 1
 
-/* steps: one new thing per Next (step table approved in steps.md) */
-const STEP_IDS = ['f', 'pts', 'rule', 'ask', 'moveA', 'moveBC', 'graph', 'map', 'try'];
-let PI = 0, AI = 0, n = ACTS[0].def, prevStep = 0, stepAnim = false;
+let PI = 0, AI = 0, V = Object.assign({}, ACTS[0].V), T = null, prevStep = 0, stepAnim = false;
 const A = () => ACTS[AI], PAR = () => PARENTS[PI];
-const caps = () => [() => 'The graph of f', () => 'Three points on f', () => 'The rule: ' + A().rule(n).map(r => r[0]).join('').replace(/  +/g, ' '),
-  () => A().ask(n), () => A().move(n), () => 'B and C move too', () => 'The new graph g', () => 'Every point does the same',
-  () => `Your turn: change the ${num(Math.abs(n))}`];
-const cur = () => Illus.current ? Illus.current.step : 0;
-const has = id => STEP_IDS.indexOf(id) <= cur();
+let FORCE = null;   // used only to measure the right column at the last step
+const cur = () => FORCE !== null ? FORCE : Illus.current ? Illus.current.step : 0;
+const has = id => { const i = A().steps.indexOf(id); return i > -1 && i <= cur(); };
+const sid = () => A().steps[cur()];
+const gname = s => A().turn ? 'g' : ['f', 'g', 'h', 'q'][s];
+const graphOn = s => A().chain ? has('moveBC' + s) : has('graph' + s);
+const stripSeg = segs => segs.map(([t, c]) => [t, c ? 'n' : '']);
+function caps() {
+  const a = A(), st = a.stages;
+  return a.steps.map(id => () => {
+    const m = id.match(/^(rule|ask|moveA|moveBC|graph|map)(\d)$/);
+    if (m) { const s = +m[2], S = st[s - 1];
+      return { rule: () => (s > 1 ? 'Now: ' : 'The rule: ') + S.rule(V).map(r => r[0]).join(''), ask: () => S.ask(V), moveA: () => S.move(V), moveBC: () => S.bc(V),
+               graph: () => `The new graph ${gname(s)}`, map: () => s === 1 ? 'Every point does the same' : 'Every point, the same way' }[m[1]](); }
+    if (id.startsWith('try:')) return a.tries[id.slice(4)](V);
+    return { f: 'The graph of f', pts: 'Three points on f', rule: 'The rule: ' + (a.whole ? a.whole(V).map(r => r[0]).join('') : ''),
+      order: `First × ${fr(V.a)} or ${pm(V.k).trim()}?`, other: 'Other order: different!', mapAll: 'Every point does the same', target: 'Match the dashed graph' }[id];
+  });
+}
 
-/* ---------- layout (viewBox units). Gaps grow with the phone factor k; space for the rule strip is kept from the start. ---------- */
+/* ---------- layout (viewBox units). The strip above the grid holds the rule and the − / + controls; its size depends on the activity, never on the step. ---------- */
 const W = 1000; let L = {}, H = 760;
 function layout(k, scale) {
-  const pmW = 112 / scale, pmH = 48 / scale, strip = Math.max(34 * k + 34, pmH + 22);
-  const lm = 24 * k + 22, bm = 18 * k + 18, U = (W - lm - 14) / (XMAX - XMIN);
-  L = { k, scale, strip, lm, U, top: strip, left: lm, right: lm + U * (XMAX - XMIN), bottom: strip + U * (YMAX - YMIN), pmX: W - 14 - pmW / 2, pmW };
+  const keys = A().keys, nC = keys.length, gap = 14 / scale;
+  [0, 1, 2].forEach(i => { const b = $('pm' + i); b.style.display = i < nC ? '' : 'none'; b.querySelector('.pl').textContent = nC > 1 || A().turn ? keys[i] || '' : ''; });
+  const ws = [0, 1, 2].map(i => i < nC ? $('pm' + i).offsetWidth / scale : 0), pmH = ($('pm0').offsetHeight || 48) / scale, pmW = Math.max(...ws);
+  const fW = ({ up: 7, side: 7, refl: 13, str: 13, c2: 10, c3: 14, turn: 15 }[A().id]) * 30 * .62 * k;     // widest rule, roughly
+  const ctlW = Math.max(0, ws.reduce((x, y) => x + y, 0) + (nC - 1) * gap), rows = fW + ctlW + 60 > W - 30 ? 2 : 1;
+  const row1 = Math.max(34 * k + 34, pmH + 22), strip = rows === 1 ? row1 : 34 * k + 28 + pmH + 16;
+  const lm = 28 * k + 26, bm = 22 * k + 24, U = (W - lm - 14) / (XMAX - XMIN);
+  L = { k, scale, strip, rows, lm, U, top: strip, left: lm, right: lm + U * (XMAX - XMIN), bottom: strip + U * (YMAX - YMIN), pmW, ctlW };
+  L.fx = rows === 1 ? W - 14 - ctlW - 22 / scale : W / 2;   // formula: right end (1 row) or centre (2 rows)
+  L.fy = rows === 1 ? strip / 2 + 2 : 17 * k + 14;
   H = Math.round(L.bottom + bm);
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); $('wrap').style.setProperty('--ar', `${W} / ${H}`);
-  Illus.place($('pm'), L.pmX, (strip - pmH) / 2, W, H);
+  const x0 = rows === 1 ? W - 14 - ctlW : (W - ctlW) / 2, y0 = rows === 1 ? (strip - pmH) / 2 : strip - pmH - 10;
+  let xx = x0; [0, 1, 2].forEach(i => { if (i < nC) Illus.place($('pm' + i), xx + ws[i] / 2, y0, W, H); xx += ws[i] + gap; });
 }
 const X = x => L.left + (x - XMIN) * L.U, Y = y => L.top + (YMAX - y) * L.U;
 
-/* ---------- maths: sample f exactly, map every point, clip to the grid (no line across an asymptote: branches are separate) ---------- */
+/* ---------- maths: sample f exactly, map every point, clip to the grid (1/x: two branches, never a line across the asymptote) ---------- */
 function parentRuns(P) {
   if (P.poly) return [P.poly.map(p => p.slice())];
   return P.br.map(([a, b]) => { const r = []; for (let i = 0, N = Math.ceil((b - a) / 0.02); i <= N; i++) { const x = a + (b - a) * i / N; r.push([x, P.f(x)]); } return r; });
@@ -155,31 +236,63 @@ function clipSeg(p, q) {        // Liang–Barsky on the grid rectangle
 }
 function clipRuns(runs) {
   const out = [];
-  runs.forEach(r => { let curRun = null;
+  runs.forEach(r => { let c0 = null;
     for (let i = 1; i < r.length; i++) { const c = clipSeg(r[i - 1], r[i]);
-      if (!c) { curRun = null; continue; }
-      if (!curRun || c[2]) { curRun = [c[0]]; out.push(curRun); }
-      curRun.push(c[1]); if (c[3]) curRun = null; } });
+      if (!c) { c0 = null; continue; }
+      if (!c0 || c[2]) { c0 = [c[0]]; out.push(c0); }
+      c0.push(c[1]); if (c[3]) c0 = null; } });
   return out.filter(r => r.length > 1);
 }
 const pathD = runs => runs.map(r => 'M' + r.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('L')).join('');
-const mapRuns = (runs, fn) => runs.map(r => r.map(fn));
+const turnMap = (p, U) => [p[0] + U.h, U.a * p[1] + U.k];
 function model() {
-  const P = PAR(), act = A(), mp = p => act.map(p, n), base = parentRuns(P);
-  return { P, act, f: clipRuns(base), g: clipRuns(mapRuns(base, mp)), pts: P.pts, img: P.pts.map(mp),
-    asym: P.asym ? { x: act.map([0, 0], n)[0], y: act.map([0, 0], n)[1] } : null, ends: P.poly ? [P.poly[0], P.poly[P.poly.length - 1]] : null };
+  const P = PAR(), a = A(), base = parentRuns(P), pts = [P.pts], raw = [base];
+  a.stages.forEach((S, i) => { const fr0 = a.from[i]; pts.push(pts[fr0].map(p => S.map(p, V))); raw.push(raw[fr0].map(r => r.map(p => S.map(p, V)))); });
+  if (a.turn) { pts.push(P.pts.map(p => turnMap(p, V))); raw.push(base.map(r => r.map(p => turnMap(p, V)))); }
+  const md = { P, a, pts, runs: raw.map(clipRuns), ends: P.poly ? pts.map((_, s) => [0, P.poly.length - 1].map(j => mapChain(P.poly[j], s))) : null };
+  const last = pts.length - 1;
+  md.asym = P.asym ? pts.map((_, s) => mapChain([0, 0], s)) : null;
+  if (a.other) { const oth = p => [p[0], V.a * (p[1] + V.k)]; md.other = { pt: oth(P.pts[0]), runs: clipRuns(base.map(r => r.map(oth))) }; }
+  if (a.turn && T) { md.target = { pts: P.pts.map(p => turnMap(p, T)), runs: clipRuns(base.map(r => r.map(p => turnMap(p, T)))) };
+    md.match = matches(); }
+  md.last = last;
+  return md;
 }
-Illus.model = model;   // for the maths check script
+/* where a point of f ends up after stage s (following the chain) */
+function mapChain(p, s) {
+  const a = A(); if (s === 0) return p.slice();
+  if (a.turn) return turnMap(p, V);
+  return a.stages[s - 1].map(mapChain(p, a.from[s - 1]), V);
+}
+function matches() { if (!T) return false; const P = PAR(), xs = P.poly ? P.poly.map(p => p[0]) : [-3, -2, -1.5, -1, -.5, .5, 1, 1.5, 2, 3, 4];
+  return (P.poly ? P.poly : xs.filter(x => !(P.id === 'sqrt' && x < 0)).map(x => [x, P.f(x)])).every(p => { const a = turnMap(p, V), b = turnMap(p, T); return Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9; }); }
+Illus.model = model;
 
-/* ---------- labels: one place for every label, worked out for the LAST step, so nothing jumps between steps ---------- */
+/* what is shown at the current step: which stages' points / arrows / graphs */
+function vis() {
+  const a = A(), n = a.stages.length + (a.turn ? 1 : 0), o = { pts: a.turn || has('pts'), stage: [] };
+  for (let s = 1; s <= n; s++) {
+    if (a.turn) { o.stage[s] = { A: has('try:k'), BC: has('try:k'), graph: has('try:k') }; continue; }
+    o.stage[s] = { A: has('moveA' + s), BC: has('moveBC' + s), graph: graphOn(s) }; }
+  // 5b: only the newest graph stays solid green; older ones turn dashed (Minh 07/12)
+  let newest = 0; for (let s = 1; s <= n; s++) if (o.stage[s].A) newest = s;
+  for (let s = 1; s <= n; s++) o.stage[s].old = !!a.fadeOld && s < newest;
+  o.ask = (sid() || '').startsWith('ask') ? +sid().slice(3) : (sid() === 'order' ? 1 : 0);
+  return o;
+}
+const scls = s => A().turn ? 'r1' : A().fadeOld ? 'r1' : s === 1 ? 'r1' : 'r2';
+
+/* ---------- labels: one place for every label, worked out for the LAST step (so nothing jumps between steps) ---------- */
 function obstacles(md) {
   const ob = [], k = L.k, add = (runs, r) => runs.forEach(run => { for (let i = 1; i < run.length; i++) { const a = [X(run[i - 1][0]), Y(run[i - 1][1])], b = [X(run[i][0]), Y(run[i][1])], d = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.ceil(d / 5));
     for (let j = 0; j <= m; j++) ob.push([a[0] + (b[0] - a[0]) * j / m, a[1] + (b[1] - a[1]) * j / m, r]); } });
   add([[[XMIN, 0], [XMAX, 0]], [[0, YMIN], [0, YMAX]]], 2 * k);
-  add(md.f, 3 * k); add(md.g, 3 * k);
-  if (md.asym) add([[[XMIN, md.asym.y], [XMAX, md.asym.y]], [[md.asym.x, YMIN], [md.asym.x, YMAX]]], 2 * k);
-  md.pts.forEach((p, i) => add([[p, md.img[i]]], 7 * k));   // arrow + its head
-  md.pts.concat(md.img).forEach(p => ob.push([X(p[0]), Y(p[1]), 9 * k]));
+  md.runs.forEach(r => add(r, 3 * k));
+  if (md.other) add(md.other.runs, 3 * k); if (md.target) add(md.target.runs, 3 * k);
+  if (md.asym) md.asym.forEach(c => add([[[XMIN, c[1]], [XMAX, c[1]]], [[c[0], YMIN], [c[0], YMAX]]], 2 * k));
+  for (let s = 1; s < md.pts.length; s++) { const f0 = md.a.turn ? 0 : md.a.from[s - 1]; md.pts[s].forEach((p, i) => { const c = clipSeg(md.pts[f0][i], p); if (c) add([[c[0], c[1]]], 7 * k); }); }
+  if (md.other) { const c = clipSeg(md.pts[0][0], md.other.pt); if (c) add([[c[0], c[1]]], 7 * k); }
+  md.pts.flat().concat(md.other ? [md.other.pt] : []).concat(md.target ? md.target.pts : []).filter(on).forEach(p => ob.push([X(p[0]), Y(p[1]), 9 * k]));
   return ob;
 }
 function placer(md) {
@@ -188,30 +301,27 @@ function placer(md) {
     || boxes.some(c => b.x0 < c.x1 && c.x0 < b.x1 && b.y0 < c.y1 && c.y0 < b.y1);
   const inside = b => b.x0 >= L.left + 2 && b.x1 <= L.right - 2 && b.y0 >= L.top + 2 && b.y1 <= L.bottom - 2;
   const DIRS = [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1], [0, -1], [0, 1], [-.5, -1], [.5, -1], [-.5, 1], [.5, 1], [-1, -.5], [1, -.5], [-1, .5], [1, .5]];
-  /* m = measured ink box of the text drawn at (0, 0). Try around (x, y): distances × dirs, nearest first.
-     Returns the text anchor {x, y, far} (far = needs a leader line back to the dot). */
-  function near(x, y, m, gap, dirs = DIRS, dists = [1, 1.4, 1.9, 2.5, 3.2, 4, 5, 6.5, 8]) {
+  /* m = ink box of the text drawn at (0, 0). Try around (x, y): distances × dirs, nearest first. Far away → a thin leader line back to the dot. */
+  function near(x, y, m, gap, dirs = DIRS, dists = [1, 1.4, 1.9, 2.5, 3.2, 4, 5, 6.5, 8], relax = false) {
     for (const s of dists) for (const [dx, dy] of dirs) {
       const cx = x + dx * (m.w / 2 + gap * s), cy = y + dy * (m.h / 2 + gap * s);
       const b = { x0: cx - m.w / 2 - pad, x1: cx + m.w / 2 + pad, y0: cy - m.h / 2 - pad, y1: cy + m.h / 2 + pad };
       if (!inside(b) || hit(b)) continue;
       const r = { x: cx - m.cx, y: cy - m.cy, b };
-      if (s > 3.3) {           // far from its dot: a thin leader line back to the dot, which must not cross another label
+      if (s > 3.3) {
         const qx = Math.max(b.x0, Math.min(b.x1, x)), qy = Math.max(b.y0, Math.min(b.y1, y)), d = Math.hypot(qx - x, qy - y), k = L.k;
         r.lead = [x + (qx - x) * 10 * k / d, y + (qy - y) * 10 * k / d, qx - (qx - x) * 3 * k / d, qy - (qy - y) * 3 * k / d];
         const seg = []; for (let j = 0; j <= 20; j++) seg.push([r.lead[0] + (r.lead[2] - r.lead[0]) * j / 20, r.lead[1] + (r.lead[3] - r.lead[1]) * j / 20]);
-        if (seg.some(q => boxes.some(c => q[0] > c.x0 - 2 * k && q[0] < c.x1 + 2 * k && q[1] > c.y0 - 2 * k && q[1] < c.y1 + 2 * k))) continue;
+        const mg = 2 * k + 1; if (seg.some(q => boxes.some(c => q[0] > c.x0 - mg && q[0] < c.x1 + mg && q[1] > c.y0 - mg && q[1] < c.y1 + mg))) continue;   // boxes already include the label padding
         seg.forEach(q => ob.push([q[0], q[1], 2 * k]));
       }
       boxes.push(b); return r; }
     return null;
   }
-  const addLine = (a, c, r) => { const d = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.ceil(d / 4)); for (let j = 0; j <= n; j++) ob.push([a[0] + (c[0] - a[0]) * j / n, a[1] + (c[1] - a[1]) * j / n, r]); };
-  return { near, addLine };
+  return { near };
 }
-/* ink box of a label (same measure as the label check): width from getBBox, height from the glyphs */
 const ictx = document.createElement('canvas').getContext('2d');
-function measure(text, cls) {
+function measure(text, cls) {      // ink box of a label (same measure as the label check)
   const t = label(svg, 0, 0, text, cls), b = t.getBBox(), cs = getComputedStyle(t), fs = parseFloat(cs.fontSize);
   ictx.font = `${cs.fontStyle} ${cs.fontWeight} ${fs}px ${cs.fontFamily}`;
   const m = ictx.measureText(text), fa = m.fontBoundingBoxAscent, fd = m.fontBoundingBoxDescent; t.remove();
@@ -219,21 +329,35 @@ function measure(text, cls) {
   return { w: b.width, h: y1 - y0, cx: b.x + b.width / 2, cy: (y0 + y1) / 2 };
 }
 function layoutLabels(md) {
-  const pl = placer(md), k = L.k, out = {}, gap = 9 * k;
-  const ptLab = (key, p, txt) => { const m = measure(txt, 'it'), x = X(p[0]), y = Y(p[1]); out[key] = pl.near(x, y, m, gap) || { x: x + 20 * k, y: y - 20 * k }; };
-  'ABC'.split('').forEach((c, i) => ptLab(c + '1', md.img[i], c + '′'));
-  'ABC'.split('').forEach((c, i) => ptLab(c, md.pts[i], c));
-  if (Math.hypot(md.img[0][0] - md.pts[0][0], md.img[0][1] - md.pts[0][1]) > 0) {
-    const m = measure(md.act.arrow(n), 'sm'), mid = [(X(md.pts[0][0]) + X(md.img[0][0])) / 2, (Y(md.pts[0][1]) + Y(md.img[0][1])) / 2];
-    out.arrow = pl.near(mid[0], mid[1], m, 6 * k, undefined, [1, 1.4, 1.9, 2.5, 3.2]); }
-  /* a graph's name goes near one END of the graph: f at its left end, g at its right end (then further along) */
-  const curveLab = (key, runs, txt, from) => { const m = measure(txt, 'it'), order = [];
-    runs.forEach(r => { const q = from ? r.slice().reverse() : r; let len = 0;
-      q.forEach((p, i) => { if (i) len += Math.hypot(X(p[0]) - X(q[i - 1][0]), Y(p[1]) - Y(q[i - 1][1])); order.push([[X(p[0]), Y(p[1])], len + Math.abs(X(p[0]) - (from ? L.right : L.left)) * .15]); }); });
+  let best = null;
+  for (const v of [0, 1, 2, 3]) { const r = layoutTry(md, v); if (!best || r.misses < best.misses) best = r; if (!r.misses) break; }
+  return best;
+}
+function layoutTry(md, variant) {
+  const pl = placer(md), k = L.k, out = { groups: [], misses: 0 }, gap = 9 * k;
+  /* points on the same spot share ONE label, "B, B′, B″" (each name shows from its own step; hidden names keep their room) */
+  const ents = [];
+  for (let s = 0; s < md.pts.length; s++) 'ABC'.split('').forEach((c, i) => ents.push({ key: c + s, p: md.pts[s][i], txt: c + PRIME[Math.min(s, 3)], s }));
+  if (md.other) ents.push({ key: 'other', p: md.other.pt, txt: 'A*', s: 9 });
+  const groups = new Map();
+  ents.filter(e => on(e.p)).forEach(e => { const g = Math.round(e.p[0] * 1000) + ',' + Math.round(e.p[1] * 1000); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(e); });
+  const sorts = [(a, b) => b.length - a.length || b[b.length - 1].s - a[a.length - 1].s, (a, b) => a[0].s - b[0].s || b.length - a.length,
+    (a, b) => a[0].p[1] - b[0].p[1], (a, b) => b[0].p[1] - a[0].p[1]];
+  const order = [...groups.values()].sort(sorts[variant]);
+  order.forEach(G => { G.sort((a, b) => a.s - b.s); const txt = G.map(e => e.txt).join(', '), m = measure(txt, 'it'), x = X(G[0].p[0]), y = Y(G[0].p[1]);
+    const r = pl.near(x, y, m, gap) || pl.near(x, y, m, gap * .7, undefined, [1, 1.4, 1.9, 2.5, 3.2, 4, 5, 6.5, 8, 10, 12, 14, 17, 21, 26, 32], true) || (out.misses++, { x: x + 20 * k, y: y - 20 * k });
+    r.members = G.map(e => e.key); G.forEach(e => out[e.key] = r); out.groups.push(r); });
+  for (let s = 1; s < md.pts.length; s++) { const S = md.a.stages[s - 1]; if (!S || !S.arrow(V)) continue;
+    const a0 = md.pts[md.a.from[s - 1]][0], a1 = md.pts[s][0]; if (Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) < 1e-9 || !on(a0) || !on(a1)) continue;
+    out['arrow' + s] = pl.near((X(a0[0]) + X(a1[0])) / 2, (Y(a0[1]) + Y(a1[1])) / 2, measure(S.arrow(V), 'sm'), 6 * k, undefined, [1, 1.4, 1.9, 2.5, 3.2]); }
+  /* a graph's name goes near one END of the graph: f at its left end, the others at their right end */
+  const curveLab = (key, runs, txt, right) => { const m = measure(txt, 'it'), order = [];
+    runs.forEach(r => { const q = right ? r.slice().reverse() : r; let len = 0;
+      q.forEach((p, i) => { if (i) len += Math.hypot(X(p[0]) - X(q[i - 1][0]), Y(p[1]) - Y(q[i - 1][1])); order.push([[X(p[0]), Y(p[1])], len + Math.abs(X(p[0]) - (right ? L.right : L.left)) * .15]); }); });
     order.sort((a, b) => a[1] - b[1]);
-    for (let i = 0; i < order.length; i += 4) { const c = pl.near(order[i][0][0], order[i][0][1], m, gap, [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]], [1, 1.5]); if (c) { out[key] = c; return; } }
-  };
-  curveLab('f', md.f, 'f', false); curveLab('g', md.g, 'g', true);
+    for (let i = 0; i < order.length; i += 4) { const c = pl.near(order[i][0][0], order[i][0][1], m, gap, [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]], [1, 1.5]); if (c) { out[key] = c; return; } } };
+  curveLab('f', md.runs[0], 'f', false);
+  for (let s = 1; s < md.runs.length; s++) curveLab('g' + s, md.runs[s], gname(s), true);
   out.x = pl.near(X(XMAX), Y(0), measure('x', 'sm it'), 6 * k, [[-1, -1], [-1, 1]], [1, 1.5, 2.2, 3]);
   out.y = pl.near(X(0), Y(YMAX), measure('y', 'sm it'), 6 * k, [[1, 1], [-1, 1]], [1, 1.5, 2.2, 3]);
   return out;
@@ -241,103 +365,192 @@ function layoutLabels(md) {
 
 /* ---------- picture ---------- */
 function draw() {
-  const md = model(), k = L.k, s = cur(), id = STEP_IDS[s], anim = stepAnim && s > prevStep;
+  const md = model(), k = L.k, s0 = cur(), id = sid(), anim = stepAnim && s0 > prevStep, vv = vis(), a = A();
   svg.innerHTML = '';
-  // grid (background, never moves) + numbers on the edges
   const gg = el('g', { class: 'no-check' }, svg);
   for (let x = XMIN; x <= XMAX; x++) el('line', { x1: X(x), y1: L.top, x2: X(x), y2: L.bottom, class: 'grid' }, gg);
   for (let y = YMIN; y <= YMAX; y++) el('line', { x1: L.left, y1: Y(y), x2: L.right, y2: Y(y), class: 'grid' }, gg);
-  for (let x = XMIN + 1; x < XMAX; x++) if (x % (k > 1.4 ? 4 : 2) === 0) label(svg, X(x), L.bottom + 10 * k + 9, num(x), 'sm t-muted');
-  for (let y = YMIN; y < YMAX; y++) if (y % 2 === 0) label(svg, L.left - 8 * k, Y(y), num(y), 'sm t-muted end');
+  for (let x = XMIN + 1; x < XMAX; x++) if (x % (k > 1.4 ? 4 : 2) === 0) label(svg, X(x), L.bottom + 14 * k + 12, num(x), 'sm t-muted');
+  for (let y = YMIN; y < YMAX; y++) if (y % 2 === 0) label(svg, L.left - 13 * k, Y(y), num(y), 'sm t-muted end');
   el('line', { x1: L.left, y1: Y(0), x2: L.right, y2: Y(0), class: 's-axis' }, svg);
   el('line', { x1: X(0), y1: L.top, x2: X(0), y2: L.bottom, class: 's-axis' }, svg);
-  const lab = layoutLabels(md), fade = (e, when) => { if (anim && id === when) e.classList.add('fadein'); return e; };
-  if (lab.x) label(svg, lab.x.x, lab.x.y, 'x', 'sm t-muted it');
-  if (lab.y) label(svg, lab.y.x, lab.y.y, 'y', 'sm t-muted it');
+  const lab = layoutLabels(md), fade = (e, when) => { if (anim && id === when) e.classList.add('fadein'); return e; }, T_ = (g, o, txt, c) => o && label(g, o.x, o.y, txt, c);
+  const lead = (g, o) => { if (o && o.lead) el('line', { x1: o.lead[0], y1: o.lead[1], x2: o.lead[2], y2: o.lead[3], class: 's-helper s-thin s-solid' }, g); };
+  T_(svg, lab.x, 'x', 'sm t-muted it'); T_(svg, lab.y, 'y', 'sm t-muted it');
+  const wanted = {}, want = (key, cls, when, moved) => { wanted[key] = { cls, fresh: anim && id === when, moved }; };
   // the rule, in the strip above the grid
-  if (has('rule')) {
-    const t = el('text', { x: L.pmX - L.pmW / 2 - 22 * k, y: L.strip / 2 + 2, class: 'lbl big end' }, svg);
-    A().rule(n).forEach(([txt, c]) => el('tspan', { text: txt.replace(/  +/g, ' '), class: c ? 'tdrag' : '' }, t));
-    fade(t, 'rule');
-  }
-  // asymptotes of 1/x (helper) for the new graph
-  if (md.asym && has('graph')) { const g = fade(el('g', {}, svg), 'graph');
-    el('line', { x1: L.left, y1: Y(md.asym.y), x2: L.right, y2: Y(md.asym.y), class: 's-helper' }, g);
-    el('line', { x1: X(md.asym.x), y1: L.top, x2: X(md.asym.x), y2: L.bottom, class: 's-helper' }, g); }
-  // f (given) and g (result 1)
-  el('path', { d: pathD(md.f), class: 's-given', 'stroke-linejoin': 'round' }, svg);
-  if (md.ends) md.ends.forEach(p => Illus.dot(svg, X(p[0]), Y(p[1]), 'd-given', 5));
-  if (lab.f) label(svg, lab.f.x, lab.f.y, 'f', 'it t-given');
-  if (has('graph')) { const g = fade(el('g', {}, svg), 'graph');
-    el('path', { d: pathD(md.g), class: 's-r1', 'stroke-linejoin': 'round' }, g);
-    if (md.ends) md.ends.map(p => A().map(p, n)).forEach(p => Illus.dot(g, X(p[0]), Y(p[1]), 'd-r1', 5));
-    if (lab.g) label(g, lab.g.x, lab.g.y, 'g', 'it t-r1'); }
-  // arrows A → A′ (helper) + the moved points (result 1)
-  const movedAt = i => i === 0 ? 'moveA' : 'moveBC';
-  [0, 1, 2].forEach(i => {
-    if (!has(movedAt(i))) return;
-    const a = md.pts[i], b = md.img[i], ax = X(a[0]), ay = Y(a[1]), bx = X(b[0]), by = Y(b[1]), d = Math.hypot(bx - ax, by - ay);
-    const g = el('g', {}, svg);
-    if (d > 26 * k) { const ux = (bx - ax) / d, uy = (by - ay) / d; Illus.arrow(g, ax + ux * 12 * k, ay + uy * 12 * k, bx - ux * 12 * k, by - uy * 12 * k, 's-helper', 13); }
-    if (i === 0 && lab.arrow) label(g, lab.arrow.x, lab.arrow.y, A().arrow(n), 'sm tdrag');
-    fade(g, movedAt(i));
-    const p = el('g', {}, svg);
-    Illus.dot(p, bx, by, 'd-r1', 7);
-    const L1 = lab['ABC'[i] + '1']; label(p, L1.x, L1.y, 'ABC'[i] + '′', 'it t-r1'); if (L1.lead) el('line', { x1: L1.lead[0], y1: L1.lead[1], x2: L1.lead[2], y2: L1.lead[3], class: 's-helper s-thin s-solid' }, p);
-    if (anim && id === movedAt(i)) { p.style.setProperty('--dx', (ax - bx) + 'px'); p.style.setProperty('--dy', (ay - by) + 'px'); p.classList.add('slide'); }
-  });
-  // the three points of f (given); A is "being asked about" at the question step
-  if (has('pts')) [0, 1, 2].forEach(i => { const p = md.pts[i], c = 'ABC'[i], ask = i === 0 && (id === 'ask'), g = fade(el('g', {}, svg), 'pts');
+  const segs = stripSegs();
+  if (segs.length) { const t = el('text', { x: L.fx, y: L.fy, class: 'lbl big ' + (L.rows === 1 ? 'end' : '') }, svg);
+    segs.forEach(([txt, c]) => c === 'gap' ? el('tspan', { dx: 30 * k, text: '' }, t) : el('tspan', { text: txt, class: { n: 'tdrag', g: 't-r1', h: 't-r2' }[c] || '' }, t)); }
+  // the target (Your turn) and the "other order" graph: helper, dashed
+  if (md.target && md.target.runs.length) { el('path', { d: pathD(md.target.runs), class: 's-helper', 'data-g': 'target', 'stroke-width': 3.2 * k }, svg); }
+  // asymptotes of 1/x for the newest graph shown (helper)
+  let newest = 0; for (let s = 1; s < md.pts.length; s++) if (vv.stage[s].graph) newest = s;
+  if (md.asym && newest) { const c = md.asym[newest], g = el('g', {}, svg);
+    if (c[1] >= YMIN && c[1] <= YMAX) el('line', { x1: L.left, y1: Y(c[1]), x2: L.right, y2: Y(c[1]), class: 's-helper' }, g);
+    if (c[0] >= XMIN && c[0] <= XMAX) el('line', { x1: X(c[0]), y1: L.top, x2: X(c[0]), y2: L.bottom, class: 's-helper' }, g); }
+  // f (given)
+  el('path', { d: pathD(md.runs[0]), class: 's-given', 'stroke-linejoin': 'round', 'data-g': 'f' }, svg);
+  if (md.ends) md.ends[0].filter(on).forEach(p => Illus.dot(svg, X(p[0]), Y(p[1]), 'd-given', 5));
+  T_(svg, lab.f, 'f', 'it t-given');
+  // the new graphs (result 1 green, result 2 blue; 5b: older ones dashed)
+  for (let s = 1; s < md.pts.length; s++) { const st = vv.stage[s]; if (!st.graph) continue;
+    const c = st.old ? 'helper' : scls(s), g = fade(el('g', {}, svg), a.chain ? 'moveBC' + s : 'graph' + s);
+    if (md.runs[s].length) el('path', { d: pathD(md.runs[s]), class: 's-' + c + (st.old ? ' s-thin' : ''), 'stroke-linejoin': 'round', 'data-g': String(s) }, g);
+    if (md.ends && !st.old) md.ends[s].filter(on).forEach(p => Illus.dot(g, X(p[0]), Y(p[1]), 'd-' + c, 5));
+    T_(g, lab['g' + s], gname(s), 'it ' + (st.old ? 't-muted' : 't-' + c)); }
+  if (md.other && has('other')) { const g = fade(el('g', {}, svg), 'other');
+    if (md.other.runs.length) el('path', { d: pathD(md.other.runs), class: 's-helper', 'data-g': 'other', 'stroke-width': 3.2 * k }, g);
+    const a0 = md.pts[0][0], p = md.other.pt; const c = clipSeg(a0, p);
+    if (c && Math.hypot(p[0] - a0[0], p[1] - a0[1]) > 0) Illus.arrow(g, X(c[0][0]), Y(c[0][1]), X(c[1][0]), Y(c[1][1]), 's-helper', 13);
+    if (on(p)) { el('circle', { cx: X(p[0]), cy: Y(p[1]), r: 7 * k, class: 's-helper s-solid', fill: '#fff', 'stroke-width': 3 * k }, g); want('other', 't-muted', 'other'); } }
+  // arrows from each source point + the moved points
+  for (let s = 1; s < md.pts.length; s++) { const st = vv.stage[s], f0 = a.turn ? 0 : a.from[s - 1], S = a.stages[s - 1];
+    [0, 1, 2].forEach(i => {
+      if (!(i === 0 ? st.A : st.BC)) return;
+      const p0 = md.pts[f0][i], p1 = md.pts[s][i], when = a.turn ? 'try:k' : (i === 0 ? 'moveA' : 'moveBC') + s, c = st.old ? 'helper' : scls(s);
+      const g = el('g', {}, svg);
+      if (!a.turn) { const cl = clipSeg(p0, p1), d = Math.hypot(X(p1[0]) - X(p0[0]), Y(p1[1]) - Y(p0[1]));
+        if (cl && d > 26 * k && !st.old) { const ax = X(cl[0][0]), ay = Y(cl[0][1]), bx_ = X(cl[1][0]), by = Y(cl[1][1]), dd = Math.hypot(bx_ - ax, by - ay), ux = (bx_ - ax) / dd, uy = (by - ay) / dd;
+          const sh0 = on(p0) ? 12 * k : 0, sh1 = on(p1) ? 12 * k : 0; if (dd > sh0 + sh1 + 4) Illus.arrow(g, ax + ux * sh0, ay + uy * sh0, bx_ - ux * sh1, by - uy * sh1, 's-helper', 13); }
+        if (i === 0 && !st.old && S.arrow(V)) T_(g, lab['arrow' + s], S.arrow(V), 'sm tdrag'); }
+      fade(g, when);
+      if (!on(p1)) return;
+      const pg = el('g', {}, svg), key = 'ABC'[i] + s;
+      Illus.dot(pg, X(p1[0]), Y(p1[1]), 'd-' + c, st.old ? 5 : 7).setAttribute('data-pt', key);
+      want(key, st.old ? 't-muted' : 't-' + c, when, true);
+      if (anim && id === when && on(p0)) { pg.style.setProperty('--dx', (X(p0[0]) - X(p1[0])) + 'px'); pg.style.setProperty('--dy', (Y(p0[1]) - Y(p1[1])) + 'px'); pg.classList.add('slide'); }
+    }); }
+  // the three points of f (given); the point being asked about is brown
+  if (vv.pts) [0, 1, 2].forEach(i => { const p = md.pts[0][i]; if (!on(p)) return; const c = 'ABC'[i], ask = i === 0 && vv.ask === 1, g = fade(el('g', {}, svg), 'pts');
     Illus.dot(g, X(p[0]), Y(p[1]), ask ? 'd-drag' : 'd-given', ask ? 9 : 7);
-    label(g, lab[c].x, lab[c].y, c, 'it ' + (ask ? 'tdrag' : 't-given')); if (lab[c].lead) el('line', { x1: lab[c].lead[0], y1: lab[c].lead[1], x2: lab[c].lead[2], y2: lab[c].lead[3], class: 's-helper s-thin s-solid' }, g); });
+    want(c + '0', ask ? 'tdrag' : 't-given', 'pts'); });
+  if (vv.ask > 1) { const s = vv.ask, p = md.pts[a.from[s - 1]][0]; if (on(p)) Illus.dot(svg, X(p[0]), Y(p[1]), 'd-drag', 9); }
+  // point labels: one text per spot; names not shown yet are invisible but keep their room
+  lab.groups.forEach(r => { const vis_ = r.members.filter(m => wanted[m]); if (!vis_.length) return;
+    const t = el('text', { x: r.x, y: r.y, class: 'lbl it' }, svg), allNew = vis_.every(m => wanted[m].fresh);
+    r.members.forEach((m, j) => { const w = wanted[m], txt = { other: 'A*' }[m] || m[0] + PRIME[Math.min(+m.slice(1), 3)];
+      const ts = el('tspan', { text: (j ? ', ' : '') + txt, class: w ? w.cls : '' }, t);
+      if (!w) { ts.setAttribute('fill-opacity', 0); ts.setAttribute('stroke-opacity', 0); }
+      else if (w.fresh && !allNew) ts.classList.add(w.moved ? 'late' : 'fadein'); });
+    if (allNew) t.classList.add(vis_.some(m => wanted[m].moved) ? 'late' : 'fadein');
+    lead(svg, r); });
+  if (md.match && has('try:k')) { const m = measure('Match!', ''), g = el('g', { class: 'fadein' }, svg);
+    label(g, L.left + 14 * k + m.w / 2, L.top + 12 * k + m.h / 2 - m.cy, 'Match!', 't-r1'); }
+}
+/* what the strip says at this step */
+function stripSegs() {
+  const a = A(), out = [];
+  if (a.whole) { if (a.turn ? has('try:k') : has('rule')) return stripSeg(a.whole(V)); return out; }
+  a.stages.forEach((S, i) => { const s = i + 1; if (!has('rule' + s)) return;
+    if (a.stages.length > 1) { if (out.length) out.push(['', 'gap']); out.push([gname(s) + ': ', s === 1 ? 'g' : 'h']); }
+    stripSeg(S.rule(V)).forEach(x => out.push(x)); });
+  return out;
 }
 
-/* ---------- right column: the point table + one line per Next ---------- */
+/* ---------- right column: the point table, then ONE box per move (its rule, why A′ is there, the new graph, every point) ---------- */
 let shownTo = -1;
-function work() {
-  const md = model(), s = cur(), act = A(), P = PAR(), fresh = i => s > shownTo && STEP_IDS.indexOf(i) === s ? ' in' : '';
-  let h = `<li class="${fresh('f')}"><span class="lab">The graph f</span><span class="mth">${P.fx ? 'f(<i>x</i>) = ' + P.fx.replace('x', '<i>x</i>') : 'f: a picture only (no formula)'}</span></li>`;
-  if (has('pts')) {
-    h += `<li class="${fresh('pts')}"><span class="lab">Points</span><table class="pt">` + [0, 1, 2].map(i => {
-      const c = 'ABC'[i], movedStep = i ? 'moveBC' : 'moveA', ask = i === 0 && has('ask') && !has('moveA');
-      const img = has(movedStep) ? `<span class="r1${fresh(movedStep)}">${c}′ ${pr(md.img[i])}</span>` : ask ? `<span class="q in">${c}′ (?, ?)</span>` : '';
-      return `<tr class="${ask ? 'ask' : ''}"><td class="n">${c}</td><td>${pr(md.pts[i])}</td><td class="a">${img ? '→' : ''}</td><td>${img}</td></tr>`; }).join('') + '</table></li>';
+function workHtml() {
+  const md = model(), s0 = cur(), a = A(), P = PAR(), vv = vis(), fresh = i => s0 > shownTo && sid() === i ? ' in' : '';
+  const nS = md.pts.length - 1, line = (id, html, cls = '') => `<span class="mth${cls ? ' ' + cls : ''}${fresh(id)}">${html}</span>`;
+  let h = `<li><span class="lab">The graph f</span><span class="mth">${P.fx ? 'f(<i>x</i>) = ' + P.fx.replace('x', '<i>x</i>') : 'f: a picture only (no formula)'}</span></li>`;
+  if (vv.pts) {
+    const cols = []; for (let s = 1; s <= nS; s++) cols.push(s);
+    const cc = s => vv.stage[s].old ? 'mut' : scls(s), many = nS > 1;
+    h += `<li class="${fresh(a.turn ? 'target' : 'pts')}"><span class="lab">Points</span><table class="pt${many ? ' many' : ''}">`
+      + (many ? `<tr><td></td><td class="mut">on f</td>${cols.map(s => `<td class="${cc(s)}">${vv.stage[s].A || vv.ask === s ? 'on ' + gname(s) : ''}</td>`).join('')}</tr>` : '')
+      + [0, 1, 2].map(i => {
+        const c = 'ABC'[i]; let row = `<td class="n">${c}</td><td>${pr(md.pts[0][i])}</td>`;
+        cols.forEach((s, j) => { const st = vv.stage[s], shown = i === 0 ? st.A : st.BC, ask = i === 0 && vv.ask === s && !st.A, nm = many ? '' : c + PRIME[Math.min(s, 3)] + ' ';
+          const txt = shown ? `<span class="${cc(s)}${fresh((i === 0 ? 'moveA' : 'moveBC') + s)}">${nm}${pr(md.pts[s][i])}</span>` : ask ? `<span class="q in">${nm}(?, ?)</span>` : '';
+          row += (!many ? `<td class="a">${txt ? '→' : ''}</td>` : '') + `<td>${txt}</td>`; });
+        return `<tr class="${i === 0 && vv.ask && !vv.stage[vv.ask].A ? 'ask' : ''}">${row}</tr>`; }).join('') + '</table></li>';
   }
-  if (has('rule')) h += `<li class="${fresh('rule')}"><span class="lab">The rule</span><span class="mth">${act.rule(n).map(([t, c]) => c ? `<span class="dg">${t}</span>` : t).join('').replace(/  +/g, ' ')}</span></li>`;
-  if (has('moveA')) h += `<li class="${fresh('moveA')}"><span class="lab">Why A′ is there</span><span class="mth">${act.why(md.pts[0], md.img[0], n)}</span></li>`;
-  if (has('graph')) h += `<li class="${fresh('graph')}"><span class="lab">The new graph</span><span class="mth r1">${P.fx ? 'g(<i>x</i>) = ' + act.gform(P, n) : 'g: same shape, moved'}</span></li>`;
-  if (has('map')) h += `<li class="${fresh('map')}"><span class="lab">Every point</span><span class="mth map">${act.mapping(n)}</span></li>`;
-  $('work').innerHTML = h; shownTo = s;
+  if (a.turn && has('try:k')) h += `<li><span class="lab">Your graph g · target: the dashed graph</span>${line('try:k', rich(a.whole(V)), 'r1')}${md.match ? '<span class="mth ok in">Match! ✓</span>' : ''}</li>`;
+  if (a.whole && !a.turn && has('rule')) h += `<li class="${fresh('rule')}"><span class="lab">The rule</span>${line('rule', rich(a.whole(V)))}</li>`;
+  a.stages.forEach((S, i) => { const s = i + 1, gn = gname(s), f0 = a.from[i], st = vv.stage[s], L_ = [];
+    const show = a.whole ? (st.A || vv.ask === s) : has('rule' + s); if (!show) return;
+    const lab = a.whole ? `Move ${s}` : (a.stages.length > 1 ? `${gn}: ` : 'The rule: ') + S.rule(V).map(r => r[0]).join('');
+    if (st.A) L_.push(line('moveA' + s, `A${PRIME[Math.min(s, 3)]}: ` + S.why(md.pts[f0][0], md.pts[s][0], V, gn)));
+    if (st.graph && P.fx) L_.push(line(a.chain ? 'moveBC' + s : 'graph' + s, `${gn}(<i>x</i>) = ${chainForm(s)}${note(s)}`, st.old ? 'q' : scls(s)));
+    if (has('map' + s)) L_.push(line('map' + s, S.mapping(V), 'map'));
+    h += `<li class="${fresh(a.whole ? 'moveA' + s : 'rule' + s)}"><span class="lab">${lab}</span>${L_.join('')}</li>`; });
+  if (has('other')) { const p = md.pts[0][0], o = md.other.pt;
+    h += `<li class="${fresh('other')}"><span class="lab">Other order: ${pm(V.k).trim()} first, then × ${fr(V.a)}</span>${line('other', `A* = (${num(p[0])}, ${fr(V.a)}(${num(p[1])}${pm(V.k)})) = ${pr(o)}`)}</li>`; }
+  if (has('mapAll')) h += `<li class="${fresh('mapAll')}"><span class="lab">Every point</span>${line('mapAll', `(x, y) → (<span class="dg">${a.keys.includes('h') ? 'x' + pm(V.h) : 'x'}</span>, <span class="dg">${coef(V.a)}y${pm(V.k)}</span>)`, 'map')}</li>`;
+  return h;
 }
+/* the right column must hold every line of the LAST step: if not, its writing gets a little smaller (same size for every step) */
+let fitKey = '';
+function fitWork() {
+  const side = $('side'), m = $('workm');
+  if (window.innerWidth <= 760) { side.style.setProperty('--wf', 1); fitKey = ''; return; }
+  const keep = shownTo; FORCE = A().steps.length - 1; const h = workHtml(); FORCE = null; shownTo = keep;
+  const key = h + '|' + side.clientWidth + 'x' + side.clientHeight; if (key === fitKey) return; fitKey = key;
+  m.innerHTML = h; let wf = 1; side.style.setProperty('--wf', wf);
+  const room = side.clientHeight - 30;
+  while (m.offsetHeight > room && wf > .72) { wf -= .02; side.style.setProperty('--wf', wf.toFixed(2)); }
+}
+function work() { fitWork(); const h = workHtml(); $('work').innerHTML = h; shownTo = cur(); }
+const rich = segs => segs.map(([t, c]) => c ? `<span class="dg">${t}</span>` : t).join('');
+function chainForm(s) {   // formula of the graph after stage s
+  const a = A(), P = PAR();
+  if (a.id === 'c2') return s === 1 ? aForm(P, V.a, 'x') : aForm(P, V.a, 'x') + pm(V.k);
+  if (a.id === 'c3') return s === 1 ? P.form(xin(V.h)) : s === 2 ? aForm(P, V.a, xin(V.h)) : aForm(P, V.a, xin(V.h)) + pm(V.k);
+  return a.stages[s - 1].gform(P, V);
+}
+function note(s) { const a = A(), P = PAR();
+  if (a.id === 'refl' && s === 2 && P.even) return '<br><span class="q">= f(<i>x</i>): the same as f!</span>';
+  if (a.id === 'refl' && s === 2 && P.odd) return '<br><span class="q">= −f(<i>x</i>): the same as g!</span>';
+  return ''; }
 
-/* ---------- controls ---------- */
-function setN(v) { n = Math.max(A().min, Math.min(A().max, v)); render(); }
-$('pmMinus').onclick = () => setN(n - 1); $('pmPlus').onclick = () => setN(n + 1);
+/* ---------- controls: one − / + per number, each shown from its "your turn" step ---------- */
+const step = (p, d) => { const L_ = LISTS[p], i = L_.indexOf(V[p]); V[p] = L_[Math.max(0, Math.min(L_.length - 1, (i < 0 ? L_.indexOf(ID[p]) : i) + d))]; render(); };
+[0, 1, 2].forEach(i => { const b = $('pm' + i); b.querySelector('.mn').onclick = () => step(b.dataset.p, -1); b.querySelector('.pl2').onclick = () => step(b.dataset.p, 1); });
 $('parent').innerHTML = PARENTS.map((p, i) => `<option value="${i}">${p.menu}</option>`).join('');
 $('act').innerHTML = ACTS.map((a, i) => `<option value="${i}">${a.menu}</option>`).join('');
-$('parent').onchange = e => { PI = +e.target.value; render(); };                       // same step, same number: compare graphs
-$('act').onchange = e => { AI = +e.target.value; n = A().def; Illus.current.setSteps(caps(), 0); };
-$('newb').onclick = () => { let v; do { v = A().min + Math.floor(Math.random() * (A().max - A().min + 1)); } while (v === 0 || v === n); n = v; render(); };
-$('restart').onclick = () => { $('rule').hidden = true; n = A().def; Illus.current.go(0); };
+$('parent').onchange = e => { PI = +e.target.value; if (A().turn) newTarget(); render(); };                 // same step, same numbers: compare graphs
+function setAct(i) { AI = i; V = Object.assign({}, A().V); if (A().turn) newTarget(); Illus.current.setSteps(caps(), 0); refit(); }
+$('act').onchange = e => setAct(+e.target.value);
+const pick = l => l[Math.floor(Math.random() * l.length)];
+function newTarget() {      // a target that keeps A, B, C on the grid and is not f itself
+  const P = PARENTS[PI]; let t, n = 0;
+  do { t = { a: pick([-2, -1, 1, 1, 2]), h: pick(R(-4, 4)), k: pick(R(-4, 4)) }; n++; }
+  while (n < 500 && ((t.a === 1 && t.h === 0 && t.k === 0) || !P.pts.every(p => on(turnMap(p, t))) || (P.even && t.a === -1 && t.h === 0)));
+  T = t;
+}
+$('newb').onclick = () => {
+  if (A().turn) { newTarget(); V = Object.assign({}, A().V); render(); return; }
+  A().keys.forEach(p => { let v, n = 0; do { v = pick(LISTS[p]); n++; } while (n < 50 && (v === ID[p] || v === V[p] || (p === 'a' && Math.abs(v) < 1) || !PAR().pts.every(q => on(chainAll(q, Object.assign({}, V, { [p]: v })))))); V[p] = v; });
+  render(); };
+function chainAll(p, VV) { const keep = V; V = VV; let ok = true, q; try { q = mapChain(p, A().stages.length); } finally { V = keep; } return q; }
+$('restart').onclick = () => { $('rule').hidden = true; V = Object.assign({}, A().V); if (A().turn) newTarget(); Illus.current.go(0); };
 $('ruletext').innerHTML = ACTS.map(a => `<li>${a.card}</li>`).join('');
 Illus.pop($('ruleb'), $('rule'));
 
 function render() {
   draw(); work();
-  const s = cur(); $('pm').classList.toggle('off', !has('try'));
-  $('pmMinus').disabled = n <= A().min; $('pmPlus').disabled = n >= A().max;
-  if (Illus.current) $('ill-step').textContent = caps()[s]();
+  const a = A();
+  [0, 1, 2].forEach(i => { const b = $('pm' + i), p = a.keys[i], show = !!p && has('try:' + p);
+    b.classList.toggle('off', !show); b.dataset.p = p || '';
+    if (p) { const l = LISTS[p], j = l.indexOf(V[p]); b.querySelector('.mn').disabled = j <= 0; b.querySelector('.pl2').disabled = j >= l.length - 1; } });
+  if (Illus.current) $('ill-step').textContent = caps()[cur()]();
   stepAnim = false;
 }
-Illus.api = { toMath: (px, py) => [XMIN + (px - L.left) / L.U, YMAX - (py - L.top) / L.U], setN, get n() { return n; }, setParent: i => { PI = i; $('parent').value = i; render(); }, setAct: i => { $('act').value = i; $('act').onchange({ target: { value: i } }); }, ACTS, PARENTS };
-let refit = null, again = false;
-refit = Illus.fitSvg(svg, { minPx: 14.3, onFit: ({ k, scale }) => { layout(k, scale); if (Illus.current) render();
-  if (refit && !again) for (let i = 0; i < 5 && Math.abs(svg.getBoundingClientRect().width / W - svg.dataset.scale) > .001; i++) { again = true; refit(); again = false; } } });
-const Q = new URLSearchParams(location.hash.slice(1));      // e.g. #act=2&f=5&n=-3 (used by the checks; also a handy link)
-if (Q.has('act')) { AI = Math.max(0, Math.min(ACTS.length - 1, +Q.get('act') - 1)); $('act').value = AI; n = A().def; }
+Illus.api = { toMath: (px, py) => [XMIN + (px - L.left) / L.U, YMAX - (py - L.top) / L.U],
+  set: (p, v) => { V[p] = v; render(); }, get V() { return Object.assign({}, V); }, get T() { return T; }, setT: t => { T = t; render(); },
+  setN: v => { if (A().keys.length) V[A().keys[0]] = v; render(); }, get n() { return V[A().keys[0]]; },
+  setParent: i => { PI = i; $('parent').value = i; if (A().turn && !T) newTarget(); render(); }, setAct: i => { $('act').value = i; setAct(i); }, ACTS, PARENTS, LISTS };
+let refit = () => {}, again = false;
+const Q = new URLSearchParams(location.hash.slice(1));      // e.g. #act=2&f=5&n=-3&step=8 (used by the checks; also a handy link)
+if (Q.has('act')) { AI = Math.max(0, Math.min(ACTS.length - 1, +Q.get('act') - 1)); $('act').value = AI; V = Object.assign({}, A().V); }
 if (Q.has('f')) { PI = Math.max(0, Math.min(PARENTS.length - 1, +Q.get('f') - 1)); $('parent').value = PI; }
-if (Q.has('n')) n = Math.max(A().min, Math.min(A().max, +Q.get('n')));
-Illus.stepper({ steps: caps(), start: Q.has('step') ? Math.max(0, Math.min(STEP_IDS.length - 1, +Q.get('step'))) : 0, onStep: (s, p) => { prevStep = p; stepAnim = true; render(); } });
+if (Q.has('n') && A().keys.length) V[A().keys[0]] = +Q.get('n');
+A().keys.forEach(p => { if (Q.has(p)) V[p] = +Q.get(p); });
+if (A().turn) newTarget();
+refit = Illus.fitSvg(svg, { minPx: 14.3, onFit: ({ k, scale }) => { layout(k, scale); if (Illus.current) render();
+  if (!again) for (let i = 0; i < 5 && Math.abs(svg.getBoundingClientRect().width / W - svg.dataset.scale) > .001; i++) { again = true; refit(); again = false; } } });
+Illus.stepper({ steps: caps(), start: Q.has('step') ? Math.max(0, Math.min(A().steps.length - 1, +Q.get('step'))) : 0, onStep: (s, p) => { prevStep = p; stepAnim = true; render(); } });
 refit(); requestAnimationFrame(() => refit()); if (document.fonts) document.fonts.ready.then(() => refit());
 }
 </script>
