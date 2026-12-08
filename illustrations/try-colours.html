@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thử bộ màu (chưa áp dụng)</title><meta name="robots" content="noindex">
+<link rel="stylesheet" href="kit/illus.css">
+<style>
+ html,body{height:100%;margin:0} body{display:flex;flex-direction:column;background:var(--page)}
+ .bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--card)}
+ .bar b{font-weight:800;color:var(--ink)} .grp{display:flex;gap:6px;align-items:center}
+ .bar button{font:700 15px var(--font);min-height:40px;padding:6px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+ .bar button[aria-pressed="true"]{border-color:var(--ink);background:var(--accent-soft)}
+ .sw{display:inline-flex;gap:3px;margin-left:6px}.sw i{width:12px;height:12px;border-radius:3px;display:inline-block}
+ .note{color:var(--muted);font-size:13px}
+ iframe{flex:1;border:0;width:100%}
+</style></head><body>
+<div class="bar">
+ <b>Thử bộ màu</b>
+ <div class="grp" id="pal"></div>
+ <div class="grp" id="scr"><button data-u="graph-transformations.html">Graph transformations</button><button data-u="statistics-explorer.html">Mean, median, mode</button><button data-u="mixture-lab.html">Mixture</button></div>
+ <span class="note">Chỉ để thử: trang thật chưa đổi.</span>
+</div>
+<iframe id="f" title="Minh hoạ"></iframe>
+<script>
+const PAL = {"now": "", "A": ":root{--given:#361d46;--given-fill:#e3dfe5;--drag:#e8710a;--drag-handle:#fbbc04;--drag-fill:#fcebdd;--r1:#188038;--r1-fill:#e3f0e7;--r2:#1a73e8;--r2-fill:#e4eefc;--helper:#5f6368;--ok:#188038;--drag-text:#b45309;}.t-drag,#gr .tdrag{fill:var(--drag-text)!important}.st-row .ill-btn,.ill-work .dg,.gt-pm button,.gt-pm var,.mx-pm button,#yn .pm{color:var(--drag-text)!important}", "B": ":root{--given:#361d46;--given-fill:#e3dfe5;--drag:#188038;--drag-handle:#fbbc04;--drag-fill:#dfede3;--r1:#d93025;--r1-fill:#fae6e5;--r2:#1a73e8;--r2-fill:#e4eefc;--helper:#5f6368;--ok:#d93025;--drag-text:#188038;}.t-drag,#gr .tdrag{fill:var(--drag-text)!important}.st-row .ill-btn,.ill-work .dg,.gt-pm button,.gt-pm var,.mx-pm button,#yn .pm{color:var(--drag-text)!important}", "C": ":root{--given:#1b1b1b;--given-fill:#dfdfdf;--drag:#e8710a;--drag-handle:#fbbc04;--drag-fill:#fcebdd;--r1:#d0263c;--r1-fill:#f9e5e8;--r2:#1f5fd6;--r2-fill:#e4ecfa;--helper:#5f6368;--ok:#d0263c;--drag-text:#b45309;}.t-drag,#gr .tdrag{fill:var(--drag-text)!important}.st-row .ill-btn,.ill-work .dg,.gt-pm button,.gt-pm var,.mx-pm button,#yn .pm{color:var(--drag-text)!important}"}, SW = {"now": ["#361d46", "#9a5b00", "#147d6c", "#1565a8", "#786d8b"], "A": ["#361d46", "#e8710a", "#188038", "#1a73e8", "#5f6368"], "B": ["#361d46", "#188038", "#d93025", "#1a73e8", "#5f6368"], "C": ["#1b1b1b", "#e8710a", "#d0263c", "#1f5fd6", "#5f6368"]}, NAMES = {now: 'Bây giờ', A: 'A', B: 'B', C: 'C'};
+let pal = 'A', url = 'graph-transformations.html';
+const f = document.getElementById('f');
+document.getElementById('pal').innerHTML = Object.keys(PAL).map(k => `<button data-p="${k}">${NAMES[k]}<span class="sw">${SW[k].map(c => `<i style="background:${c}"></i>`).join('')}</span></button>`).join('');
+function paint() { try { const d = f.contentDocument; if (!d || !d.head) return; let s = d.getElementById('trypal'); if (!s) { s = d.createElement('style'); s.id = 'trypal'; d.head.appendChild(s); } s.textContent = PAL[pal];
+  if (f.contentWindow.Illus && f.contentWindow.Illus.current) f.contentWindow.Illus.current.refresh && f.contentWindow.Illus.current.refresh(); } catch (e) {} }
+function sync() { document.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === pal)); document.querySelectorAll('[data-u]').forEach(b => b.setAttribute('aria-pressed', b.dataset.u === url)); }
+document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { pal = b.dataset.p; sync(); paint(); });
+document.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { url = b.dataset.u; sync(); f.src = url; });
+f.addEventListener('load', paint); f.src = url; sync();
+</script></body></html>
