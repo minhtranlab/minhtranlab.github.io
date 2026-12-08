@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-09
+- Graph transformations (#13): sin, cos, tan added to the graph menu in every activity (degrees / radians switch; 5 key points for sin and cos, 4 for tan; tan asymptotes dashed); Reflect and Stretch split into 3a / 3b and 4a / 4b (9 menu items); Combine: points move first, the in-between graph is dashed and goes when the next one is drawn, no "other order"; no pointer lines to labels; move arrows only while a point moves; every colour from the kit's CSS variables.
+
 ## 2026-12-08
 - Trial page illustrations/try-colours.html (#15): try three brighter colour sets (A, B, C) on Graph transformations, Mean/median/mode and Mixture inside a frame. Not on the shelf; live pages and kit unchanged; to be removed after Minh picks.
 - Mean, median, mode (#14): from "Square root" on, one on/off switch each for Mean ▲, Median ◆, Mode, Range and Mean ± 1 SD (on by default) in one row with "SD bars" and "Mean line"; a switch hides that measure on the picture only, nothing else moves; switches survive dragging, Add 1 / Take 1 / Spread / Squeeze and the bin; Home turns them back on. "Change every value" buttons sit in the empty row under the distances. Tapping a label now also adds a dot.

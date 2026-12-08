@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Graph transformations</title>
-<meta name="description" content="Move three points of a graph, one at a time, then see the whole new graph: shifts, reflections, stretches.">
+<meta name="description" content="Move the key points of a graph, one at a time, then see the whole new graph: shifts, reflections, stretches, combined moves — x², |x|, √x, x³, 1/x, sin, cos, tan.">
 <link rel="stylesheet" href="kit/illus.css">
 <style>
   /* Graph transformations (#12): start from 3 key points, each Next moves one thing, then the whole new graph. */
@@ -28,6 +28,9 @@
   .gt-pm button:disabled { opacity: .3; cursor: default; }
   .gt-pm var { font: italic 700 26px Georgia, serif; color: var(--drag); min-width: 16px; text-align: right; }
   .gt-pm var:empty { display: none; }
+  .gt-unit { display: flex; gap: 4px; }
+  .gt-unit .ill-chip { min-height: 40px; padding: 6px 10px; }
+  .pt.tall td { padding-top: 0; padding-bottom: 0; }
   @media (max-width: 600px) { .gt-pm { gap: 5px; } .gt-pm button { width: 40px; height: 42px; font-size: 22px; } .gt-pm var { font-size: 22px; min-width: 12px; } }
   .gt-pm button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   .ill-work li { padding: 6px 11px; margin-bottom: 6px; }
@@ -74,6 +77,7 @@
     <div class="ill-stagebox">
       <div class="ill-stagewrap" id="wrap" style="--ar: 1000 / 760">
         <svg id="gr" class="ill-stage" viewBox="0 0 1000 760" role="img" aria-label="A graph and its points on a grid"></svg>
+        <div class="ill-at" id="unit" style="display:none"><div class="gt-unit" role="group" aria-label="x in degrees or radians"><button class="ill-chip" data-u="deg" aria-pressed="true">degrees</button><button class="ill-chip" data-u="rad" aria-pressed="false">radians</button></div></div>
         <div class="ill-at off" id="pm0"><div class="gt-pm"><var class="pl"></var><button class="mn" aria-label="smaller">−</button><button class="pl2" aria-label="bigger">+</button></div></div>
         <div class="ill-at off" id="pm1"><div class="gt-pm"><var class="pl"></var><button class="mn" aria-label="smaller">−</button><button class="pl2" aria-label="bigger">+</button></div></div>
         <div class="ill-at off" id="pm2"><div class="gt-pm"><var class="pl"></var><button class="mn" aria-label="smaller">−</button><button class="pl2" aria-label="bigger">+</button></div></div>
@@ -93,92 +97,131 @@
 <script>
 {
 const $ = id => document.getElementById(id), svg = $('gr'), { el, label } = Illus;
-const XMIN = -11, XMAX = 11, YMIN = -6, YMAX = 9;
 const M = s => String(s).replace(/-/g, '−');
 const num = v => { let r = Math.round(v * 100) / 100; if (Object.is(r, -0)) r = 0; return M(String(r)); };
-const pr = p => `(${num(p[0])}, ${num(p[1])})`;
-const wrap = u => u === 'x' ? 'x' : `(${u})`;
-const fr = v => v === 0.5 ? '½' : v === -0.5 ? '−½' : num(v);              // a coefficient as written in a formula
-const coef = a => a === 1 ? '' : a === -1 ? '−' : fr(a);                     // 2f(x), −f(x), ½f(x)
-const pm = v => (v < 0 ? ' − ' : ' + ') + num(Math.abs(v));                  // " + 3", " − 3"
-const xin = h => h === 0 ? 'x' : 'x' + (h < 0 ? ' + ' : ' − ') + num(Math.abs(h));   // x − h
-const bx = b => (b === 1 ? '' : b === -1 ? '−' : fr(b)) + 'x';               // bx
-const par = v => v < 0 ? `(${num(v)})` : num(v);
-const on = p => p[0] >= XMIN - 1e-9 && p[0] <= XMAX + 1e-9 && p[1] >= YMIN - 1e-9 && p[1] <= YMAX + 1e-9;
-const PRIME = ['', '′', '″', '‴'];
+const D = Math.PI / 180;
+const PRIME = ['', '′', '″', '‴'], LET = 'ABCDE';
 
-/* ---------- parent graphs f: formula, exact function, 3 key points (on screen for the default numbers) ---------- */
+/* ---------- the grid: one for x², |x| …, one for sin, cos, tan (degrees). It changes only when the graph f changes. ---------- */
+const GRIDS = { plain: { xmin: -11, xmax: 11, ymin: -6, ymax: 9, xg: 1, xl: 2, yl: 2 }, trig: { xmin: -360, xmax: 720, ymin: -4, ymax: 4, xg: 90, xl: 90, yl: 1 },
+  tan: { xmin: -180, xmax: 360, ymin: -4, ymax: 4, xg: 45, xl: 90, yl: 1 },
+  trigPhone: { xmin: -180, xmax: 540, ymin: -4, ymax: 4, xg: 90, xl: 90, yl: 1 }, tanPhone: { xmin: -90, xmax: 270, ymin: -4, ymax: 4, xg: 45, xl: 90, yl: 1 } };   // phones: a shorter x-axis
+let G = GRIDS.plain, RAD = false;
+const on = p => p[0] >= G.xmin - 1e-9 && p[0] <= G.xmax + 1e-9 && p[1] >= G.ymin - 1e-9 && p[1] <= G.ymax + 1e-9;
+
+/* ---------- writing numbers: x of sin/cos/tan in degrees (90°) or radians (π/2) ---------- */
+const TRIG = () => !!PAR().trig;
+function radStr(d) {
+  const f = d / 180; if (Math.abs(f) < 1e-12) return '0';
+  for (const q of [1, 2, 3, 4, 6, 8, 12, 16, 24]) { const p = Math.round(f * q); if (Math.abs(f * q - p) < 1e-9) {
+    const g = (a, b) => b ? g(b, a % b) : a, c = g(Math.abs(p), q), pp = p / c, qq = q / c;
+    const top = pp === 1 ? 'π' : pp === -1 ? '−π' : M(String(pp)) + 'π'; return qq === 1 ? top : top + '/' + qq; } }
+  return num(f) + 'π';
+}
+const fxv = x => TRIG() ? (RAD ? radStr(x) : num(x) + '°') : num(x);          // an x value
+const hv = h => fxv(Math.abs(h));                                               // the size of a shift in x
+const pr = p => `(${fxv(p[0])}, ${num(p[1])})`;
+const wrap = u => u === 'x' ? 'x' : `(${u})`;
+const fr = v => v === 0.5 ? '½' : v === -0.5 ? '−½' : num(v);                    // a coefficient as written in a formula
+const coef = a => a === 1 ? '' : a === -1 ? '−' : fr(a);                         // 2f(x), −f(x), ½f(x)
+const pm = v => (v < 0 ? ' − ' : ' + ') + num(Math.abs(v));                      // " + 3", " − 3"
+const pmx = h => (h < 0 ? ' − ' : ' + ') + hv(h);                               // " + 90°"
+const xin = h => h === 0 ? 'x' : 'x' + (h < 0 ? ' + ' : ' − ') + hv(h);         // x − h
+const bx = b => (b === 1 ? '' : b === -1 ? '−' : fr(b)) + 'x';                   // bx
+const par = v => v < 0 ? `(${num(v)})` : num(v);
+const parx = x => x < 0 ? `(${fxv(x)})` : fxv(x);
+
+/* ---------- parent graphs f: formula, exact function, key points (on the grid for the start numbers) ---------- */
+const tanBr = []; for (let n = -13; n <= 12; n++) tanBr.push([-90 + 180 * n + 0.3, 90 + 180 * n - 0.3]);
+const tanAs = []; for (let n = -13; n <= 12; n++) tanAs.push(90 + 180 * n);
 const PARENTS = [
   { id: 'sq', menu: 'f(x) = x²', fx: 'x²', f: x => x * x, br: [[-25, 25]], pts: [[-2, 4], [0, 0], [1, 1]], form: u => `${wrap(u)}²`, even: true },
   { id: 'abs', menu: 'f(x) = |x|', fx: '|x|', f: x => Math.abs(x), br: [[-25, 25]], pts: [[-3, 3], [0, 0], [2, 2]], form: u => `|${u}|`, even: true },
   { id: 'sqrt', menu: 'f(x) = √x', fx: '√x', f: x => Math.sqrt(x), br: [[0, 25]], pts: [[0, 0], [1, 1], [4, 2]], form: u => u === 'x' ? '√x' : `√(${u})` },
   { id: 'cube', menu: 'f(x) = x³', fx: 'x³', f: x => x * x * x, br: [[-25, 25]], pts: [[-1, -1], [0, 0], [1, 1]], form: u => `${wrap(u)}³`, odd: true },
-  { id: 'rec', menu: 'f(x) = 1/x', fx: '1/x', f: x => 1 / x, br: [[-25, -0.02], [0.02, 25]], pts: [[-1, -1], [1, 1], [2, 0.5]], form: u => `1/${wrap(u)}`, asym: true, odd: true },
+  { id: 'rec', menu: 'f(x) = 1/x', fx: '1/x', f: x => 1 / x, br: [[-25, -0.02], [0.02, 25]], pts: [[-1, -1], [1, 1], [2, 0.5]], form: u => `1/${wrap(u)}`, asx: [0], asy: [0], odd: true },
+  { id: 'sin', menu: 'f(x) = sin x', fx: 'sin x', trig: true, f: x => Math.sin(x * D), br: [[-2200, 2200]], step: 1, pts: [[0, 0], [90, 1], [180, 0], [270, -1], [360, 0]], form: u => u === 'x' ? 'sin x' : `sin(${u})`, odd: true },
+  { id: 'cos', menu: 'f(x) = cos x', fx: 'cos x', trig: true, f: x => Math.cos(x * D), br: [[-2200, 2200]], step: 1, pts: [[0, 1], [90, 0], [180, -1], [270, 0], [360, 1]], form: u => u === 'x' ? 'cos x' : `cos(${u})`, even: true },
+  { id: 'tan', menu: 'f(x) = tan x', fx: 'tan x', trig: true, f: x => Math.tan(x * D), br: tanBr, step: 0.5, pts: [[0, 0], [45, 1], [135, -1], [180, 0]], form: u => u === 'x' ? 'tan x' : `tan(${u})`, asx: tanAs, odd: true, grid: 'tan', start: { c3: { h: 45 } } },   // 5b on tan: a 45° shift keeps the names clear of the asymptotes
   { id: 'zig', menu: 'Mystery shape', fx: null, poly: [[-4, 0], [-2, 3], [1, -1], [3, 2], [5, 0]], pts: [[-2, 3], [1, -1], [3, 2]] }];
-/* a·f(u) written out: 2x², −|x − 1|, 2/(x − 1) */
+/* a·f(u) written out: 2x², −|x − 1|, 2sin(x − 90°), 2/(x − 1) */
 const aForm = (P, a, u) => P.id === 'rec' ? (a === 1 ? '' : a === -1 ? '−' : '') + (Math.abs(a) === 1 ? '1' : num(a)) + '/' + wrap(u) : coef(a) + P.form(u);
+/* f(x) where it exists (NaN outside its domain) — used to compare two graphs in "Match it" */
+function fval(P, x) {
+  if (P.poly) { const q = P.poly; if (x < q[0][0] - 1e-9 || x > q[q.length - 1][0] + 1e-9) return NaN;
+    for (let i = 1; i < q.length; i++) if (x <= q[i][0] + 1e-9) return q[i - 1][1] + (q[i][1] - q[i - 1][1]) * (x - q[i - 1][0]) / (q[i][0] - q[i - 1][0]); }
+  if (P.id === 'sqrt' && x < -1e-9) return NaN; if (P.id === 'rec' && Math.abs(x) < 1e-9) return NaN;
+  if (P.id === 'tan' && Math.abs(((x % 180) + 180) % 180 - 90) < 1e-9) return NaN;
+  return P.f(Math.max(x, P.id === 'sqrt' ? 0 : x));
+}
 
-/* ---------- the numbers the student changes (lists, so − / + steps through nice values) ---------- */
-const R = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
-const LISTS = { k: R(-5, 5), h: R(-5, 5), a: [-3, -2, -1, -0.5, 0.5, 1, 2, 3], b: [-2, -1, -0.5, 0.5, 1, 2] };
+/* ---------- the numbers the student changes: lists, so − / + steps through nice values (sin, cos, tan: shifts in 45° steps) ---------- */
+const R = (a, b, s = 1) => Array.from({ length: Math.round((b - a) / s) + 1 }, (_, i) => a + i * s);
+const LISTS = { plain: { k: R(-5, 5), h: R(-5, 5), a: [-3, -2, -1, -0.5, 0.5, 1, 2, 3], b: [-2, -1, -0.5, 0.5, 1, 2] },
+                trig: { k: R(-3, 3), h: R(-180, 180, 45), a: [-3, -2, -1, -0.5, 0.5, 1, 2, 3], b: [-2, -1, -0.5, 0.5, 1, 2] } };
+const LIST = p => LISTS[TRIG() ? 'trig' : 'plain'][p];
 const ID = { k: 0, h: 0, a: 1, b: 1 };
 
-/* ---------- moves ("stages"): each maps a point (x, y) → (x′, y′) ---------- */
+/* ---------- moves ("stages"): each maps a point (x, y) → (x′, y′). OTH = the other points: "B and C", "B, C, D and E" ---------- */
+const OTH = () => { const n = PAR().pts.length, l = LET.slice(1, n).split(''); return l.length === 2 ? 'B and C' : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1]; };
 const ST = {
   up: { map: (p, V) => [p[0], p[1] + V.k], rule: V => [['y = f(x)'], [pm(V.k), 'k']], ask: () => 'Where does A go?',
-        move: V => V.k === 0 ? 'A stays where it is' : `A moves ${V.k > 0 ? 'up' : 'down'} ${num(Math.abs(V.k))}`, bc: () => 'B and C move too',
+        move: V => V.k === 0 ? 'A stays where it is' : `A moves ${V.k > 0 ? 'up' : 'down'} ${num(Math.abs(V.k))}`, bc: () => `${OTH()} move too`,
         why: (a, b, V) => `y: ${num(a[1])}${pm(V.k)} = ${num(b[1])}`, mapping: V => `(x, y) → (x, <span class="dg">y${pm(V.k)}</span>)`,
         arrow: V => (V.k < 0 ? '−' : '+') + num(Math.abs(V.k)), gform: (P, V) => P.form('x') + pm(V.k) },
   side: { map: (p, V) => [p[0] + V.h, p[1]], rule: V => [['y = f(x'], [V.h === 0 ? ' − 0' : xin(V.h).slice(1), 'h'], [')']],
-        ask: V => V.h === 0 ? 'Where does A go?' : `x ${V.h < 0 ? '+' : '−'} ${num(Math.abs(V.h))}: left or right?`,
-        move: V => V.h === 0 ? 'A stays where it is' : `A moves ${V.h > 0 ? 'right' : 'left'} ${num(Math.abs(V.h))}!`, bc: () => 'B and C move too',
-        why: (a, b, V, g) => `${g}(${num(b[0])}) = f(${num(b[0])}${V.h < 0 ? ' + ' : ' − '}${num(Math.abs(V.h))}) = f(${num(a[0])}) = ${num(a[1])}`,
-        mapping: V => `(x, y) → (<span class="dg">x${pm(V.h)}</span>, y)`, arrow: V => (V.h < 0 ? '−' : '+') + num(Math.abs(V.h)), gform: (P, V) => P.form(xin(V.h)) },
+        ask: V => V.h === 0 ? 'Where does A go?' : `x ${V.h < 0 ? '+' : '−'} ${hv(V.h)}: left or right?`,
+        move: V => V.h === 0 ? 'A stays where it is' : `A moves ${V.h > 0 ? 'right' : 'left'} ${hv(V.h)}!`, bc: () => `${OTH()} move too`,
+        why: (a, b, V, g) => `${g}(${fxv(b[0])}) = f(${fxv(b[0])}${V.h < 0 ? ' + ' : ' − '}${hv(V.h)}) = f(${fxv(a[0])}) = ${num(a[1])}`,
+        mapping: V => `(x, y) → (<span class="dg">x${pmx(V.h)}</span>, y)`, arrow: V => (V.h < 0 ? '−' : '+') + hv(V.h), gform: (P, V) => P.form(xin(V.h)) },
   refX: { map: p => [p[0], -p[1]], rule: () => [['y = '], ['−', 'k'], ['f(x)']], ask: () => 'Where does A go?', move: () => 'A flips over the x-axis',
-        bc: () => 'B and C flip too', why: (a, b) => `y: ${num(a[1])} → ${num(b[1])}`, mapping: () => '(x, y) → (x, <span class="dg">−y</span>)', arrow: () => '', gform: P => aForm(P, -1, 'x') },
-  refY: { map: p => [-p[0], p[1]], rule: () => [['y = f('], ['−', 'k'], ['x)']], ask: () => 'Where does A go now?', move: () => 'A flips over the y-axis',
-        bc: () => 'B and C flip over too', why: (a, b) => `x: ${num(a[0])} → ${num(b[0])}`, mapping: () => '(x, y) → (<span class="dg">−x</span>, y)', arrow: () => '', gform: P => P.form('−x') },
+        bc: () => `${OTH()} flip too`, why: (a, b) => `y: ${num(a[1])} → ${num(b[1])}`, mapping: () => '(x, y) → (x, <span class="dg">−y</span>)', arrow: () => '', gform: P => aForm(P, -1, 'x') },
+  refY: { map: p => [-p[0], p[1]], rule: () => [['y = f('], ['−', 'k'], ['x)']], ask: () => 'Where does A go?', move: () => 'A flips over the y-axis',
+        bc: () => `${OTH()} flip too`, why: (a, b) => `x: ${fxv(a[0])} → ${fxv(b[0])}`, mapping: () => '(x, y) → (<span class="dg">−x</span>, y)', arrow: () => '', gform: P => P.form('−x') },
   strA: { map: (p, V) => [p[0], V.a * p[1]], rule: V => [['y = '], [coef(V.a) || '1', 'a'], ['f(x)']], ask: () => 'Where does A go?',
-        move: V => `A: y × ${par(V.a)}`, bc: V => `B and C: y × ${par(V.a)} too`, why: (a, b, V) => `y: ${num(a[1])} × ${par(V.a)} = ${num(b[1])}`,
+        move: V => `A: y × ${par(V.a)}`, bc: V => `${OTH()}: y × ${par(V.a)} too`, why: (a, b, V) => `y: ${num(a[1])} × ${par(V.a)} = ${num(b[1])}`,
         mapping: V => `(x, y) → (x, <span class="dg">${coef(V.a)}y</span>)`, arrow: V => '×' + fr(V.a), gform: (P, V) => aForm(P, V.a, 'x') },
-  strB: { map: (p, V) => [p[0] / V.b, p[1]], rule: V => [['y = f('], [bx(V.b).slice(0, -1) || '1', 'b'], ['x)']], ask: () => 'x × 2 or x ÷ 2?',
-        move: V => `A: x ÷ ${par(V.b)}!`, bc: V => `B and C: x ÷ ${par(V.b)} too`,
-        why: (a, b, V, g) => `${g}(${num(b[0])}) = f(${fr(V.b)} × ${par(b[0])}) = f(${num(a[0])}) = ${num(a[1])}`,
+  strB: { map: (p, V) => [p[0] / V.b, p[1]], rule: V => [['y = f('], [bx(V.b).slice(0, -1) || '1', 'b'], ['x)']], ask: V => `x × ${fr(V.b)} or x ÷ ${fr(V.b)}?`,
+        move: V => `A: x ÷ ${par(V.b)}!`, bc: V => `${OTH()}: x ÷ ${par(V.b)} too`,
+        why: (a, b, V, g) => `${g}(${fxv(b[0])}) = f(${fr(V.b)} × ${parx(b[0])}) = f(${fxv(a[0])}) = ${num(a[1])}`,
         mapping: V => `(x, y) → (<span class="dg">x ÷ ${par(V.b)}</span>, y)`, arrow: V => '÷' + fr(V.b), gform: (P, V) => P.form(bx(V.b)) }
 };
-/* combine: the same moves, with their own captions */
 const C = (base, extra) => Object.assign({}, ST[base], extra);
 
-/* ---------- activities. steps: one new thing per Next (step table approved by Minh in steps.md) ---------- */
-const STD = s => ['rule' + s, 'ask' + s, 'moveA' + s, 'moveBC' + s, 'graph' + s, 'map' + s];
+/* ---------- activities (Minh 08/12: Reflect and Stretch split in two; Combine = points first, in-between graphs dashed, no "other order") ---------- */
+const ONE = (more = []) => ['f', 'pts', 'rule1', 'ask1', 'moveA1', 'moveBC1', 'graph1', 'map1', ...more];
 const ACTS = [
-  { id: 'up', menu: '1 · Shift up / down', V: { k: 3 }, stages: [ST.up], steps: ['f', 'pts', ...STD(1), 'try:k'], tries: { k: V => `Your turn: change the ${num(Math.abs(V.k))}` },
+  { id: 'up', menu: '1 · Shift up / down', V: { k: 3 }, Vt: { k: 2 }, stages: [ST.up], steps: ONE(['try:k']), tries: { k: V => `Your turn: change the ${num(Math.abs(V.k))}` },
     card: '<span class="f">y = f(<i>x</i>) + <i>k</i></span>The graph moves <b>up</b> k (down if k is negative). (<i>x</i>, <i>y</i>) → (<i>x</i>, <i>y</i> + <i>k</i>)' },
-  { id: 'side', menu: '2 · Shift left / right', V: { h: 2 }, stages: [ST.side], steps: ['f', 'pts', ...STD(1), 'try:h'], tries: { h: V => `Your turn: change the ${num(Math.abs(V.h))}` },
+  { id: 'side', menu: '2 · Shift left / right', V: { h: 2 }, Vt: { h: 90 }, stages: [ST.side], steps: ONE(['try:h']), tries: { h: V => `Your turn: change the ${hv(V.h)}` },
     card: '<span class="f">y = f(<i>x</i> − <i>h</i>)</span>The graph moves <b>right</b> h (left if h is negative): x − 2 moves RIGHT 2. (<i>x</i>, <i>y</i>) → (<i>x</i> + <i>h</i>, <i>y</i>)' },
-  { id: 'refl', menu: '3 · Reflect', V: {}, stages: [ST.refX, ST.refY], from: [0, 0], steps: ['f', 'pts', ...STD(1), ...STD(2)], tries: {},
-    card: '<span class="f">y = −f(<i>x</i>)</span>Flip over the <b>x-axis</b>: (<i>x</i>, <i>y</i>) → (<i>x</i>, −<i>y</i>)<span class="f">y = f(−<i>x</i>)</span>Flip over the <b>y-axis</b>: (<i>x</i>, <i>y</i>) → (−<i>x</i>, <i>y</i>)' },
-  { id: 'str', menu: '4 · Stretch', V: { a: 2, b: 2 }, stages: [ST.strA, ST.strB], from: [0, 0], steps: ['f', 'pts', ...STD(1), ...STD(2), 'try:a', 'try:b'],
-    tries: { a: () => 'Change a in a·f(x)', b: () => 'Change b in f(bx)' },
-    card: '<span class="f">y = <i>a</i>·f(<i>x</i>)</span>Stretch <b>up and down</b> by a: (<i>x</i>, <i>y</i>) → (<i>x</i>, <i>a</i><i>y</i>)<span class="f">y = f(<i>b</i><i>x</i>)</span>Squeeze <b>sideways</b> by 1/b — f(2x) makes the graph <b>half</b> as wide: (<i>x</i>, <i>y</i>) → (<i>x</i> ÷ <i>b</i>, <i>y</i>)' },
-  { id: 'c2', menu: '5a · Combine a·f(x) + k', V: { a: 2, k: -3 }, chain: true, other: true,
-    stages: [C('strA', { move: V => `First: × ${fr(V.a)}`, bc: () => 'After the stretch: graph g' }), C('up', { move: V => `Then: ${pm(V.k).trim()}`, bc: () => 'Then the shift: graph h' })],
+  { id: 'rx', menu: '3a · Reflect in the x-axis: −f(x)', V: {}, stages: [ST.refX], steps: ONE(), tries: {},
+    card: '<span class="f">y = −f(<i>x</i>)</span>Flip over the <b>x-axis</b>: (<i>x</i>, <i>y</i>) → (<i>x</i>, −<i>y</i>)' },
+  { id: 'ry', menu: '3b · Reflect in the y-axis: f(−x)', V: {}, stages: [ST.refY], steps: ONE(), tries: {},
+    card: '<span class="f">y = f(−<i>x</i>)</span>Flip over the <b>y-axis</b>: (<i>x</i>, <i>y</i>) → (−<i>x</i>, <i>y</i>)' },
+  { id: 'sa', menu: '4a · Stretch vertically: a·f(x)', V: { a: 2 }, stages: [ST.strA], steps: ONE(['try:a']), tries: { a: V => `Your turn: change the ${fr(V.a)}` },
+    card: '<span class="f">y = <i>a</i>·f(<i>x</i>)</span>Stretch <b>up and down</b> by a: (<i>x</i>, <i>y</i>) → (<i>x</i>, <i>a</i><i>y</i>)' },
+  { id: 'sb', menu: '4b · Stretch horizontally: f(bx)', V: { b: 2 }, stages: [ST.strB], steps: ONE(['try:b']), tries: { b: V => `Your turn: change the ${fr(V.b)}` },
+    card: '<span class="f">y = f(<i>b</i><i>x</i>)</span>Squeeze <b>sideways</b> by 1/b — f(2x) makes the graph <b>half</b> as wide: (<i>x</i>, <i>y</i>) → (<i>x</i> ÷ <i>b</i>, <i>y</i>)' },
+  { id: 'c2', menu: '5a · Combine a·f(x) + k', V: { a: 2, k: -3 }, Vt: { a: 2, k: -1 }, chain: true,
+    stages: [C('strA', { move: V => `First: y × ${par(V.a)}`, graph: 'In-between graph g' }), C('up', { move: V => `Then: ${pm(V.k).trim()}`, bc: V => `${OTH()}: ${pm(V.k).trim()} too`, graph: 'The final graph h' })],
     whole: V => [['y = '], [coef(V.a) || '1', 'a'], ['f(x)'], [pm(V.k), 'k']],
-    steps: ['f', 'pts', 'rule', 'order', 'moveA1', 'moveBC1', 'moveA2', 'moveBC2', 'other', 'mapAll', 'try:a', 'try:k'], tries: { a: () => 'Change a (the stretch)', k: () => 'Change k (the shift)' },
-    card: '<span class="f">y = <i>a</i>·f(<i>x</i>) + <i>k</i></span><b>First</b> stretch by a, <b>then</b> move up k: (<i>x</i>, <i>y</i>) → (<i>x</i>, <i>a</i><i>y</i> + <i>k</i>). The other order gives <i>a</i>(<i>y</i> + <i>k</i>) — a different graph.' },
-  { id: 'c3', menu: '5b · Combine a·f(x − h) + k', V: { a: 2, h: 1, k: -3 }, chain: true, fadeOld: true,
-    stages: [C('side', { move: V => `First: ${xin(V.h)} → ${V.h >= 0 ? 'right' : 'left'} ${num(Math.abs(V.h))}`, bc: () => 'The first new graph' }),
-             C('strA', { move: V => `Then: y × ${par(V.a)}`, bc: () => 'The second new graph' }),
-             C('up', { move: V => `Last: ${pm(V.k).trim()}`, bc: () => 'The last new graph' })],
+    steps: ['f', 'pts', 'rule', 'moveA1', 'moveBC1', 'graph1', 'moveA2', 'moveBC2', 'graph2', 'mapAll', 'try:a', 'try:k'], tries: { a: () => 'Change a (the stretch)', k: () => 'Change k (the shift)' },
+    card: '<span class="f">y = <i>a</i>·f(<i>x</i>) + <i>k</i></span><b>First</b> stretch by a, <b>then</b> move up k: (<i>x</i>, <i>y</i>) → (<i>x</i>, <i>a</i><i>y</i> + <i>k</i>)' },
+  { id: 'c3', menu: '5b · Combine a·f(x − h) + k', V: { a: 2, h: 1, k: -3 }, Vt: { a: 2, h: 90, k: -1 }, chain: true,
+    stages: [C('side', { move: V => `First: ${xin(V.h)} → ${V.h >= 0 ? 'right' : 'left'} ${hv(V.h)}`, bc: V => `${OTH()}: ${V.h >= 0 ? 'right' : 'left'} ${hv(V.h)} too`, graph: 'In-between graph g' }),
+             C('strA', { move: V => `Then: y × ${par(V.a)}`, graph: 'In-between graph h' }),
+             C('up', { move: V => `Last: ${pm(V.k).trim()}`, bc: V => `${OTH()}: ${pm(V.k).trim()} too`, graph: 'The final graph q' })],
     whole: V => [['y = '], [coef(V.a) || '1', 'a'], ['f('], [V.h === 0 ? 'x − 0' : xin(V.h), 'h'], [')'], [pm(V.k), 'k']],
-    steps: ['f', 'pts', 'rule', 'moveA1', 'moveBC1', 'moveA2', 'moveBC2', 'moveA3', 'moveBC3', 'mapAll', 'try:h', 'try:a', 'try:k'],
+    steps: ['f', 'pts', 'rule', 'moveA1', 'moveBC1', 'graph1', 'moveA2', 'moveBC2', 'graph2', 'moveA3', 'moveBC3', 'graph3', 'mapAll', 'try:h', 'try:a', 'try:k'],
     tries: { h: () => 'Your turn: change h', a: () => 'Your turn: change a', k: () => 'Your turn: change k' },
     card: '<span class="f">y = <i>a</i>·f(<i>x</i> − <i>h</i>) + <i>k</i></span>Move <b>right</b> h, stretch by a, move <b>up</b> k: (<i>x</i>, <i>y</i>) → (<i>x</i> + <i>h</i>, <i>a</i><i>y</i> + <i>k</i>)' },
   { id: 'turn', menu: '6 · Match it', V: { a: 1, h: 0, k: 0 }, turn: true, stages: [], steps: ['target', 'try:k', 'try:h', 'try:a'],
-    whole: V => [['y = '], [fr(V.a), 'a'], ['·f('], [V.h === 0 ? 'x − 0' : xin(V.h), 'h'], [')'], [pm(V.k).replace(' + 0', ' + 0'), 'k']],
+    whole: V => [['y = '], [fr(V.a), 'a'], ['·f('], [V.h === 0 ? 'x − 0' : xin(V.h), 'h'], [')'], [pm(V.k), 'k']],
     tries: { k: () => 'Up or down?', h: () => 'Left or right?', a: () => 'Stretch or flip?' },
     card: '<span class="f">Match the dashed graph</span>Change k (up / down), h (left / right) and a (stretch, or flip with a negative a) until your green graph sits on the dashed one.' }];
-ACTS.forEach(a => { a.keys = Object.keys(a.V); if (!a.from) a.from = a.stages.map((_, i) => i); });   // chain: stage s starts from stage s − 1
+ACTS.forEach(a => { a.keys = Object.keys(a.V); a.from = a.stages.map((_, i) => a.chain ? i : 0); if (!a.Vt) a.Vt = a.V; });
+const startV = () => Object.assign({}, TRIG() ? A().Vt : A().V, (PAR().start || {})[A().id] || {});
 
 let PI = 0, AI = 0, V = Object.assign({}, ACTS[0].V), T = null, prevStep = 0, stepAnim = false;
 const A = () => ACTS[AI], PAR = () => PARENTS[PI];
@@ -187,49 +230,63 @@ const cur = () => FORCE !== null ? FORCE : Illus.current ? Illus.current.step : 
 const has = id => { const i = A().steps.indexOf(id); return i > -1 && i <= cur(); };
 const sid = () => A().steps[cur()];
 const gname = s => A().turn ? 'g' : ['f', 'g', 'h', 'q'][s];
-const graphOn = s => A().chain ? has('moveBC' + s) : has('graph' + s);
-const stripSeg = segs => segs.map(([t, c]) => [t, c ? 'n' : '']);
+const nWord = () => ['', '', '', 'Three', 'Four', 'Five'][PAR().pts.length];
 function caps() {
   const a = A(), st = a.stages;
   return a.steps.map(id => () => {
     const m = id.match(/^(rule|ask|moveA|moveBC|graph|map)(\d)$/);
     if (m) { const s = +m[2], S = st[s - 1];
-      return { rule: () => (s > 1 ? 'Now: ' : 'The rule: ') + S.rule(V).map(r => r[0]).join(''), ask: () => S.ask(V), moveA: () => S.move(V), moveBC: () => S.bc(V),
-               graph: () => `The new graph ${gname(s)}`, map: () => s === 1 ? 'Every point does the same' : 'Every point, the same way' }[m[1]](); }
+      return { rule: () => 'The rule: ' + S.rule(V).map(r => r[0]).join(''), ask: () => S.ask(V), moveA: () => S.move(V), moveBC: () => S.bc(V),
+               graph: () => S.graph || `The new graph ${gname(s)}`, map: () => 'Every point does the same' }[m[1]](); }
     if (id.startsWith('try:')) return a.tries[id.slice(4)](V);
-    return { f: 'The graph of f', pts: 'Three points on f', rule: 'The rule: ' + (a.whole ? a.whole(V).map(r => r[0]).join('') : ''),
-      order: `First × ${fr(V.a)} or ${pm(V.k).trim()}?`, other: 'Other order: different!', mapAll: 'Every point does the same', target: 'Match the dashed graph' }[id];
+    return { f: 'The graph of f', pts: `${nWord()} points on f`, rule: 'The rule: ' + (a.whole ? a.whole(V).map(r => r[0]).join('') : ''),
+      mapAll: 'Every point does the same', target: 'Match the dashed graph' }[id];
   });
 }
 
-/* ---------- layout (viewBox units). The strip above the grid holds the rule and the − / + controls; its size depends on the activity, never on the step. ---------- */
+/* ---------- layout (viewBox units). The strip above the grid holds the rule, the − / + and (sin, cos, tan) the degrees / radians switch.
+   Its size depends on the activity and the graph f, never on the step. ---------- */
 const W = 1000; let L = {}, H = 760;
+const WIDE = { k: -3, h: -3, a: -0.5, b: -0.5 }, WIDE_T = { k: -3, h: -135, a: -0.5, b: -0.5 };
 function layout(k, scale) {
-  const keys = A().keys, nC = keys.length, gap = 14 / scale;
+  G = GRIDS[(PAR().grid || (TRIG() ? 'trig' : 'plain')) + (TRIG() && k > 1.4 ? 'Phone' : '')];
+  const keys = A().keys, nC = keys.length, gap = 14 / scale, un = $('unit');
   [0, 1, 2].forEach(i => { const b = $('pm' + i); b.style.display = i < nC ? '' : 'none'; b.querySelector('.pl').textContent = nC > 1 || A().turn ? keys[i] || '' : ''; });
-  const ws = [0, 1, 2].map(i => i < nC ? $('pm' + i).offsetWidth / scale : 0), pmH = ($('pm0').offsetHeight || 48) / scale, pmW = Math.max(...ws);
-  const fW = ({ up: 7, side: 7, refl: 13, str: 13, c2: 10, c3: 14, turn: 15 }[A().id]) * 30 * .62 * k;     // widest rule, roughly
-  const ctlW = Math.max(0, ws.reduce((x, y) => x + y, 0) + (nC - 1) * gap), rows = fW + ctlW + 60 > W - 30 ? 2 : 1;
-  const row1 = Math.max(34 * k + 34, pmH + 22), strip = rows === 1 ? row1 : 34 * k + 28 + pmH + 16;
-  const lm = 28 * k + 26, bm = 22 * k + 24, U = (W - lm - 14) / (XMAX - XMIN);
-  L = { k, scale, strip, rows, lm, U, top: strip, left: lm, right: lm + U * (XMAX - XMIN), bottom: strip + U * (YMAX - YMIN), pmW, ctlW };
+  un.style.display = TRIG() ? '' : 'none';
+  const ws = [0, 1, 2].map(i => i < nC ? $('pm' + i).offsetWidth / scale : 0), pmH = ($('pm0').offsetHeight || 48) / scale, uW = TRIG() ? un.offsetWidth / scale + gap : 0;
+  const fW = ruleWidth(k), ctlW = Math.max(0, ws.reduce((x, y) => x + y, 0) + (nC - 1) * gap);
+  const rows = fW + ctlW + uW + 60 <= W - 30 ? 1 : ctlW + uW <= W - 28 ? 2 : 3;      // 3 rows (phones): rule / degrees-radians / − +
+  const uH = TRIG() ? un.offsetHeight / scale : 0, row1 = Math.max(34 * k + 34, pmH + 22);
+  const strip = rows === 1 ? row1 : rows === 2 ? 34 * k + 28 + pmH + 16 : 34 * k + 28 + uH + 12 + pmH + 16;
+  const lm = 28 * k + 26, bm = 22 * k + 24, Ux = (W - lm - 14) / (G.xmax - G.xmin), plotH = 15 * (W - 28 * k - 40) / 22;
+  const Uy = plotH / (G.ymax - G.ymin);
+  L = { k, scale, strip, rows, lm, Ux, Uy, top: strip, left: lm, right: lm + Ux * (G.xmax - G.xmin), bottom: strip + plotH, ctlW };
   L.fx = rows === 1 ? W - 14 - ctlW - 22 / scale : W / 2;   // formula: right end (1 row) or centre (2 rows)
   L.fy = rows === 1 ? strip / 2 + 2 : 17 * k + 14;
   H = Math.round(L.bottom + bm);
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); $('wrap').style.setProperty('--ar', `${W} / ${H}`);
-  const x0 = rows === 1 ? W - 14 - ctlW : (W - ctlW) / 2, y0 = rows === 1 ? (strip - pmH) / 2 : strip - pmH - 10;
+  const x0 = rows === 1 ? W - 14 - ctlW : rows === 2 ? (W - ctlW + uW) / 2 : (W - ctlW) / 2, y0 = rows === 1 ? (strip - pmH) / 2 : strip - pmH - 10;
   let xx = x0; [0, 1, 2].forEach(i => { if (i < nC) Illus.place($('pm' + i), xx + ws[i] / 2, y0, W, H); xx += ws[i] + gap; });
+  if (TRIG()) Illus.place(un, rows === 3 ? W / 2 : 14 + (uW - gap) / 2, rows === 1 ? (strip - uH) / 2 : rows === 2 ? y0 + (pmH - uH) / 2 : 34 * k + 28, W, H);
 }
-const X = x => L.left + (x - XMIN) * L.U, Y = y => L.top + (YMAX - y) * L.U;
+/* the widest the rule can get in this activity (degrees or radians), so the strip never changes size between steps */
+function ruleWidth(k) {
+  const keep = [V, RAD, FORCE], a = A(); let w = 0;
+  for (const r of TRIG() ? [false, true] : [false]) { RAD = r; V = Object.assign({}, TRIG() ? WIDE_T : WIDE); FORCE = a.steps.length - 1;
+    const t = label(svg, 0, -999, stripSegs().map(s => s[0]).join(''), 'lbl big'); w = Math.max(w, t.getBBox().width); t.remove(); }
+  [V, RAD, FORCE] = keep; return w || 10 * k;
+}
+const X = x => L.left + (x - G.xmin) * L.Ux, Y = y => L.top + (G.ymax - y) * L.Uy;
 
-/* ---------- maths: sample f exactly, map every point, clip to the grid (1/x: two branches, never a line across the asymptote) ---------- */
+/* ---------- maths: sample f exactly, map every point, clip to the grid (1/x, tan: separate branches, never a line across an asymptote) ---------- */
 function parentRuns(P) {
   if (P.poly) return [P.poly.map(p => p.slice())];
-  return P.br.map(([a, b]) => { const r = []; for (let i = 0, N = Math.ceil((b - a) / 0.02); i <= N; i++) { const x = a + (b - a) * i / N; r.push([x, P.f(x)]); } return r; });
+  const st = P.step || 0.02;
+  return P.br.map(([a, b]) => { const r = []; for (let i = 0, N = Math.ceil((b - a) / st); i <= N; i++) { const x = a + (b - a) * i / N; r.push([x, P.f(x)]); } return r; });
 }
 function clipSeg(p, q) {        // Liang–Barsky on the grid rectangle
   let t0 = 0, t1 = 1; const dx = q[0] - p[0], dy = q[1] - p[1];
-  for (const [pp, qq] of [[-dx, p[0] - XMIN], [dx, XMAX - p[0]], [-dy, p[1] - YMIN], [dy, YMAX - p[1]]]) {
+  for (const [pp, qq] of [[-dx, p[0] - G.xmin], [dx, G.xmax - p[0]], [-dy, p[1] - G.ymin], [dy, G.ymax - p[1]]]) {
     if (pp === 0) { if (qq < 0) return null; continue; }
     const t = qq / pp; if (pp < 0) { if (t > t1) return null; if (t > t0) t0 = t; } else { if (t < t0) return null; if (t < t1) t1 = t; } }
   return [[p[0] + t0 * dx, p[1] + t0 * dy], [p[0] + t1 * dx, p[1] + t1 * dy], t0 > 0, t1 < 1];
@@ -247,78 +304,75 @@ const pathD = runs => runs.map(r => 'M' + r.map(p => `${X(p[0]).toFixed(1)},${Y(
 const turnMap = (p, U) => [p[0] + U.h, U.a * p[1] + U.k];
 function model() {
   const P = PAR(), a = A(), base = parentRuns(P), pts = [P.pts], raw = [base];
-  a.stages.forEach((S, i) => { const fr0 = a.from[i]; pts.push(pts[fr0].map(p => S.map(p, V))); raw.push(raw[fr0].map(r => r.map(p => S.map(p, V)))); });
+  a.stages.forEach((S, i) => { const f0 = a.from[i]; pts.push(pts[f0].map(p => S.map(p, V))); raw.push(raw[f0].map(r => r.map(p => S.map(p, V)))); });
   if (a.turn) { pts.push(P.pts.map(p => turnMap(p, V))); raw.push(base.map(r => r.map(p => turnMap(p, V)))); }
   const md = { P, a, pts, runs: raw.map(clipRuns), ends: P.poly ? pts.map((_, s) => [0, P.poly.length - 1].map(j => mapChain(P.poly[j], s))) : null };
-  const last = pts.length - 1;
-  md.asym = P.asym ? pts.map((_, s) => mapChain([0, 0], s)) : null;
-  if (a.other) { const oth = p => [p[0], V.a * (p[1] + V.k)]; md.other = { pt: oth(P.pts[0]), runs: clipRuns(base.map(r => r.map(oth))) }; }
-  if (a.turn && T) { md.target = { pts: P.pts.map(p => turnMap(p, T)), runs: clipRuns(base.map(r => r.map(p => turnMap(p, T)))) };
-    md.match = matches(); }
-  md.last = last;
+  /* asymptotes (1/x, tan) of each graph: the moves never mix x and y, so x = c and y = c just move with them */
+  md.asym = P.asx || P.asy ? pts.map((_, s) => ({ xs: (P.asx || []).map(x => mapChain([x, 0], s)[0]), ys: (P.asy || []).map(y => mapChain([0, y], s)[1]) })) : null;
+  if (a.turn && T) { md.target = { pts: P.pts.map(p => turnMap(p, T)), runs: clipRuns(base.map(r => r.map(p => turnMap(p, T)))) }; md.match = matches(); }
   return md;
 }
-/* where a point of f ends up after stage s (following the chain) */
-function mapChain(p, s) {
+function mapChain(p, s) {      // where a point of f ends up after stage s
   const a = A(); if (s === 0) return p.slice();
   if (a.turn) return turnMap(p, V);
   return a.stages[s - 1].map(mapChain(p, a.from[s - 1]), V);
 }
-function matches() { if (!T) return false; const P = PAR(), xs = P.poly ? P.poly.map(p => p[0]) : [-3, -2, -1.5, -1, -.5, .5, 1, 1.5, 2, 3, 4];
-  return (P.poly ? P.poly : xs.filter(x => !(P.id === 'sqrt' && x < 0)).map(x => [x, P.f(x)])).every(p => { const a = turnMap(p, V), b = turnMap(p, T); return Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9; }); }
+/* Match it: the two GRAPHS are the same (not just the same numbers: sin(x − 180°) = −sin x) */
+function matches() {
+  if (!T) return false; const P = PAR(), n = 240, y = (U, x) => U.a * fval(P, x - U.h) + U.k;
+  for (let i = 0; i <= n; i++) { const x = G.xmin + (G.xmax - G.xmin) * (i + 0.37) / (n + 1), a = y(V, x), b = y(T, x);
+    if (isNaN(a) !== isNaN(b) || (!isNaN(a) && Math.abs(a - b) > 1e-6)) return false; }
+  return true;
+}
 Illus.model = model;
 
-/* what is shown at the current step: which stages' points / arrows / graphs */
+/* what is shown at this step. Chain (Combine): a point set stays until the NEXT graph appears; in-between graphs are dashed. */
 function vis() {
   const a = A(), n = a.stages.length + (a.turn ? 1 : 0), o = { pts: a.turn || has('pts'), stage: [] };
   for (let s = 1; s <= n; s++) {
     if (a.turn) { o.stage[s] = { A: has('try:k'), BC: has('try:k'), graph: has('try:k') }; continue; }
-    o.stage[s] = { A: has('moveA' + s), BC: has('moveBC' + s), graph: graphOn(s) }; }
-  // 5b: only the newest graph stays solid green; older ones turn dashed (Minh 07/12)
-  let newest = 0; for (let s = 1; s <= n; s++) if (o.stage[s].A) newest = s;
-  for (let s = 1; s <= n; s++) o.stage[s].old = !!a.fadeOld && s < newest;
-  o.ask = (sid() || '').startsWith('ask') ? +sid().slice(3) : (sid() === 'order' ? 1 : 0);
+    o.stage[s] = { A: has('moveA' + s), BC: has('moveBC' + s), graph: has('graph' + s) && !(a.chain && s < n && has('graph' + (s + 1))), dashed: !!a.chain && s < n, gone: !!a.chain && s < n && has('graph' + (s + 1)) }; }
+  o.ask = (sid() || '').startsWith('ask') ? +sid().slice(3) : 0;
   return o;
 }
-const scls = s => A().turn ? 'r1' : A().fadeOld ? 'r1' : s === 1 ? 'r1' : 'r2';
 
-/* ---------- labels: one place for every label, worked out for the LAST step (so nothing jumps between steps) ---------- */
-function obstacles(md) {
-  const ob = [], k = L.k, add = (runs, r) => runs.forEach(run => { for (let i = 1; i < run.length; i++) { const a = [X(run[i - 1][0]), Y(run[i - 1][1])], b = [X(run[i][0]), Y(run[i][1])], d = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.ceil(d / 5));
-    for (let j = 0; j <= m; j++) ob.push([a[0] + (b[0] - a[0]) * j / m, a[1] + (b[1] - a[1]) * j / m, r]); } });
-  add([[[XMIN, 0], [XMAX, 0]], [[0, YMIN], [0, YMAX]]], 2 * k);
-  md.runs.forEach(r => add(r, 3 * k));
-  if (md.other) add(md.other.runs, 3 * k); if (md.target) add(md.target.runs, 3 * k);
-  if (md.asym) md.asym.forEach(c => add([[[XMIN, c[1]], [XMAX, c[1]]], [[c[0], YMIN], [c[0], YMAX]]], 2 * k));
-  for (let s = 1; s < md.pts.length; s++) { const f0 = md.a.turn ? 0 : md.a.from[s - 1]; md.pts[s].forEach((p, i) => { const c = clipSeg(md.pts[f0][i], p); if (c) add([[c[0], c[1]]], 7 * k); }); }
-  if (md.other) { const c = clipSeg(md.pts[0][0], md.other.pt); if (c) add([[c[0], c[1]]], 7 * k); }
-  md.pts.flat().concat(md.other ? [md.other.pt] : []).concat(md.target ? md.target.pts : []).filter(on).forEach(p => ob.push([X(p[0]), Y(p[1]), 9 * k]));
+/* ---------- labels: one place for every label, worked out for the LAST step (so nothing jumps). No pointer lines (Minh 08/12). ---------- */
+function obstacles(md, sel) {
+  const use = (kind, s) => !sel || sel[kind].includes(s);
+  const ob = [], k = L.k, add = (runs, r, soft) => runs.forEach(run => { for (let i = 1; i < run.length; i++) { const a = [X(run[i - 1][0]), Y(run[i - 1][1])], b = [X(run[i][0]), Y(run[i][1])], d = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.ceil(d / 5));
+    for (let j = 0; j <= m; j++) ob.push([a[0] + (b[0] - a[0]) * j / m, a[1] + (b[1] - a[1]) * j / m, r, soft]); } });
+  add([[[G.xmin, 0], [G.xmax, 0]], [[0, G.ymin], [0, G.ymax]]], 2 * k);
+  md.runs.forEach((r, s) => { if (use('runs', s)) add(r, 3 * k, md.a.chain && s > 0 && s < md.runs.length - 1); });   // in-between graphs are dashed: soft
+  if (md.target) add(md.target.runs, 3 * k, true);
+  if (md.asym) md.asym.forEach((c, s) => { if (!use('runs', s)) return; c.ys.forEach(y => add([[[G.xmin, y], [G.xmax, y]]], 2 * k, true)); c.xs.forEach(x => add([[[x, G.ymin], [x, G.ymax]]], 2 * k, true)); });
+  for (let s = 1; s < md.pts.length; s++) { if (!use('arrows', s)) continue; const f0 = md.a.turn ? 0 : md.a.from[s - 1]; md.pts[s].forEach((p, i) => { const c = clipSeg(md.pts[f0][i], p); if (c) add([[c[0], c[1]]], 7 * k, true); }); }
+  md.pts.filter((_, s) => use('pts', s)).flat().concat(md.target ? md.target.pts : []).filter(on).forEach(p => ob.push([X(p[0]), Y(p[1]), 9 * k]));
   return ob;
 }
-function placer(md) {
-  const ob = obstacles(md), boxes = [], pad = 2.5 / (L.scale || 1) + 1.5;
-  const hit = b => ob.some(o => o[0] > b.x0 - o[2] && o[0] < b.x1 + o[2] && o[1] > b.y0 - o[2] && o[1] < b.y1 + o[2])
-    || boxes.some(c => b.x0 < c.x1 && c.x0 < b.x1 && b.y0 < c.y1 && c.y0 < b.y1);
+function placer(md, sel, start = []) {
+  const ob = obstacles(md, sel), boxes = start.slice(), pad = 2.5 / (L.scale || 1) + 1.5, CELL = 24, grid = new Map(), RMAX = Math.max(...ob.map(o => o[2]), 1);
+  ob.forEach(o => { const key = Math.floor(o[0] / CELL) + ',' + Math.floor(o[1] / CELL); if (!grid.has(key)) grid.set(key, []); grid.get(key).push(o); });
+  let RELAX = false;
+  const hitOb = b => { for (let gx = Math.floor((b.x0 - RMAX) / CELL); gx <= Math.floor((b.x1 + RMAX) / CELL); gx++) for (let gy = Math.floor((b.y0 - RMAX) / CELL); gy <= Math.floor((b.y1 + RMAX) / CELL); gy++) {
+      const c = grid.get(gx + ',' + gy); if (c) for (const o of c) if (!(RELAX && o[3]) && o[0] > b.x0 - o[2] && o[0] < b.x1 + o[2] && o[1] > b.y0 - o[2] && o[1] < b.y1 + o[2]) return true; }
+    return false; };
+  const hit = b => hitOb(b) || boxes.some(c => b.x0 < c.x1 && c.x0 < b.x1 && b.y0 < c.y1 && c.y0 < b.y1);
   const inside = b => b.x0 >= L.left + 2 && b.x1 <= L.right - 2 && b.y0 >= L.top + 2 && b.y1 <= L.bottom - 2;
-  const DIRS = [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1], [0, -1], [0, 1], [-.5, -1], [.5, -1], [-.5, 1], [.5, 1], [-1, -.5], [1, -.5], [-1, .5], [1, .5]];
-  /* m = ink box of the text drawn at (0, 0). Try around (x, y): distances × dirs, nearest first. Far away → a thin leader line back to the dot. */
-  function near(x, y, m, gap, dirs = DIRS, dists = [1, 1.4, 1.9, 2.5, 3.2, 4, 5, 6.5, 8], relax = false) {
-    for (const s of dists) for (const [dx, dy] of dirs) {
-      const cx = x + dx * (m.w / 2 + gap * s), cy = y + dy * (m.h / 2 + gap * s);
+  const ANG = Array.from({ length: 32 }, (_, i) => { const t = Math.PI * (1.25 + i / 16); return [Math.cos(t), Math.sin(t)]; })   // start up-left
+    .sort((a, b) => (Math.abs(a[0]) < .2) - (Math.abs(b[0]) < .2));                                                             // beside / diagonal first
+  /* m = ink box of the text drawn at (0, 0). Around (x, y): the box's nearest edge at distance gap·s, in 32 directions, nearest first.
+     dirs (optional) = a few preferred directions for graph names and x, y. */
+  function near(x, y, m, gap, dirs, dists = [1, 1.3, 1.7, 2.1, 2.6, 3.2, 3.8, 4.5, 5.3, 6.2, 7.2, 8.4]) {
+    for (const s of dists) for (const [dx, dy] of dirs || ANG) {
+      let cx, cy;
+      if (dirs) { cx = x + dx * (m.w / 2 + gap * s); cy = y + dy * (m.h / 2 + gap * s); }
+      else { const t = Math.min(Math.abs(dx) > 1e-9 ? m.w / 2 / Math.abs(dx) : 1e9, Math.abs(dy) > 1e-9 ? m.h / 2 / Math.abs(dy) : 1e9); cx = x + dx * (t + gap * s); cy = y + dy * (t + gap * s); }
       const b = { x0: cx - m.w / 2 - pad, x1: cx + m.w / 2 + pad, y0: cy - m.h / 2 - pad, y1: cy + m.h / 2 + pad };
       if (!inside(b) || hit(b)) continue;
-      const r = { x: cx - m.cx, y: cy - m.cy, b };
-      if (s > 3.3) {
-        const qx = Math.max(b.x0, Math.min(b.x1, x)), qy = Math.max(b.y0, Math.min(b.y1, y)), d = Math.hypot(qx - x, qy - y), k = L.k;
-        r.lead = [x + (qx - x) * 10 * k / d, y + (qy - y) * 10 * k / d, qx - (qx - x) * 3 * k / d, qy - (qy - y) * 3 * k / d];
-        const seg = []; for (let j = 0; j <= 20; j++) seg.push([r.lead[0] + (r.lead[2] - r.lead[0]) * j / 20, r.lead[1] + (r.lead[3] - r.lead[1]) * j / 20]);
-        const mg = 2 * k + 1; if (seg.some(q => boxes.some(c => q[0] > c.x0 - mg && q[0] < c.x1 + mg && q[1] > c.y0 - mg && q[1] < c.y1 + mg))) continue;   // boxes already include the label padding
-        seg.forEach(q => ob.push([q[0], q[1], 2 * k]));
-      }
-      boxes.push(b); return r; }
+      boxes.push(b); return { x: cx - m.cx, y: cy - m.cy, b }; }
     return null;
   }
-  return { near };
+  return { near, boxes, relaxed: (f) => { RELAX = true; try { return f(); } finally { RELAX = false; } } };
 }
 const ictx = document.createElement('canvas').getContext('2d');
 function measure(text, cls) {      // ink box of a label (same measure as the label check)
@@ -330,138 +384,131 @@ function measure(text, cls) {      // ink box of a label (same measure as the la
 }
 function layoutLabels(md) {
   let best = null;
-  for (const v of [0, 1, 2, 3]) { const r = layoutTry(md, v); if (!best || r.misses < best.misses) best = r; if (!r.misses) break; }
+  for (const v of [0, 1, 2, 3]) for (const g of [1, .6]) { const r = layoutTry(md, v, g), sc = r.misses * 100 + (r.soft || 0); if (!best || sc < best.sc) { best = r; best.sc = sc; } if (!sc) return r; }
   return best;
 }
-function layoutTry(md, variant) {
-  const pl = placer(md), k = L.k, out = { groups: [], misses: 0 }, gap = 9 * k;
-  /* points on the same spot share ONE label, "B, B′, B″" (each name shows from its own step; hidden names keep their room) */
-  const ents = [];
-  for (let s = 0; s < md.pts.length; s++) 'ABC'.split('').forEach((c, i) => ents.push({ key: c + s, p: md.pts[s][i], txt: c + PRIME[Math.min(s, 3)], s }));
-  if (md.other) ents.push({ key: 'other', p: md.other.pt, txt: 'A*', s: 9 });
-  const groups = new Map();
-  ents.filter(e => on(e.p)).forEach(e => { const g = Math.round(e.p[0] * 1000) + ',' + Math.round(e.p[1] * 1000); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(e); });
-  const sorts = [(a, b) => b.length - a.length || b[b.length - 1].s - a[a.length - 1].s, (a, b) => a[0].s - b[0].s || b.length - a.length,
-    (a, b) => a[0].p[1] - b[0].p[1], (a, b) => b[0].p[1] - a[0].p[1]];
-  const order = [...groups.values()].sort(sorts[variant]);
-  order.forEach(G => { G.sort((a, b) => a.s - b.s); const txt = G.map(e => e.txt).join(', '), m = measure(txt, 'it'), x = X(G[0].p[0]), y = Y(G[0].p[1]);
-    const r = pl.near(x, y, m, gap) || pl.near(x, y, m, gap * .7, undefined, [1, 1.4, 1.9, 2.5, 3.2, 4, 5, 6.5, 8, 10, 12, 14, 17, 21, 26, 32], true) || (out.misses++, { x: x + 20 * k, y: y - 20 * k });
-    r.members = G.map(e => e.key); G.forEach(e => out[e.key] = r); out.groups.push(r); });
-  for (let s = 1; s < md.pts.length; s++) { const S = md.a.stages[s - 1]; if (!S || !S.arrow(V)) continue;
-    const a0 = md.pts[md.a.from[s - 1]][0], a1 = md.pts[s][0]; if (Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) < 1e-9 || !on(a0) || !on(a1)) continue;
-    out['arrow' + s] = pl.near((X(a0[0]) + X(a1[0])) / 2, (Y(a0[1]) + Y(a1[1])) / 2, measure(S.arrow(V), 'sm'), 6 * k, undefined, [1, 1.4, 1.9, 2.5, 3.2]); }
-  /* a graph's name goes near one END of the graph: f at its left end, the others at their right end */
+function layoutTry(md, variant, gf) {
+  let pl = placer(md);
+  const k = L.k, out = { groups: [], misses: 0 }, gap = 9 * k * gf, n = md.P.pts.length;
+  /* first the names that can be on screen with anything: the graphs' names and x, y */
   const curveLab = (key, runs, txt, right) => { const m = measure(txt, 'it'), order = [];
     runs.forEach(r => { const q = right ? r.slice().reverse() : r; let len = 0;
       q.forEach((p, i) => { if (i) len += Math.hypot(X(p[0]) - X(q[i - 1][0]), Y(p[1]) - Y(q[i - 1][1])); order.push([[X(p[0]), Y(p[1])], len + Math.abs(X(p[0]) - (right ? L.right : L.left)) * .15]); }); });
     order.sort((a, b) => a[1] - b[1]);
-    for (let i = 0; i < order.length; i += 4) { const c = pl.near(order[i][0][0], order[i][0][1], m, gap, [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]], [1, 1.5]); if (c) { out[key] = c; return; } } };
+    for (let i = 0; i < order.length; i += 4) { const c = pl.near(order[i][0][0], order[i][0][1], m, 9 * k, [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]], [1, 1.5]); if (c) { out[key] = c; return; } } };
   curveLab('f', md.runs[0], 'f', false);
   for (let s = 1; s < md.runs.length; s++) curveLab('g' + s, md.runs[s], gname(s), true);
-  out.x = pl.near(X(XMAX), Y(0), measure('x', 'sm it'), 6 * k, [[-1, -1], [-1, 1]], [1, 1.5, 2.2, 3]);
-  out.y = pl.near(X(0), Y(YMAX), measure('y', 'sm it'), 6 * k, [[1, 1], [-1, 1]], [1, 1.5, 2.2, 3]);
+  out.x = pl.near(X(G.xmax), Y(0), measure('x', 'sm it'), 6 * k, [[-1, -1], [-1, 1]], [1, 1.5, 2.2, 3]);
+  out.y = pl.near(X(0), Y(G.ymax), measure('y', 'sm it'), 6 * k, [[1, 1], [-1, 1]], [1, 1.5, 2.2, 3]);
+  /* then the points of f, then each set of moved points. Combine shows one set of names at a time (A′… go when A″ moves),
+     so each set is placed on its own, around f's names only. */
+  const ptLab = (key, p, txt) => { if (!on(p)) return; const x = X(p[0]), y = Y(p[1]), r = pl.near(x, y, measure(txt, 'it'), gap) || pl.relaxed(() => { const q = pl.near(x, y, measure(txt, 'it'), gap); if (q) out.soft = (out.soft || 0) + 1; return q; }) || (out.misses++, (out.missed = (out.missed || []).concat(key)), { x: x + 20 * k, y: y - 20 * k });
+    r.members = [key]; out[key] = r; out.groups.push(r); };
+  const order = (s, idx) => variant & 1 ? idx.slice().reverse() : variant & 2 ? idx.slice().sort((i, j) => md.pts[s][i][1] - md.pts[s][j][1]) : idx;
+  const all = Array.from({ length: n }, (_, i) => i);
+  order(0, all).forEach(i => ptLab(LET[i] + '0', md.pts[0][i], LET[i]));
+  const plG = pl;
+  for (let s = 1; s < md.pts.length; s++) {
+    /* Combine: on screen with the names of set s are only f, the graph before (dashed), the points before and set s itself */
+    if (md.a.chain) pl = placer(md, { runs: [0, s - 1, s], pts: [0, s - 1, s], arrows: [s] }, plG.boxes);
+    const S = md.a.stages[s - 1];
+    if (S && S.arrow(V)) { const a0 = md.pts[md.a.from[s - 1]][0], a1 = md.pts[s][0];
+      if (Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) > 1e-9 && on(a0) && on(a1)) out['arrow' + s] = pl.near((X(a0[0]) + X(a1[0])) / 2, (Y(a0[1]) + Y(a1[1])) / 2, measure(S.arrow(V), 'sm'), 6 * k, undefined, [1, 1.4, 1.9, 2.5, 3.2, 4]); }
+    order(s, all).forEach(i => ptLab(LET[i] + s, md.pts[s][i], LET[i] + PRIME[Math.min(s, 3)]));
+  }
   return out;
 }
 
 /* ---------- picture ---------- */
 function draw() {
-  const md = model(), k = L.k, s0 = cur(), id = sid(), anim = stepAnim && s0 > prevStep, vv = vis(), a = A();
+  const md = model(), k = L.k, s0 = cur(), id = sid(), anim = stepAnim && s0 > prevStep, vv = vis(), a = A(), n = md.P.pts.length;
   svg.innerHTML = '';
   const gg = el('g', { class: 'no-check' }, svg);
-  for (let x = XMIN; x <= XMAX; x++) el('line', { x1: X(x), y1: L.top, x2: X(x), y2: L.bottom, class: 'grid' }, gg);
-  for (let y = YMIN; y <= YMAX; y++) el('line', { x1: L.left, y1: Y(y), x2: L.right, y2: Y(y), class: 'grid' }, gg);
-  for (let x = XMIN + 1; x < XMAX; x++) if (x % (k > 1.4 ? 4 : 2) === 0) label(svg, X(x), L.bottom + 14 * k + 12, num(x), 'sm t-muted');
-  for (let y = YMIN; y < YMAX; y++) if (y % 2 === 0) label(svg, L.left - 13 * k, Y(y), num(y), 'sm t-muted end');
+  for (let x = G.xmin; x <= G.xmax + 1e-9; x += G.xg) el('line', { x1: X(x), y1: L.top, x2: X(x), y2: L.bottom, class: 'grid' }, gg);
+  for (let y = G.ymin; y <= G.ymax; y++) el('line', { x1: L.left, y1: Y(y), x2: L.right, y2: Y(y), class: 'grid' }, gg);
+  const xl = G.xl * (k > 1.4 && !TRIG() ? 2 : 1) * (k > 1.4 && TRIG() && G.xmax - G.xmin > 400 ? 2 : 1), yl = G.yl * (k > 1.4 && TRIG() ? 2 : 1);
+  for (let x = G.xmin + G.xg; x < G.xmax; x += G.xg) if (Math.abs(x / xl - Math.round(x / xl)) < 1e-9) label(svg, X(x), L.bottom + 14 * k + 12, fxv(x), 'sm t-muted');
+  for (let y = G.ymin; y < G.ymax + (TRIG() ? 1 : 0); y++) if (y % yl === 0) label(svg, L.left - 13 * k, Y(y), num(y), 'sm t-muted end');
   el('line', { x1: L.left, y1: Y(0), x2: L.right, y2: Y(0), class: 's-axis' }, svg);
   el('line', { x1: X(0), y1: L.top, x2: X(0), y2: L.bottom, class: 's-axis' }, svg);
   const lab = layoutLabels(md), fade = (e, when) => { if (anim && id === when) e.classList.add('fadein'); return e; }, T_ = (g, o, txt, c) => o && label(g, o.x, o.y, txt, c);
-  const lead = (g, o) => { if (o && o.lead) el('line', { x1: o.lead[0], y1: o.lead[1], x2: o.lead[2], y2: o.lead[3], class: 's-helper s-thin s-solid' }, g); };
   T_(svg, lab.x, 'x', 'sm t-muted it'); T_(svg, lab.y, 'y', 'sm t-muted it');
   const wanted = {}, want = (key, cls, when, moved) => { wanted[key] = { cls, fresh: anim && id === when, moved }; };
   // the rule, in the strip above the grid
   const segs = stripSegs();
   if (segs.length) { const t = el('text', { x: L.fx, y: L.fy, class: 'lbl big ' + (L.rows === 1 ? 'end' : '') }, svg);
-    segs.forEach(([txt, c]) => c === 'gap' ? el('tspan', { dx: 30 * k, text: '' }, t) : el('tspan', { text: txt, class: { n: 'tdrag', g: 't-r1', h: 't-r2' }[c] || '' }, t)); }
-  // the target (Your turn) and the "other order" graph: helper, dashed
-  if (md.target && md.target.runs.length) { el('path', { d: pathD(md.target.runs), class: 's-helper', 'data-g': 'target', 'stroke-width': 3.2 * k }, svg); }
-  // asymptotes of 1/x for the newest graph shown (helper)
+    segs.forEach(([txt, c]) => el('tspan', { text: txt, class: c === 'n' ? 'tdrag' : '' }, t)); }
+  // the target (Match it): helper, dashed
+  if (md.target && md.target.runs.length) el('path', { d: pathD(md.target.runs), class: 's-helper', 'data-g': 'target', 'stroke-width': 3.2 * k }, svg);
+  // asymptotes (helper) of the graph f, or of the newest graph once it is drawn
   let newest = 0; for (let s = 1; s < md.pts.length; s++) if (vv.stage[s].graph) newest = s;
-  if (md.asym && newest) { const c = md.asym[newest], g = el('g', {}, svg);
-    if (c[1] >= YMIN && c[1] <= YMAX) el('line', { x1: L.left, y1: Y(c[1]), x2: L.right, y2: Y(c[1]), class: 's-helper' }, g);
-    if (c[0] >= XMIN && c[0] <= XMAX) el('line', { x1: X(c[0]), y1: L.top, x2: X(c[0]), y2: L.bottom, class: 's-helper' }, g); }
+  if (md.asym && (newest || md.P.asx && md.P.trig)) { const c = md.asym[newest], g = el('g', {}, svg);
+    c.ys.filter(y => y >= G.ymin && y <= G.ymax).forEach(y => el('line', { x1: L.left, y1: Y(y), x2: L.right, y2: Y(y), class: 's-helper', 'data-as': 'y' }, g));
+    c.xs.filter(x => x >= G.xmin && x <= G.xmax).forEach(x => el('line', { x1: X(x), y1: L.top, x2: X(x), y2: L.bottom, class: 's-helper', 'data-as': 'x' }, g)); }
   // f (given)
   el('path', { d: pathD(md.runs[0]), class: 's-given', 'stroke-linejoin': 'round', 'data-g': 'f' }, svg);
   if (md.ends) md.ends[0].filter(on).forEach(p => Illus.dot(svg, X(p[0]), Y(p[1]), 'd-given', 5));
   T_(svg, lab.f, 'f', 'it t-given');
-  // the new graphs (result 1 green, result 2 blue; 5b: older ones dashed)
+  // the new graphs: the final one solid (result 1), in-between ones dashed (helper)
   for (let s = 1; s < md.pts.length; s++) { const st = vv.stage[s]; if (!st.graph) continue;
-    const c = st.old ? 'helper' : scls(s), g = fade(el('g', {}, svg), a.chain ? 'moveBC' + s : 'graph' + s);
-    if (md.runs[s].length) el('path', { d: pathD(md.runs[s]), class: 's-' + c + (st.old ? ' s-thin' : ''), 'stroke-linejoin': 'round', 'data-g': String(s) }, g);
-    if (md.ends && !st.old) md.ends[s].filter(on).forEach(p => Illus.dot(g, X(p[0]), Y(p[1]), 'd-' + c, 5));
-    T_(g, lab['g' + s], gname(s), 'it ' + (st.old ? 't-muted' : 't-' + c)); }
-  if (md.other && has('other')) { const g = fade(el('g', {}, svg), 'other');
-    if (md.other.runs.length) el('path', { d: pathD(md.other.runs), class: 's-helper', 'data-g': 'other', 'stroke-width': 3.2 * k }, g);
-    const a0 = md.pts[0][0], p = md.other.pt; const c = clipSeg(a0, p);
-    if (c && Math.hypot(p[0] - a0[0], p[1] - a0[1]) > 0) Illus.arrow(g, X(c[0][0]), Y(c[0][1]), X(c[1][0]), Y(c[1][1]), 's-helper', 13);
-    if (on(p)) { el('circle', { cx: X(p[0]), cy: Y(p[1]), r: 7 * k, class: 's-helper s-solid', fill: '#fff', 'stroke-width': 3 * k }, g); want('other', 't-muted', 'other'); } }
-  // arrows from each source point + the moved points
+    const c = st.dashed ? 'helper' : 'r1', g = fade(el('g', {}, svg), a.turn ? 'try:k' : 'graph' + s);
+    if (md.runs[s].length) el('path', { d: pathD(md.runs[s]), class: 's-' + c, 'stroke-linejoin': 'round', 'data-g': String(s), ...(st.dashed ? { 'stroke-width': 3.2 * k } : {}) }, g);
+    if (md.ends && !st.dashed) md.ends[s].filter(on).forEach(p => Illus.dot(g, X(p[0]), Y(p[1]), 'd-r1', 5));
+    T_(g, lab['g' + s], gname(s), 'it ' + (st.dashed ? 't-muted' : 't-r1')); }
+  // the moved points; a point shows its arrow ONLY while it moves (Minh 08/12)
   for (let s = 1; s < md.pts.length; s++) { const st = vv.stage[s], f0 = a.turn ? 0 : a.from[s - 1], S = a.stages[s - 1];
-    [0, 1, 2].forEach(i => {
-      if (!(i === 0 ? st.A : st.BC)) return;
-      const p0 = md.pts[f0][i], p1 = md.pts[s][i], when = a.turn ? 'try:k' : (i === 0 ? 'moveA' : 'moveBC') + s, c = st.old ? 'helper' : scls(s);
-      const g = el('g', {}, svg);
-      if (!a.turn) { const cl = clipSeg(p0, p1), d = Math.hypot(X(p1[0]) - X(p0[0]), Y(p1[1]) - Y(p0[1]));
-        if (cl && d > 26 * k && !st.old) { const ax = X(cl[0][0]), ay = Y(cl[0][1]), bx_ = X(cl[1][0]), by = Y(cl[1][1]), dd = Math.hypot(bx_ - ax, by - ay), ux = (bx_ - ax) / dd, uy = (by - ay) / dd;
+    if (st.gone) continue;
+    for (let i = 0; i < n; i++) {
+      if (!(i === 0 ? st.A : st.BC)) continue;
+      const p0 = md.pts[f0][i], p1 = md.pts[s][i], when = a.turn ? 'try:k' : (i === 0 ? 'moveA' : 'moveBC') + s;
+      if (!a.turn && id === when) { const g = el('g', {}, svg), cl = clipSeg(p0, p1), d = Math.hypot(X(p1[0]) - X(p0[0]), Y(p1[1]) - Y(p0[1]));
+        if (cl && d > 26 * k) { const ax = X(cl[0][0]), ay = Y(cl[0][1]), bx_ = X(cl[1][0]), by = Y(cl[1][1]), dd = Math.hypot(bx_ - ax, by - ay), ux = (bx_ - ax) / dd, uy = (by - ay) / dd;
           const sh0 = on(p0) ? 12 * k : 0, sh1 = on(p1) ? 12 * k : 0; if (dd > sh0 + sh1 + 4) Illus.arrow(g, ax + ux * sh0, ay + uy * sh0, bx_ - ux * sh1, by - uy * sh1, 's-helper', 13); }
-        if (i === 0 && !st.old && S.arrow(V)) T_(g, lab['arrow' + s], S.arrow(V), 'sm tdrag'); }
-      fade(g, when);
-      if (!on(p1)) return;
-      const pg = el('g', {}, svg), key = 'ABC'[i] + s;
-      Illus.dot(pg, X(p1[0]), Y(p1[1]), 'd-' + c, st.old ? 5 : 7).setAttribute('data-pt', key);
-      want(key, st.old ? 't-muted' : 't-' + c, when, true);
+        if (i === 0 && S.arrow(V)) T_(g, lab['arrow' + s], S.arrow(V), 'sm tdrag');
+        fade(g, when); }
+      if (!on(p1)) continue;
+      const pg = el('g', {}, svg), key = LET[i] + s;
+      Illus.dot(pg, X(p1[0]), Y(p1[1]), 'd-r1', 7).setAttribute('data-pt', key);
+      if (!(a.chain && has('moveA' + (s + 1)))) want(key, 't-r1', when, true);
       if (anim && id === when && on(p0)) { pg.style.setProperty('--dx', (X(p0[0]) - X(p1[0])) + 'px'); pg.style.setProperty('--dy', (Y(p0[1]) - Y(p1[1])) + 'px'); pg.classList.add('slide'); }
-    }); }
-  // the three points of f (given); the point being asked about is brown
-  if (vv.pts) [0, 1, 2].forEach(i => { const p = md.pts[0][i]; if (!on(p)) return; const c = 'ABC'[i], ask = i === 0 && vv.ask === 1, g = fade(el('g', {}, svg), 'pts');
+    } }
+  // the points of f (given); the point being asked about is brown
+  if (vv.pts) for (let i = 0; i < n; i++) { const p = md.pts[0][i]; if (!on(p)) continue; const c = LET[i], ask = i === 0 && vv.ask === 1, g = fade(el('g', {}, svg), 'pts');
     Illus.dot(g, X(p[0]), Y(p[1]), ask ? 'd-drag' : 'd-given', ask ? 9 : 7);
-    want(c + '0', ask ? 'tdrag' : 't-given', 'pts'); });
-  if (vv.ask > 1) { const s = vv.ask, p = md.pts[a.from[s - 1]][0]; if (on(p)) Illus.dot(svg, X(p[0]), Y(p[1]), 'd-drag', 9); }
-  // point labels: one text per spot; names not shown yet are invisible but keep their room
+    want(c + '0', ask ? 'tdrag' : 't-given', 'pts'); }
+  // point labels: one text per spot; names not shown (yet, or any more) are invisible but keep their room
   lab.groups.forEach(r => { const vis_ = r.members.filter(m => wanted[m]); if (!vis_.length) return;
     const t = el('text', { x: r.x, y: r.y, class: 'lbl it' }, svg), allNew = vis_.every(m => wanted[m].fresh);
-    r.members.forEach((m, j) => { const w = wanted[m], txt = { other: 'A*' }[m] || m[0] + PRIME[Math.min(+m.slice(1), 3)];
-      const ts = el('tspan', { text: (j ? ', ' : '') + txt, class: w ? w.cls : '' }, t);
-      if (!w) { ts.setAttribute('fill-opacity', 0); ts.setAttribute('stroke-opacity', 0); }
-      else if (w.fresh && !allNew) ts.classList.add(w.moved ? 'late' : 'fadein'); });
-    if (allNew) t.classList.add(vis_.some(m => wanted[m].moved) ? 'late' : 'fadein');
-    lead(svg, r); });
+    let seen = false;
+    r.members.forEach((m, j) => { const w = wanted[m], txt = m[0] + PRIME[Math.min(+m.slice(1), 3)], hide = e => { e.setAttribute('fill-opacity', 0); e.setAttribute('stroke-opacity', 0); };
+      if (j) { const sep = el('tspan', { text: ', ', class: w ? w.cls : '' }, t); if (!w || !seen) hide(sep); else if (w.fresh && !allNew) sep.classList.add(w.moved ? 'late' : 'fadein'); }
+      const ts = el('tspan', { text: txt, class: w ? w.cls : '' }, t);
+      if (!w) hide(ts); else { seen = true; if (w.fresh && !allNew) ts.classList.add(w.moved ? 'late' : 'fadein'); } });
+    if (allNew) t.classList.add(vis_.some(m => wanted[m].moved) ? 'late' : 'fadein'); });
   if (md.match && has('try:k')) { const m = measure('Match!', ''), g = el('g', { class: 'fadein' }, svg);
     label(g, L.left + 14 * k + m.w / 2, L.top + 12 * k + m.h / 2 - m.cy, 'Match!', 't-r1'); }
 }
 /* what the strip says at this step */
 function stripSegs() {
-  const a = A(), out = [];
-  if (a.whole) { if (a.turn ? has('try:k') : has('rule')) return stripSeg(a.whole(V)); return out; }
-  a.stages.forEach((S, i) => { const s = i + 1; if (!has('rule' + s)) return;
-    if (a.stages.length > 1) { if (out.length) out.push(['', 'gap']); out.push([gname(s) + ': ', s === 1 ? 'g' : 'h']); }
-    stripSeg(S.rule(V)).forEach(x => out.push(x)); });
-  return out;
+  const a = A();
+  if (a.whole) return (a.turn ? has('try:k') : has('rule')) ? a.whole(V).map(([t, c]) => [t, c ? 'n' : '']) : [];
+  return has('rule1') ? a.stages[0].rule(V).map(([t, c]) => [t, c ? 'n' : '']) : [];
 }
 
 /* ---------- right column: the point table, then ONE box per move (its rule, why A′ is there, the new graph, every point) ---------- */
 let shownTo = -1;
 function workHtml() {
-  const md = model(), s0 = cur(), a = A(), P = PAR(), vv = vis(), fresh = i => s0 > shownTo && sid() === i ? ' in' : '';
+  const md = model(), s0 = cur(), a = A(), P = PAR(), vv = vis(), fresh = i => s0 > shownTo && sid() === i ? ' in' : '', n = P.pts.length;
   const nS = md.pts.length - 1, line = (id, html, cls = '') => `<span class="mth${cls ? ' ' + cls : ''}${fresh(id)}">${html}</span>`;
-  let h = `<li><span class="lab">The graph f</span><span class="mth">${P.fx ? 'f(<i>x</i>) = ' + P.fx.replace('x', '<i>x</i>') : 'f: a picture only (no formula)'}</span></li>`;
+  let h = `<li><span class="lab">The graph f${P.trig ? (RAD ? ' · x in radians' : ' · x in degrees') : ''}</span><span class="mth">${P.fx ? 'f(<i>x</i>) = ' + P.fx.replace('x', '<i>x</i>') : 'f: a picture only (no formula)'}</span></li>`;
   if (vv.pts) {
     const cols = []; for (let s = 1; s <= nS; s++) cols.push(s);
-    const cc = s => vv.stage[s].old ? 'mut' : scls(s), many = nS > 1;
-    h += `<li class="${fresh(a.turn ? 'target' : 'pts')}"><span class="lab">Points</span><table class="pt${many ? ' many' : ''}">`
-      + (many ? `<tr><td></td><td class="mut">on f</td>${cols.map(s => `<td class="${cc(s)}">${vv.stage[s].A || vv.ask === s ? 'on ' + gname(s) : ''}</td>`).join('')}</tr>` : '')
-      + [0, 1, 2].map(i => {
-        const c = 'ABC'[i]; let row = `<td class="n">${c}</td><td>${pr(md.pts[0][i])}</td>`;
-        cols.forEach((s, j) => { const st = vv.stage[s], shown = i === 0 ? st.A : st.BC, ask = i === 0 && vv.ask === s && !st.A, nm = many ? '' : c + PRIME[Math.min(s, 3)] + ' ';
+    const cc = s => vv.stage[s].dashed ? 'mut' : 'r1', many = nS > 1;
+    h += `<li class="${fresh(a.turn ? 'target' : 'pts')}"><span class="lab">Points</span><table class="pt${many ? ' many' : ''}${n > 3 ? ' tall' : ''}">`
+      + (many ? `<tr><td></td><td class="mut">on f</td>${cols.map(s => `<td class="${cc(s)}">${vv.stage[s].A ? 'on ' + gname(s) : ''}</td>`).join('')}</tr>` : '')
+      + Array.from({ length: n }, (_, i) => {
+        const c = LET[i]; let row = `<td class="n">${c}</td><td>${pr(md.pts[0][i])}</td>`;
+        cols.forEach(s => { const st = vv.stage[s], shown = i === 0 ? st.A : st.BC, ask = i === 0 && vv.ask === s && !st.A, nm = many ? '' : c + PRIME[Math.min(s, 3)] + ' ';
           const txt = shown ? `<span class="${cc(s)}${fresh((i === 0 ? 'moveA' : 'moveBC') + s)}">${nm}${pr(md.pts[s][i])}</span>` : ask ? `<span class="q in">${nm}(?, ?)</span>` : '';
           row += (!many ? `<td class="a">${txt ? '→' : ''}</td>` : '') + `<td>${txt}</td>`; });
         return `<tr class="${i === 0 && vv.ask && !vv.stage[vv.ask].A ? 'ask' : ''}">${row}</tr>`; }).join('') + '</table></li>';
@@ -469,15 +516,13 @@ function workHtml() {
   if (a.turn && has('try:k')) h += `<li><span class="lab">Your graph g · target: the dashed graph</span>${line('try:k', rich(a.whole(V)), 'r1')}${md.match ? '<span class="mth ok in">Match! ✓</span>' : ''}</li>`;
   if (a.whole && !a.turn && has('rule')) h += `<li class="${fresh('rule')}"><span class="lab">The rule</span>${line('rule', rich(a.whole(V)))}</li>`;
   a.stages.forEach((S, i) => { const s = i + 1, gn = gname(s), f0 = a.from[i], st = vv.stage[s], L_ = [];
-    const show = a.whole ? (st.A || vv.ask === s) : has('rule' + s); if (!show) return;
-    const lab = a.whole ? `Move ${s}` : (a.stages.length > 1 ? `${gn}: ` : 'The rule: ') + S.rule(V).map(r => r[0]).join('');
+    const show = a.whole ? st.A : has('rule1'); if (!show) return;
+    const lab = a.whole ? `Move ${s}` : 'The rule: ' + S.rule(V).map(r => r[0]).join('');
     if (st.A) L_.push(line('moveA' + s, `A${PRIME[Math.min(s, 3)]}: ` + S.why(md.pts[f0][0], md.pts[s][0], V, gn)));
-    if (st.graph && P.fx) L_.push(line(a.chain ? 'moveBC' + s : 'graph' + s, `${gn}(<i>x</i>) = ${chainForm(s)}${note(s)}`, st.old ? 'q' : scls(s)));
+    if (st.graph && P.fx) L_.push(line('graph' + s, `${gn}(<i>x</i>) = ${chainForm(s)}${note(s)}`, st.dashed ? 'q' : 'r1'));
     if (has('map' + s)) L_.push(line('map' + s, S.mapping(V), 'map'));
-    h += `<li class="${fresh(a.whole ? 'moveA' + s : 'rule' + s)}"><span class="lab">${lab}</span>${L_.join('')}</li>`; });
-  if (has('other')) { const p = md.pts[0][0], o = md.other.pt;
-    h += `<li class="${fresh('other')}"><span class="lab">Other order: ${pm(V.k).trim()} first, then × ${fr(V.a)}</span>${line('other', `A* = (${num(p[0])}, ${fr(V.a)}(${num(p[1])}${pm(V.k)})) = ${pr(o)}`)}</li>`; }
-  if (has('mapAll')) h += `<li class="${fresh('mapAll')}"><span class="lab">Every point</span>${line('mapAll', `(x, y) → (<span class="dg">${a.keys.includes('h') ? 'x' + pm(V.h) : 'x'}</span>, <span class="dg">${coef(V.a)}y${pm(V.k)}</span>)`, 'map')}</li>`;
+    h += `<li class="${fresh(a.whole ? 'moveA' + s : 'rule1')}"><span class="lab">${lab}</span>${L_.join('')}</li>`; });
+  if (has('mapAll')) h += `<li class="${fresh('mapAll')}"><span class="lab">Every point</span>${line('mapAll', `(x, y) → (<span class="dg">${a.keys.includes('h') ? 'x' + pmx(V.h) : 'x'}</span>, <span class="dg">${coef(V.a)}y${pm(V.k)}</span>)`, 'map')}</li>`;
   return h;
 }
 /* the right column must hold every line of the LAST step: if not, its writing gets a little smaller (same size for every step) */
@@ -488,8 +533,8 @@ function fitWork() {
   const keep = shownTo; FORCE = A().steps.length - 1; const h = workHtml(); FORCE = null; shownTo = keep;
   const key = h + '|' + side.clientWidth + 'x' + side.clientHeight; if (key === fitKey) return; fitKey = key;
   m.innerHTML = h; let wf = 1; side.style.setProperty('--wf', wf);
-  const room = side.clientHeight - 30;
-  while (m.offsetHeight > room && wf > .72) { wf -= .02; side.style.setProperty('--wf', wf.toFixed(2)); }
+  const room = side.clientHeight - 30, wide = () => [...m.querySelectorAll('li')].some(li => li.scrollWidth > li.clientWidth + 1);
+  while ((m.offsetHeight > room || wide()) && wf > .66) { wf -= .02; side.style.setProperty('--wf', wf.toFixed(2)); }
 }
 function work() { fitWork(); const h = workHtml(); $('work').innerHTML = h; shownTo = cur(); }
 const rich = segs => segs.map(([t, c]) => c ? `<span class="dg">${t}</span>` : t).join('');
@@ -500,31 +545,38 @@ function chainForm(s) {   // formula of the graph after stage s
   return a.stages[s - 1].gform(P, V);
 }
 function note(s) { const a = A(), P = PAR();
-  if (a.id === 'refl' && s === 2 && P.even) return '<br><span class="q">= f(<i>x</i>): the same as f!</span>';
-  if (a.id === 'refl' && s === 2 && P.odd) return '<br><span class="q">= −f(<i>x</i>): the same as g!</span>';
+  if (a.id === 'ry' && P.even) return '<br><span class="q">= f(<i>x</i>): the same as f!</span>';
+  if (a.id === 'ry' && P.odd) return '<br><span class="q">= −f(<i>x</i>)</span>';
   return ''; }
 
-/* ---------- controls: one − / + per number, each shown from its "your turn" step ---------- */
-const step = (p, d) => { const L_ = LISTS[p], i = L_.indexOf(V[p]); V[p] = L_[Math.max(0, Math.min(L_.length - 1, (i < 0 ? L_.indexOf(ID[p]) : i) + d))]; render(); };
+/* ---------- controls ---------- */
+const step = (p, d) => { const L_ = LIST(p), i = L_.indexOf(V[p]); V[p] = L_[Math.max(0, Math.min(L_.length - 1, (i < 0 ? L_.indexOf(ID[p]) : i) + d))]; render(); };
 [0, 1, 2].forEach(i => { const b = $('pm' + i); b.querySelector('.mn').onclick = () => step(b.dataset.p, -1); b.querySelector('.pl2').onclick = () => step(b.dataset.p, 1); });
 $('parent').innerHTML = PARENTS.map((p, i) => `<option value="${i}">${p.menu}</option>`).join('');
 $('act').innerHTML = ACTS.map((a, i) => `<option value="${i}">${a.menu}</option>`).join('');
-$('parent').onchange = e => { PI = +e.target.value; if (A().turn) newTarget(); render(); };                 // same step, same numbers: compare graphs
-function setAct(i) { AI = i; V = Object.assign({}, A().V); if (A().turn) newTarget(); Illus.current.setSteps(caps(), 0); refit(); }
+function setParent(i) {     // same step; same numbers too, unless the new f needs other numbers (x² ↔ sin: degrees)
+  const was = TRIG(); PI = i; if (TRIG() !== was) V = startV();
+  if (A().turn) newTarget(); refit();
+}
+$('parent').onchange = e => setParent(+e.target.value);
+function setAct(i) { AI = i; V = startV(); if (A().turn) newTarget(); Illus.current.setSteps(caps(), 0); refit(); }
 $('act').onchange = e => setAct(+e.target.value);
+const unitBtns = [...$('unit').querySelectorAll('button')];
+const setRad = r => { RAD = r; unitBtns.forEach(b => b.setAttribute('aria-pressed', String((b.dataset.u === 'rad') === RAD))); fitKey = ''; render(); };
+unitBtns.forEach(b => b.onclick = () => setRad(b.dataset.u === 'rad'));
 const pick = l => l[Math.floor(Math.random() * l.length)];
-function newTarget() {      // a target that keeps A, B, C on the grid and is not f itself
-  const P = PARENTS[PI]; let t, n = 0;
-  do { t = { a: pick([-2, -1, 1, 1, 2]), h: pick(R(-4, 4)), k: pick(R(-4, 4)) }; n++; }
-  while (n < 500 && ((t.a === 1 && t.h === 0 && t.k === 0) || !P.pts.every(p => on(turnMap(p, t))) || (P.even && t.a === -1 && t.h === 0)));
+function newTarget() {      // a target that keeps the key points on the grid and is not f itself
+  const P = PARENTS[PI], tr = !!P.trig; let t, c = 0;
+  do { t = { a: pick([-2, -1, 1, 1, 2]), h: pick(tr ? R(-180, 180, 45) : R(-4, 4)), k: pick(tr ? R(-2, 2) : R(-4, 4)) }; c++; }
+  while (c < 500 && ((t.a === 1 && t.h === 0 && t.k === 0) || !P.pts.every(p => on(turnMap(p, t)))));
   T = t;
 }
 $('newb').onclick = () => {
-  if (A().turn) { newTarget(); V = Object.assign({}, A().V); render(); return; }
-  A().keys.forEach(p => { let v, n = 0; do { v = pick(LISTS[p]); n++; } while (n < 50 && (v === ID[p] || v === V[p] || (p === 'a' && Math.abs(v) < 1) || !PAR().pts.every(q => on(chainAll(q, Object.assign({}, V, { [p]: v })))))); V[p] = v; });
+  if (A().turn) { newTarget(); V = startV(); render(); return; }
+  A().keys.forEach(p => { let v, c = 0; do { v = pick(LIST(p)); c++; } while (c < 50 && (v === ID[p] || v === V[p] || (p === 'a' && Math.abs(v) < 1) || !PAR().pts.every(q => on(chainAll(q, Object.assign({}, V, { [p]: v })))))); V[p] = v; });
   render(); };
-function chainAll(p, VV) { const keep = V; V = VV; let ok = true, q; try { q = mapChain(p, A().stages.length); } finally { V = keep; } return q; }
-$('restart').onclick = () => { $('rule').hidden = true; V = Object.assign({}, A().V); if (A().turn) newTarget(); Illus.current.go(0); };
+function chainAll(p, VV) { const keep = V; V = VV; let q; try { q = mapChain(p, A().stages.length); } finally { V = keep; } return q; }
+$('restart').onclick = () => { $('rule').hidden = true; V = startV(); if (A().turn) newTarget(); Illus.current.go(0); };
 $('ruletext').innerHTML = ACTS.map(a => `<li>${a.card}</li>`).join('');
 Illus.pop($('ruleb'), $('rule'));
 
@@ -533,20 +585,22 @@ function render() {
   const a = A();
   [0, 1, 2].forEach(i => { const b = $('pm' + i), p = a.keys[i], show = !!p && has('try:' + p);
     b.classList.toggle('off', !show); b.dataset.p = p || '';
-    if (p) { const l = LISTS[p], j = l.indexOf(V[p]); b.querySelector('.mn').disabled = j <= 0; b.querySelector('.pl2').disabled = j >= l.length - 1; } });
+    if (p) { const l = LIST(p), j = l.indexOf(V[p]); b.querySelector('.mn').disabled = j <= 0; b.querySelector('.pl2').disabled = j >= l.length - 1; } });
   if (Illus.current) $('ill-step').textContent = caps()[cur()]();
   stepAnim = false;
 }
-Illus.api = { toMath: (px, py) => [XMIN + (px - L.left) / L.U, YMAX - (py - L.top) / L.U],
+Illus.api = { misses: () => { const r = layoutLabels(model()); return [r.misses, r.missed, r.soft || 0]; }, toMath: (px, py) => [G.xmin + (px - L.left) / L.Ux, G.ymax - (py - L.top) / L.Uy],
   set: (p, v) => { V[p] = v; render(); }, get V() { return Object.assign({}, V); }, get T() { return T; }, setT: t => { T = t; render(); },
-  setN: v => { if (A().keys.length) V[A().keys[0]] = v; render(); }, get n() { return V[A().keys[0]]; },
-  setParent: i => { PI = i; $('parent').value = i; if (A().turn && !T) newTarget(); render(); }, setAct: i => { $('act').value = i; setAct(i); }, ACTS, PARENTS, LISTS };
+  setN: v => { if (A().keys.length) V[A().keys[0]] = v; render(); }, get n() { return V[A().keys[0]]; }, setRad, get rad() { return RAD; },
+  setParent: i => { $('parent').value = i; setParent(i); if (A().turn && !T) newTarget(); }, setAct: i => { $('act').value = i; setAct(i); }, ACTS, PARENTS, LISTS, LIST };
 let refit = () => {}, again = false;
-const Q = new URLSearchParams(location.hash.slice(1));      // e.g. #act=2&f=5&n=-3&step=8 (used by the checks; also a handy link)
-if (Q.has('act')) { AI = Math.max(0, Math.min(ACTS.length - 1, +Q.get('act') - 1)); $('act').value = AI; V = Object.assign({}, A().V); }
+const Q = new URLSearchParams(location.hash.slice(1));      // e.g. #act=2&f=6&h=-45&u=rad&step=8 (used by the checks; also a handy link)
 if (Q.has('f')) { PI = Math.max(0, Math.min(PARENTS.length - 1, +Q.get('f') - 1)); $('parent').value = PI; }
+if (Q.has('act')) { AI = Math.max(0, Math.min(ACTS.length - 1, +Q.get('act') - 1)); $('act').value = AI; }
+V = startV();
 if (Q.has('n') && A().keys.length) V[A().keys[0]] = +Q.get('n');
 A().keys.forEach(p => { if (Q.has(p)) V[p] = +Q.get(p); });
+RAD = Q.get('u') === 'rad'; unitBtns.forEach(b => b.setAttribute('aria-pressed', String((b.dataset.u === 'rad') === RAD)));
 if (A().turn) newTarget();
 refit = Illus.fitSvg(svg, { minPx: 14.3, onFit: ({ k, scale }) => { layout(k, scale); if (Illus.current) render();
   if (!again) for (let i = 0; i < 5 && Math.abs(svg.getBoundingClientRect().width / W - svg.dataset.scale) > .001; i++) { again = true; refit(); again = false; } } });
