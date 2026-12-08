@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-08
+- Mean, median, mode (#14): from "Square root" on, one on/off switch each for Mean ▲, Median ◆, Mode, Range and Mean ± 1 SD (on by default) in one row with "SD bars" and "Mean line"; a switch hides that measure on the picture only, nothing else moves; switches survive dragging, Add 1 / Take 1 / Spread / Squeeze and the bin; Home turns them back on. "Change every value" buttons sit in the empty row under the distances. Tapping a label now also adds a dot.
+
 ## 2026-12-07
 - Graph transformations (#12, delivery 2): activities 3 Reflect (−f(x), then f(−x)), 4 Stretch (a·f(x), then f(bx) — x ÷ b), 5a Combine a·f(x) + k (order matters: the other order shown dashed), 5b Combine a·f(x − h) + k (three moves, older graphs dashed), 6 Match it (match a dashed target with − / + for a, h, k). Points on the same spot share one label; right column = point table + one box per move.
 - Graph transformations (`illustrations/graph-transformations.html`, #12, delivery 1 of 2): new illustration for Kin (MYP 10) on the Functions shelf. Start from 3 points of f (x², |x|, √x, x³, 1/x or a mystery zig-zag); each Next moves one point, then the whole new graph g appears; right column = point table (x, y) → (x′, y′) and the general mapping. Activities 1 Shift up / down y = f(x) + k and 2 Shift left / right y = f(x − h), − / + on the number. Reflect, stretch, combine and Your turn come in delivery 2.

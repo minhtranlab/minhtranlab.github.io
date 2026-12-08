@@ -11,28 +11,34 @@
   #plot .rank { font: 800 calc(14px * var(--k)) var(--font); fill: #fff; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
   #plot .rank tspan { font-size: calc(9px * var(--k)); }
   #plot .dot { cursor: default; }
+  #plot text { pointer-events: none; }   /* taps on a label reach the picture (add a dot) */
   #plot.edit .dot { cursor: grab; }
   #plot .drop { animation: st-drop .5s cubic-bezier(.3, 1.3, .5, 1) both; transform-box: fill-box; transform-origin: center; }
   @keyframes st-drop { from { transform: translateY(-70px); opacity: 0; } }
   #plot .fadein { animation: st-fade .5s ease both; }
   @keyframes st-fade { from { opacity: 0; } }
   #plot .bin { pointer-events: none; }
-  .st-row { display: flex; flex-wrap: nowrap; justify-content: center; gap: 8px; }
-  .st-row > div { display: flex; gap: 8px; transition: opacity .45s ease; }
+  #ctlRow { display: flex; flex-direction: column; gap: 6px; }
+  #chgAt { transform: translate(-50%, -50%); }   /* Change every value: in the empty row under the distances (the SD working is not shown then) */
+  .st-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; align-self: stretch; }
+  .st-row > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; transition: opacity .45s ease; }
   .st-row > div.off { opacity: 0; visibility: hidden; }
   .st-row .ill-chip, .st-row .ill-btn { min-height: 42px; padding: 7px 13px; }
   .st-row .ill-chip { display: inline-flex; align-items: center; gap: 6px; }
   .st-row .ill-chip .sw { width: 12px; height: 12px; border-radius: 3px; background: var(--sc); opacity: .3; }
   .st-row .ill-chip[aria-pressed="true"] { background: var(--card); color: var(--ink); border-color: var(--ink); }
-  .st-row .ill-chip[aria-pressed="true"] .sw { opacity: 1; }
+  .st-row .ill-chip[aria-pressed="true"] .sw, .st-row .ill-chip[aria-pressed="true"] .sym { opacity: 1; }
+  .st-row .ill-chip .sym { font-size: 15px; line-height: 1; opacity: .35; }
+  .st-row .ill-chip .sw.box { background: none; border: 2px solid var(--sc); border-radius: 4px; width: 13px; height: 11px; }
+  .st-row .ill-chip .sw.bar { height: 3px; width: 16px; border-radius: 0; box-shadow: -1px 0 0 0 var(--sc), 1px 0 0 0 var(--sc); }
+  .st-row .ill-chip .sw.dash { height: 14px; width: 0; border-left: 2px dashed var(--sc); background: none; border-radius: 0; }
   .st-row .ill-chip[aria-pressed="false"] { color: var(--muted); }
   .st-row .ill-btn { min-width: 0; border-color: var(--drag); color: var(--drag); font-weight: 800; }
-  .st-row .gap { width: 14px; }
-  @media (max-width: 1100px) { .st-row .ill-chip, .st-row .ill-btn { padding: 6px 9px; font-size: .88rem; } .st-row, .st-row > div { gap: 5px; } }
+  @media (max-width: 1200px) { .st-row .ill-chip, .st-row .ill-btn { padding: 5px 8px; font-size: 13.5px; min-height: 40px; } .st-row .ill-chip { gap: 4px; } .st-row, .st-row > div { gap: 4px; } }
   /* right column: compact lines so they all fit */
   .ill-main { grid-template-columns: minmax(0, 1fr) clamp(280px, 31%, 420px); }
   @media (max-width: 1100px) { .ill-main { grid-template-columns: minmax(0, 1fr) 35%; } }
-  @media (max-width: 760px) { .ill-main { grid-template-columns: 1fr; } .st-row { flex-wrap: wrap; row-gap: 6px; } .st-row .gap { display: none; } }
+  @media (max-width: 760px) { .ill-main { grid-template-columns: 1fr; } }
   .ill-work li { padding: 4px 9px; margin-bottom: 4px; }
   .ill-work .lab { font-size: .74rem; line-height: 1.25; }
   .ill-work .mth { font-size: calc(clamp(13px, 1.15vw, 16px) * var(--wf, 1)); white-space: normal; line-height: 1.35; }
@@ -50,8 +56,9 @@
   .ord.mid .v { background: var(--r2); color: #fff; }
   .ord.mid .o { border-color: var(--r2); color: var(--r2); }
   .ords.anim .ord { animation: ill-up .35s ease both; animation-delay: calc(var(--i) * 110ms); }
-  @media (max-width: 1100px) { .ill-work li { padding: 3px 8px; margin-bottom: 3px; } .ill-work .lab { font-size: .7rem; } .ill-tools .ill-btn { padding: 7px 11px; font-size: .92rem; } .ill-bar .ill-title { font-size: 1.3rem; } }
+  @media (max-width: 1100px) { .ill-work li { padding: 3px 8px; margin-bottom: 3px; } .ill-work .lab { font-size: .7rem; } }
   @media (prefers-reduced-motion: reduce) { #plot .drop, #plot .fadein, .ords.anim .ord, .ill-work .mth.in { animation: none; } }
+  @media (max-width: 1200px) { .ill-tools .ill-btn { padding: 6px 8px; font-size: .82rem; } .ill-tools { gap: 5px; } .ill-bar { gap: 10px; } .ill-bar .ill-title { font-size: 1.15rem; } .ill-bar .ill-select { font-size: .85rem; } .ill-bar .ill-back { font-size: .82rem; } }
   .ill-pop .card { max-height: 86%; overflow: auto; text-align: left; }
   .ill-pop .card h2, .ill-pop .card .ill-formula { text-align: center; }
   .rule-list { margin: 0; padding: 0; list-style: none; }
@@ -90,12 +97,20 @@
     <div class="ill-stagebox">
       <div class="ill-stagewrap" id="wrap" style="--ar: 1000 / 840">
         <svg id="plot" class="ill-stage" viewBox="0 0 1000 840" aria-label="The numbers as dots on a number line"></svg>
-        <div class="ill-at" id="ctlRow" style="left:1%;width:98%;transform:none"><div class="st-row">
-          <div id="tgRow" class="off">
-            <button class="ill-chip" id="tgSd" aria-pressed="false" style="--sc:var(--helper)"><span class="sw"></span>SD bars</button>
-            <button class="ill-chip" id="tgMean" aria-pressed="false" style="--sc:var(--r1)"><span class="sw"></span>Mean line</button>
+        <div class="ill-at" id="ctlRow" style="left:50%"><div class="st-row">
+          <div id="mRow" class="off" aria-label="Show on the picture">
+            <button class="ill-chip" data-tog="mk" aria-pressed="true"><span class="sym" style="color:var(--r1)">▲</span>Mean</button>
+            <button class="ill-chip" data-tog="md" aria-pressed="true"><span class="sym" style="color:var(--r2)">◆</span>Median</button>
+            <button class="ill-chip" data-tog="mo" aria-pressed="true" style="--sc:var(--helper)"><span class="sw box"></span>Mode</button>
+            <button class="ill-chip" data-tog="rg" aria-pressed="true" style="--sc:var(--helper)"><span class="sw bar"></span>Range</button>
+            <button class="ill-chip" data-tog="sb" aria-pressed="true" style="--sc:var(--helper)"><span class="sw bar"></span>Mean ± 1 SD</button>
           </div>
-          <span class="gap"></span>
+          <div id="tgRow" class="off">
+            <button class="ill-chip" data-tog="sd" aria-pressed="false" id="tgSd" style="--sc:var(--helper)"><span class="sw"></span>SD bars</button>
+            <button class="ill-chip" data-tog="mean" aria-pressed="false" id="tgMean" style="--sc:var(--r1)"><span class="sw dash"></span>Mean line</button>
+          </div>
+        </div></div>
+        <div class="ill-at" id="chgAt" style="left:50%"><div class="st-row">
           <div id="chgRow" class="off">
             <button class="ill-btn" data-all="up">Add 1</button><button class="ill-btn" data-all="down">Take 1</button>
             <button class="ill-btn" data-all="spread">Spread out</button><button class="ill-btn" data-all="squeeze">Squeeze in</button>
@@ -166,14 +181,21 @@ function layout(k, scale) {
   AXY = top + 190;
   const tick = AXY + 10 + 18 * k, med = tick + 18 * k + 14, mean = med + 26 * k + 8, range = mean + 26 * k + 8, sdbar = range + 26 * k + 8;
   RH = 22 * k + 3;
-  const rows = sdbar + 16 * k + 18, sum = rows + (MAXROWS - 1) * RH + 16 * k + 16, ctl = sum + 14 * k + 12, btn = (window.innerWidth <= 760 ? 100 : 52) / scale;
+  // under the last row: one slot that holds the SD working (Square root …) and, at "Change every value", its four buttons; then the switches
+  const rows = sdbar + 16 * k + 18, slotTop = rows + (MAXROWS - 1) * RH + 12 * k + 6, slotH = Math.max((btnHeight('chgAt') + 6) / scale, 18 * k + 22);
+  const sum = slotTop + slotH / 2, ctl = slotTop + slotH + 4, btn = btnHeight('ctlRow') / scale;   // the buttons' own height (they may wrap)
   ROW = { two, strip, top, tick, med, mean, range, sdbar, rows, sum, ctl }; H = Math.round(ctl + btn + 6);
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); $('wrap').style.setProperty('--ar', `${W} / ${H}`);
-  $('ctlRow').style.top = (100 * ctl / H) + '%';
+  $('ctlRow').style.top = (100 * ctl / H) + '%'; $('chgAt').style.top = (100 * sum / H) + '%';
 }
+/* the button rows may use the whole width of the white box, so their height never depends on the picture's size */
+function btnHeight(id) { const c = $(id), box = document.querySelector('.ill-stagebox'); c.style.width = Math.max(200, box.clientWidth - 16) + 'px'; return c.offsetHeight + 6; }
 const BIN = () => ({ x: 948, y: AXY - 64, w: 46, h: 58 });
 let data = [], lo = 0, hi = 20, drag = null, allMsg = '', capName = '', build = false, STEPS = [], prevStep = 0, stepAnim = false;
-const tog = { sd: false, mean: false };
+const tog = {};   // Your turn extras (off) and, from "Square root" on, one switch per measure on the picture (on)
+const togReset = () => Object.assign(tog, { sd: false, mean: false, mk: true, md: true, mo: true, rg: true, sb: true });
+togReset();
+const show = kk => !has('root') || tog[kk];
 
 /* ---------- maths: same as before (SD = σx, divide by n) ---------- */
 const r2 = n => Math.round(n * 100) / 100;
@@ -282,13 +304,16 @@ function draw() {
   groups.forEach((idx, kk) => idx.forEach((i, j) => { pos[i] = [X(parseFloat(kk)), AXY - R - 4 - j * dy]; }));
   const mx = n ? X(st.mean) : 0, meanLine = n && has('edit') && (tog.mean || tog.sd);
   // mean line (helper, dashed): only when "Mean line" or "SD bars" is on
-  if (meanLine) el('line', { x1: mx, y1: ROW.top + 6, x2: mx, y2: AXY, class: 's-helper' }, svg);
+  const modeLbl = [];
   // mode: box around the tallest stack(s)
-  if (n && has('mode') && st.modes.length) st.modes.forEach(m => {
+  if (n && has('mode') && show('mo') && st.modes.length) st.modes.forEach(m => {
     const x = X(m), top = AXY - st.maxc * dy - 6;
     el('rect', { x: x - R - 6, y: top, width: 2 * R + 12, height: AXY - top - 2, rx: R + 6, class: 's-helper s-solid' }, svg);
-    label(svg, x, top - 16 * k, 'mode', 'sm t-muted');
+    modeLbl.push(label(svg, x, top - 16 * k, 'mode', 'sm t-muted'));
   });
+  // the mean line starts under a "mode" label it would cross
+  if (meanLine) { let y1 = ROW.top + 6; modeLbl.forEach(t => { const b = t.getBBox(); if (mx > b.x - 4 && mx < b.x + b.width + 4) y1 = Math.max(y1, b.y + b.height + 4); });
+    el('line', { x1: mx, y1, x2: mx, y2: AXY, class: 's-helper' }, svg); }
   // dots (given); from "in order" on, each dot shows its place 1st, 2nd ...
   const order = data.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]), rank = []; order.forEach(([v, i], r) => rank[i] = r + 1);
   data.forEach((v, i) => {
@@ -304,11 +329,11 @@ function draw() {
     if (b.x + b.width > W - 4) { t.setAttribute('x', x - 22 * k); t.classList.replace('start', 'end'); } else if (b.x < 4) { t.setAttribute('x', x + 22 * k); t.classList.replace('end', 'start'); } };
   const side = (x, other, txt) => right(x, other) ? [x + 22 * k, 'start ' + txt] : [x - 22 * k, 'end ' + txt];
   // median ◆ (result 2) and mean ▲ (result 1): their own rows under the axis, no lines
-  if (n && has('median')) { const x = X(st.median), y = ROW.med, s = 11 * k;
+  if (n && has('median') && show('md')) { const x = X(st.median), y = ROW.med, s = 11 * k;
     el('path', { d: `M${x},${y - s} L${x + s},${y} L${x},${y + s} L${x - s},${y} Z`, class: 'd-r2' }, svg);
     const [lx, c] = side(x, has('mean') ? mx : undefined, 't-r2'); inside(label(svg, lx, y, 'Median = ' + f(st.median), c), x); }
   if (n && has('meanq') && !has('mean')) label(svg, X0, ROW.mean, 'Mean = ?', 'start t-muted');
-  if (n && has('mean')) { const y = ROW.mean, s = 12 * k;
+  if (n && has('mean') && show('mk')) { const y = ROW.mean, s = 12 * k;
     el('path', { d: `M${mx},${y - s} L${mx + s},${y + s * .8} L${mx - s},${y + s * .8} Z`, class: 'd-r1' }, svg);
     const [lx, c] = side(mx, has('median') ? X(st.median) : undefined, 't-r1'); inside(label(svg, lx, y, 'Mean = ' + f(st.mean), c), mx); }
   // range: a ruler from the smallest to the largest (helper)
@@ -316,7 +341,7 @@ function draw() {
     [a, b].forEach(x => el('line', { x1: x, y1: y - 9 * k, x2: x, y2: y + 9 * k, class: 's-helper s-solid' }, svg)); };
   const beside = (a, b, y, txt) => { const t = label(svg, b + 14 * k, y, txt, 'sm start t-muted'), w = t.getBBox().width;
     if (b + 14 * k + w > W - 6) { t.setAttribute('x', a - 14 * k); t.classList.replace('start', 'end'); } return t; };
-  if (n && has('range')) { ruler(X(st.min), X(st.max), ROW.range); beside(X(st.min), X(st.max), ROW.range, 'Range = ' + f(st.range)); }
+  if (n && has('range') && show('rg')) { ruler(X(st.min), X(st.max), ROW.range); beside(X(st.min), X(st.max), ROW.range, 'Range = ' + f(st.range)); }
   // distances to the mean: one row per number, in order (helper)
   const nr = n ? Math.min(n, rowsShown(n)) : 0, rh = n > MAXROWS ? RH * MAXROWS / n : RH, words = rh >= RH * .9;
   const phase = has('edit') ? 'diff' : has('sum') ? 'none' : has('sq') ? 'sq' : 'diff', fly = anim && id === 'sum' && STEPS[prevStep] && STEPS[prevStep].id === 'sq';
@@ -352,7 +377,7 @@ function draw() {
     }
   }
   // the SD on the picture, like the range: a bar from mean − 1 SD to mean + 1 SD, from "Square root" on (helper)
-  if (n && has('root')) { const a = X(st.mean - st.sd), b = X(st.mean + st.sd); ruler(a, b, ROW.sdbar);
+  if (n && has('root') && show('sb')) { const a = X(st.mean - st.sd), b = X(st.mean + st.sd); ruler(a, b, ROW.sdbar);
     el('line', { x1: mx, y1: ROW.sdbar - 6 * k, x2: mx, y2: ROW.sdbar + 6 * k, class: 's-helper s-solid' }, svg);
     beside(a, b, ROW.sdbar, `Mean ± 1 SD (SD = ${f(st.sd)})`); }
   if (meanLine && nr) el('line', { x1: mx, y1: ROW.rows - rh / 2 - 4, x2: mx, y2: ROW.rows + (nr - .5) * rh + 4, class: 's-helper' }, svg);
@@ -427,7 +452,7 @@ function note(st) {
 }
 
 /* ---------- Your turn: SD bars / Mean line (off by default), Change every value ---------- */
-[['tgSd', 'sd'], ['tgMean', 'mean']].forEach(([b, kk]) => $(b).addEventListener('click', () => { tog[kk] = !tog[kk]; render(); }));
+document.querySelectorAll('[data-tog]').forEach(b => b.addEventListener('click', () => { const kk = b.dataset.tog; tog[kk] = !tog[kk]; render(); }));
 document.querySelectorAll('[data-all]').forEach(b => b.addEventListener('click', () => {
   if (!data.length) return;
   const m = stats().mean, a = b.dataset.all, r1 = x => Math.round(x * 10) / 10;
@@ -494,7 +519,7 @@ svg.addEventListener('pointerup', endDrag); svg.addEventListener('pointercancel'
 /* ---------- data sets, New numbers, Home ---------- */
 $('preset').innerHTML = PRESETS.map((p, i) => `<option value="${i}">${p.name}</option>`).join('');
 function loadPreset(i) { const p = PRESETS[i]; data = p.data.slice(); build = !p.data.length; capName = p.cap; if (p.axis) { lo = p.axis[0]; hi = p.axis[1]; } else fitAxis();
-  $('listerr').textContent = ''; $('fterr').textContent = ''; allMsg = ''; tog.sd = tog.mean = false; STEPS = buildSteps();
+  $('listerr').textContent = ''; $('fterr').textContent = ''; allMsg = ''; togReset(); STEPS = buildSteps();
   if (Illus.current) Illus.current.setSteps(STEPS.map(s => s.cap), 0); }
 $('preset').addEventListener('change', e => loadPreset(+e.target.value));
 $('newb').onclick = () => { const n = 8 + Math.floor(Math.random() * 5); data = Array.from({ length: n }, () => 2 + Math.floor(Math.random() * 17)); lo = 0; hi = 20; build = false; capName = 'New numbers'; allMsg = ''; resetSteps(false); };
@@ -507,14 +532,15 @@ function changed() { if (data.length && !build) { capName = 'Your numbers'; rese
 function render() {
   draw(); work(); listText(); if (!$('yn').hidden) table();
   $('tgRow').classList.toggle('off', !has('edit')); $('chgRow').classList.toggle('off', !has('change'));
-  $('tgSd').setAttribute('aria-pressed', tog.sd); $('tgMean').setAttribute('aria-pressed', tog.mean);
+  $('mRow').classList.toggle('off', !has('root'));
+  document.querySelectorAll('[data-tog]').forEach(b => b.setAttribute('aria-pressed', !!tog[b.dataset.tog]));
   if (Illus.current) $('ill-step').textContent = (s => typeof s === 'function' ? s() : s)(STEPS[cur()].cap);
   stepAnim = false;
 }
 loadPreset(0);
 let refit = null, again = false;   // the height of the picture depends on k, so fit once more when its width changed
 refit = Illus.fitSvg(svg, { minPx: 14.3, onFit: ({ k, scale }) => { layout(k, scale); if (Illus.current) render();
-  if (refit && !again) for (let i = 0; i < 5 && Math.abs(svg.getBoundingClientRect().width / W - svg.dataset.scale) > .001; i++) { again = true; refit(); again = false; } } });
+  if (refit && !again) for (let i = 0; i < 30 && Math.abs(svg.getBoundingClientRect().width / W - svg.dataset.scale) > .001; i++) { again = true; refit(); again = false; } } });
 refit(); requestAnimationFrame(() => refit()); if (document.fonts) document.fonts.ready.then(() => refit());
 Illus.stepper({ steps: STEPS.map(s => s.cap), onStep: (s, p) => { prevStep = p; stepAnim = true; render(); } });
 }
