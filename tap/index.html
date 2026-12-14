@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Tập">
+<meta name="theme-color" content="#ffffff">
+<title>Tập</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&display=swap&subset=vietnamese">
+<style>
+:root{--ink:#111;--mut:#666;--blue:#1D4FBF;--red:#E03A1E;--yel:#F2C12E;--bg:#fff;--soft:#f3f3f1;--font:'Josefin Sans',system-ui,-apple-system,sans-serif;--fh:0px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-text-size-adjust:100%;overscroll-behavior:none}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+[hidden]{display:none!important}
+.wrap{max-width:520px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 18px calc(170px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:6px;min-height:52px;border-bottom:12px solid var(--yel);padding-bottom:8px;margin-bottom:8px}
+.top h1{margin:0;font-size:32px;line-height:1.05;flex:1;font-weight:700}
+.top h1.d::after{content:"";display:inline-block;width:26px;height:26px;border-radius:50%;background:var(--red);margin-left:10px;vertical-align:-2px;box-shadow:21px 0 0 -2px var(--blue)}
+.top.sm h1{font-size:25px}
+.ico{flex:0 0 auto;min-width:44px;height:44px;border:0;background:none;font-size:22px;display:grid;place-items:center;padding:0 6px}
+.ico.t{font-size:15px;font-weight:700;border:3px solid var(--ink);height:40px;padding:0 10px}
+.sub{color:var(--mut);font-size:15px;font-weight:600;margin:0 0 10px}
+.lbl{font-size:13px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:1px;margin:14px 0 6px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:62px;border:0;border-radius:0;background:var(--ink);color:#fff;font-size:21px;font-weight:700;text-transform:uppercase;letter-spacing:1px;padding:0 14px}
+.btn.ghost{background:#fff;color:var(--ink);border:3px solid var(--ink)}
+.btn.blue{background:var(--blue)}
+.btn.red{background:var(--red)}
+.btn:disabled{opacity:.35}
+.foot{position:fixed;left:0;right:0;bottom:0;background:var(--bg);z-index:20;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.foot .in{max-width:520px;margin:auto}
+.two{display:flex;gap:10px}.two>*{flex:1}
+.nav{display:flex;justify-content:space-around;border-top:3px solid var(--ink);margin:10px -16px 0;padding-top:6px}
+.nav button{border:0;background:none;font-size:12px;font-weight:700;color:var(--mut);width:76px;min-height:48px;padding:0}
+.nav button b{display:block;font-size:22px;line-height:1.25}
+.nav button.on{color:var(--ink)}
+.note{border:3px solid var(--ink);border-left:12px solid var(--yel);padding:8px 12px;font-size:15px;font-weight:600;margin:8px 0}
+.empty{color:var(--mut);text-align:center;padding:40px 0;font-size:16px}
+
+/* list rows */
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;border:0;border-bottom:3px solid var(--ink);background:none;text-align:left;padding:6px 0}
+.row .n{font-size:19px;font-weight:700;line-height:1.15}
+.row .d{font-size:14.5px;color:var(--mut);font-weight:600;margin-top:2px}
+.row .k{margin-left:auto;font-size:21px;font-weight:700;white-space:nowrap;padding-left:8px}
+.row .h{font-size:13px;color:var(--blue);font-weight:600;margin-top:2px}
+.row.done .n,.row.done .k{color:#aaa}
+.sh{flex:0 0 auto;width:16px;height:16px;background:var(--blue)}
+.row:nth-child(3n+2) .sh{background:var(--red);border-radius:50%}
+.row:nth-child(3n) .sh{width:0;height:0;background:none;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:16px solid var(--yel)}
+.row.done .sh{background:var(--ink)!important;border-radius:0!important;width:16px!important;height:16px!important;border:0!important}
+
+/* work */
+.sets{display:flex;gap:6px;margin:4px 0 6px}
+.sets i{flex:1;height:12px;background:#ddd}
+.sets i.kd{flex:.5;background:#e8e8e8}
+.sets i.ok{background:var(--blue)}.sets i.kd.ok{background:#7d97d9}
+.sets i.now{background:var(--red)}
+.step{display:flex;align-items:center;gap:10px}
+.step button{width:68px;height:68px;border:3px solid var(--ink);background:#fff;font-size:34px;font-weight:700;display:grid;place-items:center;padding:0;flex:0 0 auto}
+.step button.p{border-radius:50%}
+.step .v{flex:1;text-align:center;font-size:62px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.step .v small{font-size:22px;color:var(--mut);margin-left:4px}
+.noweight{font-size:18px;font-weight:700;padding:14px 0;color:var(--mut)}
+.feel{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.feel button{min-height:58px;border:3px solid var(--ink);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:700;padding:2px}
+.feel button b{font-size:20px;line-height:1.15}
+.feel button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.feel button.on.bad{background:var(--red);border-color:var(--red)}
+.last{font-size:15px;color:var(--mut);font-weight:600;margin:12px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{min-height:40px;border:3px solid var(--ink);background:#fff;font-size:15px;font-weight:700;padding:0 10px}
+.chip.on{background:var(--ink);color:#fff}
+.done-ex{text-align:center;padding:26px 0}
+.done-ex b{display:block;font-size:26px;margin-bottom:6px}
+
+/* overlays */
+.ov{position:fixed;inset:0;z-index:60;background:#fff;display:flex;flex-direction:column}
+.ov .wrap{flex:1;overflow:auto;width:100%}
+.ring{width:min(72vw,270px);aspect-ratio:1;position:relative;display:grid;place-items:center;margin:16px auto 20px}
+.ring svg{position:absolute;inset:0;width:100%;height:100%}
+.ring .t{font-size:clamp(60px,20vw,84px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;text-align:center}
+.ring .t small{display:block;font-size:16px;color:var(--mut);margin-top:6px}
+.ov.end{background:var(--red);color:#fff}
+.ov.end .ring circle{stroke:#fff!important}
+.ov.end .lbl,.ov.end .t small{color:#fff}
+.ov.end .next{border-color:#fff}
+.next{border:3px solid var(--ink);padding:12px 14px}
+.next b{display:block;font-size:20px;margin-top:2px}
+.dim{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45)}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:71;background:#fff;border-top:12px solid var(--yel);max-height:88vh;overflow:auto;padding:16px 18px calc(18px + env(safe-area-inset-bottom))}
+.sheet .in{max-width:520px;margin:auto}
+.sheet h2{font-size:26px;margin:0 0 4px;line-height:1.1}
+.sheet p{font-size:17px;line-height:1.5;margin:6px 0}
+.sheet .x{position:absolute;right:10px;top:8px}
+.vid{display:flex;align-items:center;justify-content:center;min-height:54px;border:3px solid var(--ink);color:var(--ink);text-decoration:none;font-weight:700;font-size:17px;margin-top:10px}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:90;max-width:480px;margin:auto;background:var(--ink);color:#fff;padding:14px 16px;font-weight:600;font-size:16px}
+.sync{position:fixed;top:calc(6px + env(safe-area-inset-top));right:8px;z-index:95;background:var(--red);color:#fff;font-size:12px;font-weight:700;padding:3px 8px}
+input.f,textarea.f{width:100%;border:3px solid var(--ink);border-radius:0;padding:10px 12px;font-size:20px;font-weight:600;background:#fff;-webkit-appearance:none}
+textarea.f{font-size:17px;min-height:80px}
+.grid2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.grid2 label{font-size:13px;font-weight:700;color:var(--mut)}
+.bars{display:flex;align-items:flex-end;gap:4px;height:120px;border-bottom:3px solid var(--ink);margin:10px 0 4px}
+.bars div{flex:1;background:var(--blue);position:relative;min-height:4px}
+.bars div:last-child{background:var(--red)}
+.bars div span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:11px;font-weight:700}
+.hs{border-bottom:3px solid var(--ink);padding:10px 0}
+.hs b{font-size:15px;color:var(--mut)}
+.hs div{font-size:18px;font-weight:700;margin-top:2px}
+.load{display:grid;place-items:center;height:80vh;font-size:20px;font-weight:700;color:var(--mut)}
+.err{padding:30px 20px;font-size:17px;line-height:1.5}
+</style>
+</head>
+<body>
+<div id="app"><div class="load">Đang mở…</div></div>
+<div id="foot" class="foot" hidden><div class="in" id="footin"></div></div>
+<div id="ov" class="ov" hidden></div>
+<div id="dim" class="dim" hidden></div>
+<div id="sheet" class="sheet" hidden></div>
+<div id="toast" class="toast" hidden></div>
+<div id="sync" class="sync" hidden></div>
+
+<script>
+{
+/* ---------------- tiện ích ---------------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const FEEL = [['de','😌','Dễ'],['vua','🙂','Vừa'],['kho','😤','Khó'],['rung','〰️','Rung'],['dau','⚠️','Đau']];
+const FEELTXT = {de:'dễ',vua:'vừa',kho:'khó',rung:'rung',dau:'đau'};
+const CARDIO = [['chay','🏃','Chạy'],['dap_xe','🚲','Đạp xe'],['pickleball','🏓','Pickleball'],['di_bo','🚶','Đi bộ']];
+let VUNG = [['chung','Chung']];
+const THU = ['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+function dayLabel(s) { if (!s) return ''; const [y,m,d] = s.split('-').map(Number); const t = new Date(y, m-1, d); return THU[t.getDay()] + ' ' + d + '/' + m; }
+function shortDay(s) { if (!s) return ''; const p = s.split('-'); return +p[2] + '/' + +p[1]; }
+
+let B = null;          // dữ liệu từ server
+let V = 'today';       // màn đang xem
+let W = {};            // trạng thái màn Đang tập
+let H = null;          // lịch sử đang xem
+let SP = null;         // routine đang chạy
+let CF = null;         // form cardio
+
+/* ---------------- gọi server + hàng đợi lưu ---------------- */
+const API = 'https://script.google.com/macros/s/AKfycbxS9AEVfnffJN24dVba-pYaAoxLtUbjvEmgxzBm4FHsJJKxs5NHqU4WGr3Dq6lEHq5_EQ/exec';
+function keyFromHash() { const m = location.hash.match(/k=([A-Za-z0-9]+)/); return m ? m[1] : ''; }
+let KEY = keyFromHash() || store.get('tap_k', '');
+if (KEY) store.set('tap_k', KEY);
+async function call(action, p) {
+  if (!KEY) throw new Error('Chưa có mã truy cập');
+  const r = await fetch(API, {method: 'POST', body: JSON.stringify({k: KEY, action, p: p || {}})});
+  const j = await r.json();
+  if (j.err) { const e = new Error(j.err); e.auth = j.err === 'Sai mã truy cập'; throw e; }
+  return j.res;
+}
+let Q = store.get('tap_q', []), busy = false, waiters = [];
+function enqueue(action, p) { Q.push({action, p}); store.set('tap_q', Q); flush(); }
+function showSync() { const s = $('sync'); if (Q.length) { s.textContent = 'Chưa lưu ' + Q.length; s.hidden = false; } else s.hidden = true; }
+async function flush() {
+  showSync();
+  if (busy) return; busy = true;
+  while (Q.length) {
+    try { await call(Q[0].action, Q[0].p); Q.shift(); store.set('tap_q', Q); showSync(); }
+    catch (e) { busy = false; setTimeout(flush, 6000); return; }
+  }
+  busy = false; showSync();
+  const w = waiters; waiters = []; w.forEach(f => f());
+}
+function afterFlush(ms) {
+  const p = new Promise(r => { if (!Q.length && !busy) r(true); else { waiters.push(() => r(true)); flush(); } });
+  return ms ? Promise.race([p, new Promise(r => setTimeout(() => r(false), ms))]) : p;
+}
+
+/* ---------------- âm báo, giọng đọc, giữ màn hình ---------------- */
+let AC = null;
+function unlockAudio() {
+  try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
+        const o = AC.createOscillator(), g = AC.createGain(); g.gain.value = 0.0001; o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + 0.02); } catch (e) {}
+}
+document.addEventListener('touchend', unlockAudio, {once: true});
+document.addEventListener('click', unlockAudio, {once: true});
+function beep(n) {
+  if (!AC) return;
+  for (let i = 0; i < (n || 3); i++) {
+    const t = AC.currentTime + i * 0.28, o = AC.createOscillator(), g = AC.createGain();
+    o.frequency.value = i === n - 1 ? 1175 : 880; o.type = 'square';
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.22);
+  }
+  try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {}
+}
+function speak(text) {
+  try {
+    const ss = window.speechSynthesis; if (!ss) return toast('Máy không hỗ trợ đọc');
+    ss.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'vi-VN'; u.rate = 0.95;
+    const v = ss.getVoices().find(v => /^vi/i.test(v.lang)); if (v) u.voice = v;
+    ss.speak(u);
+  } catch (e) {}
+}
+function stopSpeak() { try { speechSynthesis.cancel(); } catch (e) {} }
+let WL = null;
+async function keepAwake(on) {
+  try {
+    if (on && !WL && navigator.wakeLock) { WL = await navigator.wakeLock.request('screen'); WL.addEventListener('release', () => WL = null); }
+    if (!on && WL) { WL.release(); WL = null; }
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (V === 'work' || SP)) keepAwake(true); });
+
+function toast(t, ms) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => el.hidden = true, ms || 2600); }
+
+/* ---------------- dữ liệu buổi tập ---------------- */
+const ex = id => (B.ex[id] || {ex_id: id, ten: id, dung_cu: 'khong', kieu: 'than'});
+const logsOf = id => B.logged.filter(l => l.ex_id === id);
+function progress(it) {
+  const L = logsOf(it.ex_id);
+  const kd = L.filter(l => l.set_so === 0).length, main = L.filter(l => l.set_so > 0).length;
+  return {kd, main, done: main >= it.so_set};
+}
+function nextSet(it) {
+  const p = progress(it);
+  if (p.kd < (it.set_kd || 0) && p.main === 0) return {kd: true, set_so: 0};
+  if (p.main < it.so_set) return {kd: false, set_so: p.main + 1};
+  return null;
+}
+function firstOpen() { const i = B.session.items.findIndex(it => !progress(it).done); return i; }
+function kgText(kg, e) { return e.dung_cu === 'ta' ? (kg + ' kg') : e.dung_cu === 'day' ? 'dây' : '—'; }
+function repText(it, e) {
+  const r = it.rep_min === it.rep_max ? it.rep_min : it.rep_min + '–' + it.rep_max;
+  return it.so_set + ' × ' + r + (e.kieu === 'giay' ? ' giây' : '') + (e.kieu === 'moi_ben' || e.ex_id === 'side_plank' ? ' / bên' : '');
+}
+function setLine(s) { return (s.set_so === 0 ? 'KĐ ' : '') + (s.kg ? s.kg + '×' : '') + s.rep + (s.cam_nhan || s.c ? ' ' + FEELTXT[s.cam_nhan || s.c] : ''); }
+
+/* ---------------- khung chung ---------------- */
+function nav() {
+  return `<div class="nav">${[['today','🏋️','Hôm nay'],['hist','📈','Lịch sử'],['cardio','🏃','Cardio'],['stretch','🧘','Giãn cơ']]
+    .map(([k,i,t]) => `<button data-go="${k}" class="${V === k || (V === 'histex' && k === 'hist') ? 'on' : ''}"><b>${i}</b>${t}</button>`).join('')}</div>`;
+}
+function setFoot(html) { const f = $('foot'); if (html == null) { f.hidden = true; $('footin').innerHTML = ''; } else { f.hidden = false; $('footin').innerHTML = html; } }
+function go(v) { V = v; stopSpeak(); if (v !== 'work') keepAwake(false); render(); window.scrollTo(0, 0); }
+
+function render() {
+  if (!B) return;
+  ({today: vToday, work: vWork, done: vDone, hist: vHist, histex: vHistEx, cardio: vCardio, stretch: vStretch, play: vPlay}[V] || vToday)();
+}
+
+/* ---------------- Hôm nay ---------------- */
+function vToday() {
+  const s = B.session, items = s.items;
+  const mins = Math.round(items.reduce((a, it) => a + ((it.set_kd || 0) + it.so_set) * (40 + it.nghi_giay), 0) / 60);
+  const open = firstOpen(), started = B.logged.length > 0;
+  const coach = [...new Set(items.map(it => it.ghi_chu_hlv).filter(Boolean))];
+  $('app').innerHTML = `<div class="wrap">
+    <div class="top"><h1 class="d">Buổi ${esc(s.loai)}</h1>
+      <button class="ico" data-act="note" aria-label="Ghi chú">✎</button>
+      <button class="ico" data-act="swap" aria-label="Đổi buổi">⇄</button></div>
+    <div class="sub">${dayLabel(s.ngay)}${s.ngay !== B.today ? ' (dự kiến)' : ''} · khoảng ${mins} phút · ${items.length} bài</div>
+    <div>${items.map((it, i) => { const e = ex(it.ex_id), p = progress(it);
+      return `<button class="row ${p.done ? 'done' : ''}" data-ex="${i}"><span class="sh"></span><div>
+        <div class="n">${esc(e.ten)}</div><div class="d">${repText(it, e)}${it.set_kd ? ' · KĐ ' + B.settings.kg_khoi_dong + ' kg' : ''}${p.main && !p.done ? ' · xong ' + p.main + '/' + it.so_set : ''}</div>
+        ${it.ghi_chu_hlv ? `<div class="h">${esc(it.ghi_chu_hlv)}</div>` : ''}</div>
+        <div class="k">${p.done ? '✓' : kgText(it.kg, e)}</div></button>`; }).join('')}</div>
+  </div>`;
+  const label = open < 0 ? 'Xong buổi' : started ? 'Tập tiếp · bài ' + (open + 1) : 'Bắt đầu';
+  setFoot(`<button class="btn" data-act="${open < 0 ? 'finish' : 'start'}">${label}</button>${nav()}`);
+}
+
+/* ---------------- Đang tập ---------------- */
+function openWork(i) {
+  const it = B.session.items[i], e = ex(it.ex_id), ns = nextSet(it);
+  W = {i, ns};
+  if (ns) {
+    const L = logsOf(it.ex_id).filter(l => l.set_so > 0);
+    const prevSame = L[L.length - 1];
+    const lastSess = it.last && it.last.sets[(ns.set_so || 1) - 1];
+    W.kg = ns.kd ? B.settings.kg_khoi_dong : (prevSame ? prevSame.kg : it.kg);
+    if (e.dung_cu !== 'ta') W.kg = 0;
+    W.rep = ns.kd ? 10 : prevSame ? prevSame.rep : (lastSess && lastSess.kg === W.kg ? Math.max(it.rep_min, Math.min(lastSess.rep, it.rep_max)) : it.rep_min);
+    W.feel = 'vua';
+  }
+  V = 'work'; keepAwake(true); render(); window.scrollTo(0, 0);
+}
+function vWork() {
+  const it = B.session.items[W.i], e = ex(it.ex_id), ns = W.ns, p = progress(it), L = logsOf(it.ex_id);
+  const bars = [];
+  for (let k = 0; k < (it.set_kd || 0); k++) bars.push(`<i class="kd ${k < p.kd ? 'ok' : ns && ns.kd && k === p.kd ? 'now' : ''}"></i>`);
+  for (let k = 1; k <= it.so_set; k++) bars.push(`<i class="${k <= p.main ? 'ok' : ns && !ns.kd && k === ns.set_so ? 'now' : ''}"></i>`);
+  const side = e.kieu === 'moi_ben' || e.ex_id === 'side_plank';
+  const unit = e.kieu === 'giay' ? 'giây' : 'rep';
+  const kgLbl = e.kieu === '2tay' ? 'Tạ (mỗi tay)' : 'Tạ';
+  let body;
+  if (!ns) {
+    body = `<div class="done-ex"><b>Xong bài này ✓</b>${L.filter(l => l.set_so > 0).map(setLine).join(' · ')}</div>`;
+  } else {
+    body = `
+    <div class="sub">${ns.kd ? 'Set khởi động' : 'Set ' + ns.set_so + ' / ' + it.so_set} · mục tiêu ${ns.kd ? '10' : it.rep_min + '–' + it.rep_max} ${unit}${side ? ' mỗi bên' : ''}</div>
+    <div class="sets">${bars.join('')}</div>
+    ${it.ghi_chu_hlv ? `<div class="note">${esc(it.ghi_chu_hlv)}</div>` : ''}
+    ${e.dung_cu === 'ta' ? `<div class="lbl">${kgLbl}</div>
+      <div class="step"><button data-act="kg-">−</button><div class="v">${W.kg}<small>kg</small></div><button class="p" data-act="kg+">+</button></div>`
+      : `<div class="noweight">${e.dung_cu === 'day' ? 'Dây kháng lực' : 'Không dùng tạ'}</div>`}
+    <div class="lbl">Số ${unit}${side ? ' mỗi bên' : ''}</div>
+    <div class="step"><button data-act="rep-">−</button><div class="v">${W.rep}${e.kieu === 'giay' ? '<small>s</small>' : ''}</div><button class="p" data-act="rep+">+</button></div>
+    <div class="lbl">Cảm nhận</div>
+    <div class="feel">${FEEL.map(([k,i,t]) => `<button data-feel="${k}" class="${W.feel === k ? 'on' + (k === 'dau' || k === 'rung' ? ' bad' : '') : ''}"><b>${i}</b>${t}</button>`).join('')}</div>
+    ${it.last ? `<div class="last">Lần trước (${shortDay(it.last.ngay)}): ${it.last.sets.map(s => (s.kg ? s.kg + '×' : '') + s.rep).join(' · ')}${it.last.sets.length ? ' · ' + (FEELTXT[it.last.sets[it.last.sets.length - 1].c] || '') : ''}</div>` : ''}`;
+  }
+  $('app').innerHTML = `<div class="wrap">
+    <div class="top sm"><button class="ico" data-act="back" aria-label="Về">‹</button><h1>${esc(e.ten)}</h1>
+      <button class="ico" data-act="say" aria-label="Đọc">🔊</button><button class="ico" data-act="info" aria-label="Chi tiết">ⓘ</button></div>
+    ${body}
+    ${L.length ? `<div class="lbl">Đã ghi (chạm để sửa)</div><div class="chips">${L.map(l => `<button class="chip" data-edit="${esc(l.log_id)}">${esc(setLine(l))}</button>`).join('')}</div>` : ''}
+  </div>`;
+  const nextI = B.session.items.findIndex((x, j) => j > W.i && !progress(x).done);
+  if (ns) setFoot(`<button class="btn" data-act="save">${ns.kd ? 'Xong khởi động' : 'Xong set ' + ns.set_so}</button>`);
+  else setFoot(`<div class="two"><button class="btn ghost" data-act="back">Danh sách</button><button class="btn" data-act="${nextI < 0 && firstOpen() < 0 ? 'finish' : 'nextex'}">${nextI < 0 && firstOpen() < 0 ? 'Xong buổi' : 'Bài tiếp'}</button></div>`);
+}
+function stepKg(d) {
+  const list = B.kgList; let i = list.indexOf(W.kg);
+  if (i < 0) i = list.reduce((b, k, j) => Math.abs(k - W.kg) < Math.abs(list[b] - W.kg) ? j : b, 0);
+  W.kg = list[Math.max(0, Math.min(list.length - 1, i + d))]; render();
+}
+function stepRep(d) { const e = ex(B.session.items[W.i].ex_id), st = e.kieu === 'giay' ? 5 : 1; W.rep = Math.max(0, W.rep + d * st); render(); }
+function saveSet() {
+  const it = B.session.items[W.i], ns = W.ns;
+  const rec = {log_id: uid('L'), buoi_id: B.session.buoi_id, ngay: B.today, ex_id: it.ex_id, set_so: ns.set_so, kg: W.kg, rep: W.rep, cam_nhan: W.feel, ghi_chu: ''};
+  B.logged.push(rec);
+  enqueue('logSet', rec);
+  if (W.feel === 'dau') toast('Đã ghi "đau". Nên giảm tạ hoặc dừng bài này, ghi chú lại ở cuối buổi.', 4500);
+  const feel = W.feel;
+  const nsNext = nextSet(it);
+  const nextI = nsNext ? W.i : B.session.items.findIndex((x, j) => j > W.i && !progress(x).done);
+  const anyOpen = firstOpen();
+  if (!nsNext && anyOpen < 0) { go('done'); return; }
+  const ni = nextI >= 0 ? nextI : anyOpen;
+  const nit = B.session.items[ni], ne = ex(nit.ex_id);
+  const target = nsNext ? (nsNext.kd ? 'Khởi động' : 'Set ' + nsNext.set_so) : ne.ten;
+  const restSec = ns.kd ? 45 : it.nghi_giay;
+  openWork(ni);
+  startRest(restSec, target, nsNext ? (W.kg ? W.kg + ' kg × ' : '') + W.rep : (nit.so_set + ' set · ' + kgText(nit.kg, ne)));
+}
+
+/* ---------------- Đồng hồ nghỉ ---------------- */
+let RT = null;
+function startRest(sec, title, detail) {
+  const ov = $('ov'); RT = {end: Date.now() + sec * 1000, total: sec, title, detail, rang: false};
+  ov.className = 'ov'; ov.hidden = false; drawRest(); clearInterval(RT.h); RT.h = setInterval(drawRest, 250);
+}
+function drawRest() {
+  if (!RT) return;
+  const left = Math.max(0, Math.ceil((RT.end - Date.now()) / 1000)), r = 110, c = 2 * Math.PI * r, frac = RT.total ? left / RT.total : 0;
+  const mm = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+  const ov = $('ov');
+  if (left === 0 && !RT.rang) { RT.rang = true; ov.classList.add('end'); beep(3); setTimeout(() => speak('Hết giờ nghỉ. ' + RT.title), 900); }
+  ov.innerHTML = `<div class="wrap" style="padding-bottom:20px">
+    <div class="lbl" style="text-align:center;margin-top:20px">${left ? 'Nghỉ' : 'Vào set'}</div>
+    <div class="ring"><svg viewBox="0 0 250 250"><circle cx="125" cy="125" r="${r}" fill="none" stroke="#eee" stroke-width="14"/>
+      <circle cx="125" cy="125" r="${r}" fill="none" stroke="${left ? 'var(--red)' : '#fff'}" stroke-width="14" stroke-linecap="butt" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - frac)}" transform="rotate(-90 125 125)"/></svg>
+      <div class="t">${mm}<small>/ ${Math.floor(RT.total / 60)}:${String(RT.total % 60).padStart(2, '0')}</small></div></div>
+    <div class="next"><div class="lbl" style="margin:0">Tiếp theo</div><b>${esc(RT.title)}</b><span>${esc(RT.detail)}</span></div>
+  </div>
+  <div style="padding:10px 16px calc(14px + env(safe-area-inset-bottom))"><div style="max-width:520px;margin:auto" class="two">
+    ${left ? `<button class="btn ghost" data-act="r+15">+15 giây</button><button class="btn" data-act="rskip">Bỏ qua</button>` : `<button class="btn ghost" data-act="rskip" style="border-color:#fff;background:transparent;color:#fff">Vào set</button>`}
+  </div></div>`;
+}
+function endRest() { if (!RT) return; clearInterval(RT.h); RT = null; $('ov').hidden = true; $('ov').className = 'ov'; }
+
+/* ---------------- Sửa set ---------------- */
+let ED = null;
+function openEdit(id) {
+  const l = B.logged.find(x => x.log_id === id); if (!l) return;
+  const e = ex(l.ex_id); ED = {...l};
+  drawEdit(e);
+}
+function drawEdit(e) {
+  e = e || ex(ED.ex_id);
+  sheet(`<h2>Sửa set</h2><div class="sub">${esc(e.ten)} · ${ED.set_so === 0 ? 'khởi động' : 'set ' + ED.set_so}</div>
+    ${e.dung_cu === 'ta' ? `<div class="lbl">Tạ</div><div class="step"><button data-act="ekg-">−</button><div class="v">${ED.kg}<small>kg</small></div><button class="p" data-act="ekg+">+</button></div>` : ''}
+    <div class="lbl">${e.kieu === 'giay' ? 'Giây' : 'Rep'}</div><div class="step"><button data-act="erep-">−</button><div class="v">${ED.rep}</div><button class="p" data-act="erep+">+</button></div>
+    <div class="lbl">Cảm nhận</div><div class="feel">${FEEL.map(([k,i,t]) => `<button data-efeel="${k}" class="${ED.cam_nhan === k ? 'on' + (k === 'dau' || k === 'rung' ? ' bad' : '') : ''}"><b>${i}</b>${t}</button>`).join('')}</div>
+    <div class="two" style="margin-top:16px"><button class="btn ghost" data-act="edel">Xóa set</button><button class="btn" data-act="esave">Lưu</button></div>`);
+}
+function saveEdit(del) {
+  const i = B.logged.findIndex(x => x.log_id === ED.log_id); if (i < 0) return closeSheet();
+  if (del) { B.logged.splice(i, 1); enqueue('logSet', {...ED, da_xoa: true}); }
+  else { B.logged[i] = {...ED}; enqueue('logSet', {...ED}); }
+  closeSheet();
+  if (V === 'work') openWork(W.i); else render();
+}
+
+/* ---------------- Xong buổi ---------------- */
+let DN = {vung: '', muc: 3, txt: ''};
+function vDone() {
+  const items = B.session.items;
+  $('app').innerHTML = `<div class="wrap">
+    <div class="top"><button class="ico" data-act="home" aria-label="Về">‹</button><h1 class="d">Xong buổi ${esc(B.session.loai)}</h1></div>
+    <div class="sub">Chạm vào set nếu cần sửa</div>
+    ${items.map(it => { const e = ex(it.ex_id), L = logsOf(it.ex_id);
+      return `<div class="hs"><b>${esc(e.ten)}</b>${L.length ? `<div class="chips">${L.map(l => `<button class="chip" data-edit="${esc(l.log_id)}">${esc(setLine(l))}</button>`).join('')}</div>` : '<div style="color:#aaa">Chưa tập</div>'}</div>`; }).join('')}
+    <div class="lbl">Ghi chú buổi (không bắt buộc)</div>
+    <textarea class="f" id="dntxt" placeholder="Hôm nay thấy thế nào…">${esc(DN.txt)}</textarea>
+    <div class="lbl">Có chỗ nào mỏi, đau?</div>
+    <div class="chips">${VUNG.map(([k,t]) => `<button class="chip ${DN.vung === k ? 'on' : ''}" data-vung="${k}">${t}</button>`).join('')}</div>
+    ${DN.vung ? `<div class="lbl">Mức độ (0 = không, 10 = rất đau)</div><div class="step"><button data-act="m-">−</button><div class="v">${DN.muc}</div><button class="p" data-act="m+">+</button></div>` : ''}
+  </div>`;
+  setFoot(`<button class="btn blue" data-act="savesess">Lưu buổi</button>`);
+}
+async function saveSession() {
+  DN.txt = ($('dntxt') || {}).value || DN.txt;
+  if (DN.txt.trim() || DN.vung) enqueue('addNote', {id: uid('N'), ngay: B.today, vung: DN.vung || 'chung', muc_do: DN.vung ? DN.muc : '', noi_dung: DN.txt.trim()});
+  enqueue('finish', {buoi_id: B.session.buoi_id});
+  DN = {vung: '', muc: 3, txt: ''};
+  $('app').innerHTML = '<div class="load">Đang lưu…</div>'; setFoot(null);
+  if (!(await afterFlush(15000))) {
+    $('app').innerHTML = '<div class="err"><b>Đã ghi buổi trên máy.</b><br>Mạng đang yếu nên chưa gửi lên Sheet. Giữ app mở hoặc mở lại khi có mạng, app sẽ tự gửi.</div>';
+    setFoot('<button class="btn" data-act="reload">Thử lại</button>'); return;
+  }
+  await load();
+  toast('Đã lưu. Buổi tới: Buổi ' + B.session.loai);
+}
+
+/* ---------------- Lịch sử ---------------- */
+function vHist() {
+  const lifts = Object.values(B.ex).filter(e => !['gian_co','foam'].includes(e.nhom));
+  const has = lifts.filter(e => B.hist[e.ex_id]).sort((a, b) => B.hist[b.ex_id].ngay.localeCompare(B.hist[a.ex_id].ngay));
+  const no = lifts.filter(e => !B.hist[e.ex_id] && e.dang_dung && !e.bien_the_cua);
+  $('app').innerHTML = `<div class="wrap"><div class="top"><h1 class="d">Lịch sử</h1></div>
+    ${has.length ? '' : '<div class="empty">Tập xong buổi đầu tiên là có dữ liệu ở đây.</div>'}
+    ${has.map(e => { const h = B.hist[e.ex_id];
+      return `<button class="row" data-hist="${esc(e.ex_id)}"><span class="sh"></span><div><div class="n">${esc(e.ten)}</div><div class="d">${h.n} buổi · lần cuối ${shortDay(h.ngay)}</div></div>
+      <div class="k">${h.kg ? h.kg + '×' : ''}${h.rep}</div></button>`; }).join('')}
+    ${no.length ? `<div class="lbl">Chưa có dữ liệu</div>${no.map(e => `<div class="row done"><span class="sh"></span><div class="n">${esc(e.ten)}</div></div>`).join('')}` : ''}
+  </div>`;
+  setFoot(nav());
+}
+async function openHist(id) {
+  H = {id, list: null}; V = 'histex'; render(); window.scrollTo(0, 0);
+  try { H.list = await call('history', {ex_id: id}); } catch (e) { H.list = []; toast('Không tải được, thử lại sau'); }
+  if (V === 'histex' && H.id === id) render();
+}
+function vHistEx() {
+  const e = ex(H.id), L = H.list;
+  let chart = '';
+  if (L && L.length) {
+    const pts = L.slice(0, 12).reverse().map(s => { const top = s.sets.reduce((b, x) => x.kg > b.kg || (x.kg === b.kg && x.rep > b.rep) ? x : b, s.sets[0]); return {ngay: s.ngay, v: e.dung_cu === 'ta' ? top.kg : top.rep, top}; });
+    const max = Math.max(...pts.map(p => p.v)) || 1;
+    chart = `<div class="lbl">${e.dung_cu === 'ta' ? 'Mức tạ cao nhất mỗi buổi (kg)' : 'Rep tốt nhất mỗi buổi'}</div>
+      <div class="bars">${pts.map(p => `<div style="height:${Math.max(4, p.v / max * 100)}%"><span>${p.v}</span></div>`).join('')}</div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mut);font-weight:700"><span>${shortDay(pts[0].ngay)}</span><span>${shortDay(pts[pts.length - 1].ngay)}</span></div>`;
+  }
+  $('app').innerHTML = `<div class="wrap"><div class="top sm"><button class="ico" data-go="hist" aria-label="Về">‹</button><h1>${esc(e.ten)}</h1><button class="ico" data-info="${esc(e.ex_id)}" aria-label="Chi tiết">ⓘ</button></div>
+    ${L === null ? '<div class="empty">Đang tải…</div>' : !L.length ? '<div class="empty">Chưa có dữ liệu</div>' : chart +
+      '<div class="lbl">Các buổi</div>' + L.map(s => `<div class="hs"><b>${dayLabel(s.ngay)}</b><div>${s.sets.map(x => (x.kg ? x.kg + '×' : '') + x.rep).join(' · ')} <span style="color:var(--mut);font-size:14px">${FEELTXT[s.sets[s.sets.length - 1].c] || ''}</span></div></div>`).join('')}
+  </div>`;
+  setFoot(nav());
+}
+
+/* ---------------- Cardio ---------------- */
+function newCF() { return {id: uid('C'), ngay: B.today, loai: 'chay', phut: '', km: '', hr_tb: '', cam_nhan: 'vua', ghi_chu: ''}; }
+function readCF() { ['phut','km','hr_tb','ghi_chu'].forEach(k => { const el = $('cf_' + k); if (el) CF[k] = el.value; }); }
+function vCardio() {
+  CF = CF || newCF();
+  const kmOn = CF.loai !== 'pickleball';
+  $('app').innerHTML = `<div class="wrap"><div class="top"><h1 class="d">Cardio</h1></div>
+    <div class="chips" style="margin-top:4px">${CARDIO.map(([k,i,t]) => `<button class="chip ${CF.loai === k ? 'on' : ''}" data-cl="${k}" style="min-height:52px;font-size:17px">${i} ${t}</button>`).join('')}</div>
+    <div class="grid2" style="margin-top:14px">
+      <div><label>Phút</label><input class="f" id="cf_phut" inputmode="numeric" value="${esc(CF.phut)}"></div>
+      <div ${kmOn ? '' : 'hidden'}><label>Km</label><input class="f" id="cf_km" inputmode="decimal" value="${esc(CF.km)}"></div>
+      <div><label>Nhịp tim TB</label><input class="f" id="cf_hr_tb" inputmode="numeric" value="${esc(CF.hr_tb)}"></div>
+    </div>
+    <div class="lbl">Cảm nhận</div>
+    <div class="chips">${[['nhe','Nhẹ'],['vua','Vừa'],['met','Mệt']].map(([k,t]) => `<button class="chip ${CF.cam_nhan === k ? 'on' : ''}" data-cc="${k}" style="min-height:48px;min-width:80px">${t}</button>`).join('')}</div>
+    <div class="lbl">Ghi chú</div><textarea class="f" id="cf_ghi_chu" placeholder="Chạy 3 phút, đi 1 phút…">${esc(CF.ghi_chu)}</textarea>
+    <div class="lbl">Gần đây</div>
+    ${B.cardio.length ? B.cardio.map(c => { const t = CARDIO.find(x => x[0] === c.loai) || ['', '•', c.loai];
+      return `<button class="row" data-cedit="${esc(c.id)}"><span class="sh"></span><div><div class="n">${t[1]} ${t[2]}</div><div class="d">${dayLabel(c.ngay)}${c.hr_tb ? ' · ♥ ' + c.hr_tb : ''}</div></div><div class="k">${c.phut}′${c.km ? ' · ' + c.km + ' km' : ''}</div></button>`; }).join('') : '<div class="empty">Chưa có buổi nào</div>'}
+  </div>`;
+  setFoot(`<button class="btn blue" data-act="csave">${B.cardio.some(c => c.id === CF.id) ? 'Lưu thay đổi' : 'Lưu buổi cardio'}</button>${nav()}`);
+}
+function saveCardio() {
+  readCF();
+  const phut = Number(String(CF.phut).replace(',', '.'));
+  if (!phut) return toast('Nhập số phút');
+  const rec = {...CF, phut, km: CF.km ? Number(String(CF.km).replace(',', '.')) : '', hr_tb: CF.hr_tb ? Number(CF.hr_tb) : ''};
+  enqueue('saveCardio', rec);
+  B.cardio = [rec, ...B.cardio.filter(c => c.id !== rec.id)].sort((a, b) => b.ngay.localeCompare(a.ngay)).slice(0, 8);
+  CF = newCF(); render(); toast('Đã lưu');
+}
+
+/* ---------------- Giãn cơ ---------------- */
+function vStretch() {
+  const R = Object.values(B.routines);
+  $('app').innerHTML = `<div class="wrap"><div class="top"><h1 class="d">Giãn cơ</h1></div>
+    ${R.map(r => { const sec = r.items.reduce((a, x) => a + x.giay, 0);
+      return `<button class="row" data-rt="${esc(r.id)}"><span class="sh"></span><div><div class="n">${esc(r.ten)}</div><div class="d">${r.items.map(x => esc(ex(x.ex_id).ten)).join(' · ')}</div></div><div class="k">${Math.round(sec / 60)}′</div></button>`; }).join('')}
+  </div>`;
+  setFoot(nav());
+}
+function startPlay(id) {
+  const r = B.routines[id]; SP = {r, i: 0, left: r.items[0].giay, run: false, voice: true};
+  V = 'play'; keepAwake(true); render(); sayItem();
+}
+function sayItem() { if (!SP || !SP.voice) return; const e = ex(SP.r.items[SP.i].ex_id); speak(e.ten + '. ' + e.huong_dan); }
+function tickPlay() {
+  if (!SP || !SP.run) return;
+  SP.left = Math.max(0, Math.ceil((SP.end - Date.now()) / 1000));
+  if (SP.left === 0) {
+    beep(2);
+    if (SP.i < SP.r.items.length - 1) { SP.i++; SP.left = SP.r.items[SP.i].giay; SP.end = Date.now() + SP.left * 1000 + 1500; sayItem(); }
+    else { SP.run = false; clearInterval(SP.h); toast('Xong routine 👏'); speak('Xong.'); }
+  }
+  if (V === 'play') vPlay();
+}
+function playToggle() {
+  if (SP.run) { SP.run = false; clearInterval(SP.h); }
+  else { SP.run = true; SP.end = Date.now() + SP.left * 1000; clearInterval(SP.h); SP.h = setInterval(tickPlay, 250); }
+  vPlay();
+}
+function playJump(d) {
+  const n = SP.i + d; if (n < 0 || n >= SP.r.items.length) return;
+  SP.i = n; SP.left = SP.r.items[n].giay; if (SP.run) SP.end = Date.now() + SP.left * 1000; vPlay(); sayItem();
+}
+function vPlay() {
+  const it = SP.r.items[SP.i], e = ex(it.ex_id), r = 110, c = 2 * Math.PI * r, frac = SP.left / it.giay;
+  $('app').innerHTML = `<div class="wrap"><div class="top sm"><button class="ico" data-act="pstop" aria-label="Về">‹</button><h1>${esc(SP.r.ten)}</h1><button class="ico t" data-act="pvoice">${SP.voice ? '🔊 Bật' : '🔇 Tắt'}</button></div>
+    <div class="sub">${SP.i + 1} / ${SP.r.items.length}</div>
+    <h2 style="font-size:28px;margin:4px 0 0;line-height:1.1">${esc(e.ten)}</h2>
+    <div class="ring" style="width:min(56vw,210px)"><svg viewBox="0 0 250 250"><circle cx="125" cy="125" r="${r}" fill="none" stroke="#eee" stroke-width="16"/>
+      <circle cx="125" cy="125" r="${r}" fill="none" stroke="var(--blue)" stroke-width="16" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - frac)}" transform="rotate(-90 125 125)"/></svg>
+      <div class="t" style="font-size:60px">${SP.left}<small>giây</small></div></div>
+    <p style="font-size:17px;line-height:1.5;margin:0 0 8px">${esc(e.huong_dan)}</p>
+    ${e.luu_y ? `<div class="note">${esc(e.luu_y)}</div>` : ''}
+    ${e.video_url ? `<a class="vid" href="${esc(e.video_url)}" target="_blank" rel="noopener">▶ Xem video</a>` : ''}
+  </div>`;
+  setFoot(`<div class="two"><button class="btn ghost" data-act="pprev" style="flex:0 0 72px">‹</button><button class="btn ${SP.run ? '' : 'blue'}" data-act="ptoggle">${SP.run ? 'Tạm dừng' : SP.left === it.giay ? 'Bắt đầu' : 'Tiếp tục'}</button><button class="btn ghost" data-act="pnext" style="flex:0 0 72px">›</button></div>`);
+}
+
+/* ---------------- bảng dưới: chi tiết, ghi chú, đổi buổi ---------------- */
+function sheet(html) { $('sheet').innerHTML = `<div class="in"><button class="ico x" data-act="close" aria-label="Đóng">✕</button>${html}</div>`; $('sheet').hidden = false; $('dim').hidden = false; $('sheet').scrollTop = 0; }
+function closeSheet() { $('sheet').hidden = true; $('dim').hidden = true; stopSpeak(); }
+function infoText(e) { return [e.ten, e.huong_dan, e.luu_y ? 'Lưu ý. ' + e.luu_y : '', e.tho ? 'Hít thở. ' + e.tho : ''].filter(Boolean).join(' '); }
+function openInfo(id) {
+  const e = ex(id);
+  sheet(`<h2>${esc(e.ten)}</h2>
+    <p>${esc(e.huong_dan)}</p>
+    ${e.luu_y ? `<div class="lbl">Lưu ý tư thế</div><div class="note">${esc(e.luu_y)}</div>` : ''}
+    ${e.tho ? `<div class="lbl">Hít thở</div><p>${esc(e.tho)}</p>` : ''}
+    <div class="two" style="margin-top:12px"><button class="btn ghost" data-act="sayinfo" data-id="${esc(id)}">🔊 Đọc</button>
+    ${e.video_url ? `<a class="btn" href="${esc(e.video_url)}" target="_blank" rel="noopener" style="text-decoration:none">▶ Video</a>` : ''}</div>`);
+}
+let NT = {vung: 'chung', muc: 3};
+function openNote() {
+  sheet(`<h2>Ghi chú</h2><div class="sub">Sức khỏe, cảm nhận, điều muốn huấn luyện viên biết</div>
+    <div class="chips">${VUNG.map(([k,t]) => `<button class="chip ${NT.vung === k ? 'on' : ''}" data-nv="${k}">${t}</button>`).join('')}</div>
+    ${NT.vung !== 'chung' ? `<div class="lbl">Mức độ 0–10</div><div class="step"><button data-act="n-">−</button><div class="v">${NT.muc}</div><button class="p" data-act="n+">+</button></div>` : ''}
+    <div class="lbl">Nội dung</div><textarea class="f" id="nttxt">${esc(NT.txt || '')}</textarea>
+    <button class="btn blue" data-act="ntsave" style="margin-top:12px">Lưu ghi chú</button>`);
+}
+function openSwap() {
+  const other = B.session.loai === 'A' ? 'B' : 'A';
+  sheet(`<h2>Đổi buổi</h2><p>Bỏ Buổi ${esc(B.session.loai)} hôm nay và tập Buổi ${other}?</p>
+    ${B.logged.length ? '<div class="note">Buổi này đã ghi ' + B.logged.length + ' set. Các set đó vẫn giữ trong Log.</div>' : ''}
+    <button class="btn" data-act="doswap" data-l="${other}" style="margin-top:10px">Chuyển sang Buổi ${other}</button>`);
+}
+
+/* ---------------- sự kiện ---------------- */
+document.addEventListener('click', async ev => {
+  const t = ev.target.closest('button,a'); if (!t) return;
+  const d = t.dataset;
+  if (d.go) return go(d.go);
+  if (d.ex) return openWork(+d.ex);
+  if (d.feel) { W.feel = d.feel; return render(); }
+  if (d.edit) return openEdit(d.edit);
+  if (d.efeel) { ED.cam_nhan = d.efeel; return drawEdit(); }
+  if (d.hist) return openHist(d.hist);
+  if (d.info) return openInfo(d.info);
+  if (d.vung) { DN.txt = ($('dntxt') || {}).value || ''; DN.vung = DN.vung === d.vung ? '' : d.vung; return vDone(); }
+  if (d.nv) { NT.txt = ($('nttxt') || {}).value || ''; NT.vung = d.nv; return openNote(); }
+  if (d.cl) { readCF(); CF.loai = d.cl; return vCardio(); }
+  if (d.cc) { readCF(); CF.cam_nhan = d.cc; return vCardio(); }
+  if (d.cedit) { CF = {...B.cardio.find(c => c.id === d.cedit)}; vCardio(); return window.scrollTo(0, 0); }
+  if (d.rt) return startPlay(d.rt);
+  switch (d.act) {
+    case 'start': { const i = firstOpen(); return openWork(i < 0 ? 0 : i); }
+    case 'finish': return go('done');
+    case 'back': case 'home': return go('today');
+    case 'kg-': return stepKg(-1); case 'kg+': return stepKg(1);
+    case 'rep-': return stepRep(-1); case 'rep+': return stepRep(1);
+    case 'save': return saveSet();
+    case 'nextex': { const i = firstOpen(); return i < 0 ? go('done') : openWork(i); }
+    case 'say': return speak(infoText(ex(B.session.items[W.i].ex_id)));
+    case 'info': return openInfo(B.session.items[W.i].ex_id);
+    case 'sayinfo': return speak(infoText(ex(d.id)));
+    case 'r+15': RT.end += 15000; RT.total += 15; return drawRest();
+    case 'rskip': return endRest();
+    case 'ekg-': case 'ekg+': { const L = B.kgList, i = Math.max(0, L.indexOf(ED.kg)); ED.kg = L[Math.max(0, Math.min(L.length - 1, i + (d.act === 'ekg+' ? 1 : -1)))]; return drawEdit(); }
+    case 'erep-': case 'erep+': { const st = ex(ED.ex_id).kieu === 'giay' ? 5 : 1; ED.rep = Math.max(0, ED.rep + (d.act === 'erep+' ? st : -st)); return drawEdit(); }
+    case 'esave': return saveEdit(false);
+    case 'edel': return saveEdit(true);
+    case 'm-': DN.txt = $('dntxt').value; DN.muc = Math.max(0, DN.muc - 1); return vDone();
+    case 'm+': DN.txt = $('dntxt').value; DN.muc = Math.min(10, DN.muc + 1); return vDone();
+    case 'savesess': return saveSession();
+    case 'csave': return saveCardio();
+    case 'ptoggle': return playToggle();
+    case 'pprev': return playJump(-1);
+    case 'pnext': return playJump(1);
+    case 'pvoice': SP.voice = !SP.voice; if (!SP.voice) stopSpeak(); else sayItem(); return vPlay();
+    case 'pstop': clearInterval(SP.h); SP = null; return go('stretch');
+    case 'close': return closeSheet();
+    case 'note': NT = {vung: 'chung', muc: 3, txt: ''}; return openNote();
+    case 'n-': NT.txt = $('nttxt').value; NT.muc = Math.max(0, NT.muc - 1); return openNote();
+    case 'n+': NT.txt = $('nttxt').value; NT.muc = Math.min(10, NT.muc + 1); return openNote();
+    case 'ntsave': { const txt = $('nttxt').value.trim(); if (!txt && NT.vung === 'chung') return toast('Viết vài chữ đã');
+      enqueue('addNote', {id: uid('N'), ngay: B.today, vung: NT.vung, muc_do: NT.vung === 'chung' ? '' : NT.muc, noi_dung: txt}); closeSheet(); return toast('Đã lưu ghi chú'); }
+    case 'swap': return openSwap();
+    case 'reload': $('app').innerHTML = '<div class="load">Đang lưu…</div>'; setFoot(null); if (await afterFlush(15000)) { await load(); } else { toast('Vẫn chưa có mạng'); render(); } return;
+    case 'doswap': {
+      closeSheet(); $('app').innerHTML = '<div class="load">Đang đổi…</div>'; setFoot(null);
+      try { await afterFlush(8000); B = await call('newSession', {buoi_id: B.session.buoi_id, loai: d.l}); } catch (e) { toast('Không đổi được: ' + e.message); }
+      return go('today');
+    }
+  }
+});
+$('dim').addEventListener('click', closeSheet);
+
+/* ---------------- khởi động ---------------- */
+async function load() {
+  try {
+    await afterFlush(8000);
+    B = await call('boot');
+    if (B.vung) VUNG = B.vung;
+    store.set('tap_boot', B);
+    V = 'today'; render();
+  } catch (e) {
+    if (!KEY || e.auth) return askKey(e.auth);
+    const cached = store.get('tap_boot', null);
+    if (cached && !B) { B = cached; if (B.vung) VUNG = B.vung; V = 'today'; render(); toast('Đang ngoại tuyến: dùng dữ liệu lần trước'); }
+    else if (!B) $('app').innerHTML = `<div class="err"><b>Chưa mở được dữ liệu.</b><br>${esc(e.message || e)}<br><br>Kiểm tra mạng rồi mở lại app. Nếu vẫn lỗi, chụp màn hình này gửi Claude.</div>`;
+  }
+}
+function askKey(bad) {
+  setFoot(null);
+  $('app').innerHTML = `<div class="wrap"><div class="top"><h1 class="d">Tập</h1></div>
+    <p style="font-size:17px;line-height:1.5">${bad ? 'Mã truy cập không đúng.' : 'Lần đầu mở app trên máy này.'} Mở app bằng đường link có mã mà Claude gửi, hoặc dán mã vào ô dưới.</p>
+    <input class="f" id="keyin" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Mã truy cập">
+    <button class="btn" data-act="setkey" style="margin-top:12px">Mở app</button></div>`;
+}
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-act="setkey"]'); if (!t) return;
+  const v = ($('keyin').value || '').trim().replace(/^.*k=/, '');
+  if (!v) return;
+  KEY = v; store.set('tap_k', KEY);
+  $('app').innerHTML = '<div class="load">Đang mở…</div>'; load();
+});
+window.__tap = {get B() { return B; }, go, openWork, load};
+load();
+}
+</script>
+</body>
+</html>
