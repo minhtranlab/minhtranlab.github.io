@@ -116,6 +116,12 @@ textarea.f{font-size:17px;min-height:80px}
 .hs div{font-size:18px;font-weight:700;margin-top:2px}
 .load{display:grid;place-items:center;height:80vh;font-size:20px;font-weight:700;color:var(--mut)}
 .err{padding:30px 20px;font-size:17px;line-height:1.5}
+.pics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+.pics figure{margin:0}
+.pics img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border:3px solid var(--ink);background:#eee}
+.pics figcaption{font-size:13px;font-weight:700;color:var(--mut);margin-top:3px}
+.sheet .pics{grid-template-columns:1fr}
+.credit{font-size:12px;color:var(--mut);margin:4px 0 0}
 </style>
 </head>
 <body>
@@ -144,6 +150,14 @@ let VUNG = [['chung','Chung']];
 const THU = ['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
 function dayLabel(s) { if (!s) return ''; const [y,m,d] = s.split('-').map(Number); const t = new Date(y, m-1, d); return THU[t.getDay()] + ' ' + d + '/' + m; }
 function shortDay(s) { if (!s) return ''; const p = s.split('-'); return +p[2] + '/' + +p[1]; }
+
+const IMGBASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
+const IMG = {"squat_2ta":"Dumbbell_Squat","goblet_squat":"Goblet_Squat","rdl":"Romanian_Deadlift","glute_bridge":"Butt_Lift_Bridge","glute_bridge_1chan":"Single_Leg_Glute_Bridge","floor_press":"Dumbbell_Floor_Press","pushup_gach":"Incline_Push-Up","row_1tay":"One-Arm_Dumbbell_Row","row_2tay":"Bent_Over_Two-Dumbbell_Row_With_Palms_In","shoulder_press":"Seated_Dumbbell_Press","band_pulldown":"Close-Grip_Front_Lat_Pulldown","split_squat":"Split_Squat_with_Dumbbells","reverse_lunge":"Dumbbell_Rear_Lunge","calf_raise":"Rocking_Standing_Calf_Raise","dead_bug":"Dead_Bug","side_plank":"Side_Bridge","plank":"Plank","band_face_pull":"Face_Pull","band_pull_apart":"Band_Pull_Apart","gian_co_thang":"Side_Neck_Stretch","tu_the_em_be":"Childs_Pose","gian_gap_hong":"Intermediate_Hip_Flexor_and_Quad_Stretch","gian_dui_sau":"Hamstring_Stretch","gian_bap_chan":"Calf_Stretch_Hands_Against_Wall","meo_bo":"Cat_Stretch","foam_bap_chan":"Calves-SMR","foam_dui":"Quadriceps-SMR","bong_mong":"Piriformis-SMR","foam_lung_tren":"Rhomboids-SMR","gian_nguc_cua":"Dynamic_Chest_Stretch","gian_mong":"IT_Band_and_Glute_Stretch"};
+const imgs = id => IMG[id] ? [IMGBASE + IMG[id] + '/0.jpg', IMGBASE + IMG[id] + '/1.jpg'] : null;
+const PRE = [];
+function preload(ids) { ids.forEach(id => (imgs(id) || []).forEach(u => { if (PRE.some(i => i.src === u)) return; const i = new Image(); i.decoding = 'async'; i.src = u; PRE.push(i); })); }
+function picsHtml(id, small) { const u = imgs(id); if (!u) return '';
+  return '<div class="pics">' + u.map((x, i) => '<figure><img src="' + x + '" alt=""><figcaption>' + (i ? 'Kết thúc' : 'Bắt đầu') + '</figcaption></figure>').join('') + '</div>'; }
 
 let B = null;          // dữ liệu từ server
 let V = 'today';       // màn đang xem
@@ -319,7 +333,7 @@ function vWork() {
   }
   $('app').innerHTML = `<div class="wrap">
     <div class="top sm"><button class="ico" data-act="back" aria-label="Về">‹</button><h1>${esc(e.ten)}</h1>
-      <button class="ico" data-act="say" aria-label="Đọc">🔊</button><button class="ico" data-act="info" aria-label="Chi tiết">ⓘ</button></div>
+      ${imgs(e.ex_id) ? '<button class="ico" data-act="pics" aria-label="Ảnh">🖼</button>' : ''}<button class="ico" data-act="say" aria-label="Đọc">🔊</button><button class="ico" data-act="info" aria-label="Chi tiết">ⓘ</button></div>
     ${body}
     ${L.length ? `<div class="lbl">Đã ghi (chạm để sửa)</div><div class="chips">${L.map(l => `<button class="chip" data-edit="${esc(l.log_id)}">${esc(setLine(l))}</button>`).join('')}</div>` : ''}
   </div>`;
@@ -537,6 +551,7 @@ function vPlay() {
   $('app').innerHTML = `<div class="wrap"><div class="top sm"><button class="ico" data-act="pstop" aria-label="Về">‹</button><h1>${esc(SP.r.ten)}</h1><button class="ico t" data-act="pvoice">${SP.voice ? '🔊 Bật' : '🔇 Tắt'}</button></div>
     <div class="sub">${SP.i + 1} / ${SP.r.items.length}</div>
     <h2 style="font-size:28px;margin:4px 0 0;line-height:1.1">${esc(e.ten)}</h2>
+    ${picsHtml(e.ex_id)}
     <div class="ring" style="width:min(56vw,210px)"><svg viewBox="0 0 250 250"><circle cx="125" cy="125" r="${r}" fill="none" stroke="#eee" stroke-width="16"/>
       <circle cx="125" cy="125" r="${r}" fill="none" stroke="var(--blue)" stroke-width="16" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - frac)}" transform="rotate(-90 125 125)"/></svg>
       <div class="t" style="font-size:60px">${SP.left}<small>giây</small></div></div>
@@ -554,6 +569,7 @@ function infoText(e) { return [e.ten, e.huong_dan, e.luu_y ? 'Lưu ý. ' + e.luu
 function openInfo(id) {
   const e = ex(id);
   sheet(`<h2>${esc(e.ten)}</h2>
+    ${picsHtml(id)}
     <p>${esc(e.huong_dan)}</p>
     ${e.luu_y ? `<div class="lbl">Lưu ý tư thế</div><div class="note">${esc(e.luu_y)}</div>` : ''}
     ${e.tho ? `<div class="lbl">Hít thở</div><p>${esc(e.tho)}</p>` : ''}
@@ -602,6 +618,7 @@ document.addEventListener('click', async ev => {
     case 'nextex': { const i = firstOpen(); return i < 0 ? go('done') : openWork(i); }
     case 'say': return speak(infoText(ex(B.session.items[W.i].ex_id)));
     case 'info': return openInfo(B.session.items[W.i].ex_id);
+    case 'pics': { const id = B.session.items[W.i].ex_id; return sheet('<h2>' + esc(ex(id).ten) + '</h2>' + picsHtml(id) + '<div class="credit">Ảnh: Free Exercise DB. Ảnh chụp ở phòng gym, dụng cụ có thể khác, tư thế giống.</div>'); }
     case 'sayinfo': return speak(infoText(ex(d.id)));
     case 'r+15': RT.end += 15000; RT.total += 15; return drawRest();
     case 'rskip': return endRest();
@@ -642,6 +659,8 @@ async function load() {
     B = await call('boot');
     if (B.vung) VUNG = B.vung;
     store.set('tap_boot', B);
+    preload(B.session.items.map(it => it.ex_id));
+    setTimeout(() => preload(Object.values(B.routines).flatMap(r => r.items.map(x => x.ex_id))), 3000);
     V = 'today'; render();
   } catch (e) {
     if (!KEY || e.auth) return askKey(e.auth);
