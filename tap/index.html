@@ -39,7 +39,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manip
 .foot .in{max-width:520px;margin:auto}
 .two{display:flex;gap:10px}.two>*{flex:1}
 .nav{display:flex;justify-content:space-around;border-top:3px solid var(--ink);margin:10px -16px 0;padding-top:6px}
-.nav button{border:0;background:none;font-size:12px;font-weight:700;color:var(--mut);width:76px;min-height:48px;padding:0}
+.nav button{border:0;background:none;font-size:12px;font-weight:700;color:var(--mut);flex:1;min-height:48px;padding:0}
 .nav button b{display:block;font-size:22px;line-height:1.25}
 .nav button.on{color:var(--ink)}
 .note{border:3px solid var(--ink);border-left:12px solid var(--yel);padding:8px 12px;font-size:15px;font-weight:600;margin:8px 0}
@@ -122,6 +122,21 @@ textarea.f{font-size:17px;min-height:80px}
 .pics figcaption{font-size:13px;font-weight:700;color:var(--mut);margin-top:3px}
 .sheet .pics{grid-template-columns:1fr}
 .credit{font-size:12px;color:var(--mut);margin:4px 0 0}
+.card2{border:3px solid var(--ink);border-left:12px solid var(--yel);padding:12px 14px;margin:12px 0}
+.card2.pickleball{border-left-color:var(--ink)}
+.card2 b{display:block;font-size:20px;margin-bottom:4px}
+.card2 p{margin:0 0 10px;font-size:16px;line-height:1.45}
+.card2 .btn{min-height:52px;font-size:18px}
+.nextp{color:var(--mut);font-size:15px;font-weight:600;margin:14px 0}
+.wk{margin:18px 0 2px;font-size:13px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:1px}
+.dy{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;border:0;border-bottom:2px solid #e6e6e6;background:none;text-align:left;padding:4px 0}
+.dy.now{border-left:8px solid var(--yel);padding-left:8px}
+.dy .dl{width:58px;flex:0 0 auto;font-weight:700;font-size:15px}
+.dy .dl small{display:block;color:var(--mut);font-weight:600;font-size:12px}
+.tg{display:inline-block;font-size:13px;font-weight:700;padding:3px 8px;margin:2px 4px 2px 0;color:#fff}
+.tg.tren{background:var(--blue)}.tg.duoi{background:var(--red)}.tg.chay{background:var(--yel);color:var(--ink)}.tg.pickleball{background:var(--ink)}
+.dy .st{margin-left:auto;font-size:20px;font-weight:700;width:30px;text-align:center;flex:0 0 auto}
+.st.ok{color:var(--blue)}.st.miss{color:var(--red)}.st.half{color:#d08b00}.st.fut{color:#c4c4c4}
 </style>
 </head>
 <body>
@@ -148,11 +163,15 @@ const FEELTXT = {de:'dễ',vua:'vừa',kho:'khó',rung:'rung',dau:'đau'};
 const CARDIO = [['chay','🏃','Chạy'],['dap_xe','🚲','Đạp xe'],['pickleball','🏓','Pickleball'],['di_bo','🚶','Đi bộ']];
 let VUNG = [['chung','Chung']];
 const THU = ['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+const THU2 = ['CN','T2','T3','T4','T5','T6','T7'];
+const LOAI = {tren: 'Thân trên', duoi: 'Thân dưới', chay: 'Chạy', pickleball: 'Pickleball'};
+function addD(s, n) { const [y,m,d] = s.split('-').map(Number); const t = new Date(Date.UTC(y, m-1, d + n)); return t.toISOString().slice(0, 10); }
+function wd(s) { const [y,m,d] = s.split('-').map(Number); return new Date(Date.UTC(y, m-1, d)).getUTCDay(); }
 function dayLabel(s) { if (!s) return ''; const [y,m,d] = s.split('-').map(Number); const t = new Date(y, m-1, d); return THU[t.getDay()] + ' ' + d + '/' + m; }
 function shortDay(s) { if (!s) return ''; const p = s.split('-'); return +p[2] + '/' + +p[1]; }
 
 const IMGBASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
-const IMG = {"squat_2ta":"Dumbbell_Squat","goblet_squat":"Goblet_Squat","rdl":"Romanian_Deadlift","glute_bridge":"Butt_Lift_Bridge","glute_bridge_1chan":"Single_Leg_Glute_Bridge","floor_press":"Dumbbell_Floor_Press","pushup_gach":"Incline_Push-Up","row_1tay":"One-Arm_Dumbbell_Row","row_2tay":"Bent_Over_Two-Dumbbell_Row_With_Palms_In","shoulder_press":"Seated_Dumbbell_Press","band_pulldown":"Close-Grip_Front_Lat_Pulldown","split_squat":"Split_Squat_with_Dumbbells","reverse_lunge":"Dumbbell_Rear_Lunge","calf_raise":"Rocking_Standing_Calf_Raise","dead_bug":"Dead_Bug","side_plank":"Side_Bridge","plank":"Plank","band_face_pull":"Face_Pull","band_pull_apart":"Band_Pull_Apart","gian_co_thang":"Side_Neck_Stretch","tu_the_em_be":"Childs_Pose","gian_gap_hong":"Intermediate_Hip_Flexor_and_Quad_Stretch","gian_dui_sau":"Hamstring_Stretch","gian_bap_chan":"Calf_Stretch_Hands_Against_Wall","meo_bo":"Cat_Stretch","foam_bap_chan":"Calves-SMR","foam_dui":"Quadriceps-SMR","bong_mong":"Piriformis-SMR","foam_lung_tren":"Rhomboids-SMR","gian_nguc_cua":"Dynamic_Chest_Stretch","gian_mong":"IT_Band_and_Glute_Stretch"};
+const IMG = {"floor_press":"Dumbbell_Floor_Press","row_1tay":"One-Arm_Dumbbell_Row","row_2tay":"Bent_Over_Two-Dumbbell_Row_With_Palms_In","shoulder_press":"Dumbbell_Shoulder_Press","pushup_ghe":"Incline_Push-Up","rear_delt_ngoi":"Seated_Bent-Over_Rear_Delt_Raise","band_pull_apart":"Band_Pull_Apart","dead_bug":"Dead_Bug","side_plank":"Side_Bridge","plank":"Plank","goblet_squat":"Goblet_Squat","squat_2ta":"Dumbbell_Squat","rdl":"Stiff-Legged_Dumbbell_Deadlift","rdl_1chan":"Kettlebell_One-Legged_Deadlift","glute_bridge":"Butt_Lift_Bridge","glute_bridge_1chan":"Single_Leg_Glute_Bridge","split_squat":"Split_Squats","reverse_lunge":"Dumbbell_Rear_Lunge","calf_raise":"Calf_Raise_On_A_Dumbbell","gian_co_thang":"Side_Neck_Stretch","gian_nguc_day":"Chest_And_Front_Of_Shoulder_Stretch","tu_the_em_be":"Childs_Pose","gian_gap_hong":"Kneeling_Hip_Flexor","gian_dui_sau":"Hamstring_Stretch","gian_bap_chan":"Calf_Stretch_Hands_Against_Wall","meo_bo":"Cat_Stretch","foam_bap_chan":"Calves-SMR","foam_dui":"Quadriceps-SMR","bong_mong":"Piriformis-SMR","foam_lung_tren":"Rhomboids-SMR","gian_mong":"IT_Band_and_Glute_Stretch"};
 const imgs = id => IMG[id] ? [IMGBASE + IMG[id] + '/0.jpg', IMGBASE + IMG[id] + '/1.jpg'] : null;
 const PRE = [];
 function preload(ids) { ids.forEach(id => (imgs(id) || []).forEach(u => { if (PRE.some(i => i.src === u)) return; const i = new Image(); i.decoding = 'async'; i.src = u; PRE.push(i); })); }
@@ -165,6 +184,7 @@ let W = {};            // trạng thái màn Đang tập
 let H = null;          // lịch sử đang xem
 let SP = null;         // routine đang chạy
 let CF = null;         // form cardio
+let CAL = null;        // dữ liệu lịch
 
 /* ---------------- gọi server + hàng đợi lưu ---------------- */
 const API = 'https://script.google.com/macros/s/AKfycbxS9AEVfnffJN24dVba-pYaAoxLtUbjvEmgxzBm4FHsJJKxs5NHqU4WGr3Dq6lEHq5_EQ/exec';
@@ -259,7 +279,7 @@ function setLine(s) { return (s.set_so === 0 ? 'KĐ ' : '') + (s.kg ? s.kg + '×
 
 /* ---------------- khung chung ---------------- */
 function nav() {
-  return `<div class="nav">${[['today','🏋️','Hôm nay'],['hist','📈','Lịch sử'],['cardio','🏃','Cardio'],['stretch','🧘','Giãn cơ']]
+  return `<div class="nav">${[['today','🏋️','Hôm nay'],['cal','📅','Lịch'],['hist','📈','Lịch sử'],['cardio','🏃','Cardio'],['stretch','🧘','Giãn cơ']]
     .map(([k,i,t]) => `<button data-go="${k}" class="${V === k || (V === 'histex' && k === 'hist') ? 'on' : ''}"><b>${i}</b>${t}</button>`).join('')}</div>`;
 }
 function setFoot(html) { const f = $('foot'); if (html == null) { f.hidden = true; $('footin').innerHTML = ''; } else { f.hidden = false; $('footin').innerHTML = html; } }
@@ -267,28 +287,98 @@ function go(v) { V = v; stopSpeak(); if (v !== 'work') keepAwake(false); render(
 
 function render() {
   if (!B) return;
-  ({today: vToday, work: vWork, done: vDone, hist: vHist, histex: vHistEx, cardio: vCardio, stretch: vStretch, play: vPlay}[V] || vToday)();
+  ({today: vToday, cal: vCal, work: vWork, done: vDone, hist: vHist, histex: vHistEx, cardio: vCardio, stretch: vStretch, play: vPlay}[V] || vToday)();
 }
 
 /* ---------------- Hôm nay ---------------- */
+function extraCards() {
+  return (B.extras || []).map(x => `<div class="card2 ${x.loai}"><b>${LOAI[x.loai]}${x.trang_thai === 'xong' ? ' ✓' : ''}</b><p>${esc(x.ghi_chu_hlv)}</p>
+    ${x.trang_thai === 'xong' ? '' : `<button class="btn ${x.loai === 'chay' ? 'blue' : ''}" data-logx="${x.loai}">Ghi buổi ${x.loai === 'chay' ? 'chạy' : 'pickleball'}</button>`}</div>`).join('');
+}
+function nextLine() {
+  const n = B.next; if (!n) return '';
+  return `<div class="nextp">Buổi tạ tới: ${LOAI[n.loai]} · ${dayLabel(n.ngay)}<br>${n.exs.map(id => esc(ex(id).ten)).join(' · ')}</div>`;
+}
 function vToday() {
-  const s = B.session, items = s.items;
+  const s = B.session;
+  if (!s) {
+    const x = (B.extras || [])[0];
+    $('app').innerHTML = `<div class="wrap">
+      <div class="top"><h1 class="d">${x ? LOAI[x.loai] : 'Nghỉ'}</h1><button class="ico" data-act="note" aria-label="Ghi chú">✎</button></div>
+      <div class="sub">${dayLabel(B.today)}${x ? '' : ' · hôm nay không có lịch tập'}</div>
+      ${extraCards()}${nextLine()}</div>`;
+    setFoot(nav()); return;
+  }
+  const items = s.items;
   const mins = Math.round(items.reduce((a, it) => a + ((it.set_kd || 0) + it.so_set) * (40 + it.nghi_giay), 0) / 60);
   const open = firstOpen(), started = B.logged.length > 0;
-  const coach = [...new Set(items.map(it => it.ghi_chu_hlv).filter(Boolean))];
   $('app').innerHTML = `<div class="wrap">
-    <div class="top"><h1 class="d">Buổi ${esc(s.loai)}</h1>
-      <button class="ico" data-act="note" aria-label="Ghi chú">✎</button>
-      <button class="ico" data-act="swap" aria-label="Đổi buổi">⇄</button></div>
-    <div class="sub">${dayLabel(s.ngay)}${s.ngay !== B.today ? ' (dự kiến)' : ''} · khoảng ${mins} phút · ${items.length} bài</div>
+    <div class="top"><h1 class="d">${LOAI[s.loai]}${s.done ? ' ✓' : ''}</h1>
+      <button class="ico" data-act="note" aria-label="Ghi chú">✎</button></div>
+    <div class="sub">${dayLabel(s.ngay)} · khoảng ${mins} phút · ${items.length} bài</div>
     <div>${items.map((it, i) => { const e = ex(it.ex_id), p = progress(it);
       return `<button class="row ${p.done ? 'done' : ''}" data-ex="${i}"><span class="sh"></span><div>
         <div class="n">${esc(e.ten)}</div><div class="d">${repText(it, e)}${it.set_kd ? ' · KĐ ' + B.settings.kg_khoi_dong + ' kg' : ''}${p.main && !p.done ? ' · xong ' + p.main + '/' + it.so_set : ''}</div>
         ${it.ghi_chu_hlv ? `<div class="h">${esc(it.ghi_chu_hlv)}</div>` : ''}</div>
         <div class="k">${p.done ? '✓' : kgText(it.kg, e)}</div></button>`; }).join('')}</div>
+    ${extraCards()}${s.done ? nextLine() : ''}
   </div>`;
+  if (s.done) { setFoot(nav()); return; }
   const label = open < 0 ? 'Xong buổi' : started ? 'Tập tiếp · bài ' + (open + 1) : 'Bắt đầu';
   setFoot(`<button class="btn" data-act="${open < 0 ? 'finish' : 'start'}">${label}</button>${nav()}`);
+}
+
+/* ---------------- Lịch ---------------- */
+async function openCal() {
+  V = 'cal'; render(); window.scrollTo(0, 0);
+  try { CAL = await call('calendar', {}); } catch (e) { toast('Không tải được lịch'); }
+  if (V === 'cal') { render(); const n = document.querySelector('.dy.now'); if (n) n.scrollIntoView({block: 'center'}); }
+}
+function dayStatus(d) {
+  const past = d.ngay < CAL.today, today = d.ngay === CAL.today;
+  const hasLog = Object.keys(d.logs).length > 0 || d.cardio.length > 0;
+  if (!d.buoi.length) return hasLog ? ['ok', '✓'] : ['fut', ''];
+  const done = d.buoi.every(b => b.trang_thai === 'xong');
+  const any = d.buoi.some(b => b.trang_thai === 'xong' || b.co_log);
+  if (done) return ['ok', '✓'];
+  if (past) return any ? ['half', '½'] : ['miss', '✗'];
+  if (today) return any ? ['half', '½'] : ['fut', '•'];
+  return ['fut', '•'];
+}
+function vCal() {
+  if (!CAL) { $('app').innerHTML = '<div class="wrap"><div class="top"><h1 class="d">Lịch</h1></div><div class="empty">Đang tải…</div></div>'; setFoot(nav()); return; }
+  const keys = Object.keys(CAL.days).sort();
+  let d0 = keys.length && keys[0] > CAL.from ? keys[0] : CAL.from; while (wd(d0) !== 1) d0 = addD(d0, -1);
+  let html = '', cur = d0;
+  while (cur <= CAL.to) {
+    const end = addD(cur, 6);
+    html += `<div class="wk">${shortDay(cur)} – ${shortDay(end)}</div>`;
+    for (let i = 0; i < 7; i++) {
+      const dd = addD(cur, i), d = CAL.days[dd] || {ngay: dd, buoi: [], logs: {}, cardio: []};
+      const [cls, mark] = dayStatus(d);
+      const tags = d.buoi.length ? d.buoi.map(b => `<span class="tg ${b.loai}">${LOAI[b.loai] || b.loai}</span>`).join('') : (d.cardio.length ? d.cardio.map(c => `<span class="tg chay">${esc(c.loai)}</span>`).join('') : '<span style="color:#bbb;font-weight:600">Nghỉ</span>');
+      html += `<button class="dy ${dd === CAL.today ? 'now' : ''}" data-day="${dd}"><div class="dl">${THU2[wd(dd)]}<small>${shortDay(dd)}</small></div><div>${tags}</div><div class="st ${cls}">${mark}</div></button>`;
+    }
+    cur = addD(cur, 7);
+  }
+  $('app').innerHTML = `<div class="wrap"><div class="top"><h1 class="d">Lịch</h1></div>
+    <div class="sub">✓ đã tập · ½ tập dở · ✗ bỏ lỡ · • sắp tới</div>${html}</div>`;
+  setFoot(nav());
+}
+function openDay(dd) {
+  const d = CAL.days[dd] || {ngay: dd, buoi: [], logs: {}, cardio: []};
+  const used = {};
+  let html = d.buoi.map(b => {
+    const st = b.trang_thai === 'xong' ? ' ✓' : (dd < CAL.today && !b.co_log ? ' · bỏ lỡ' : '');
+    if (b.items.length) return `<div class="lbl">${LOAI[b.loai]}${st}</div>` + b.items.map(it => { used[it.ex_id] = 1; const L = d.logs[it.ex_id] || [];
+      return `<div class="hs"><b>${esc(ex(it.ex_id).ten)}</b><div>${L.length ? L.map(x => setLine(Object.assign({cam_nhan: x.c}, x))).join(' · ') : `<span style="color:var(--mut);font-weight:600">${it.so_set} × ${it.rep_min}–${it.rep_max}</span>`}</div></div>`; }).join('');
+    return `<div class="lbl">${LOAI[b.loai]}${st}</div><p>${esc(b.ghi_chu_hlv)}</p>`;
+  }).join('');
+  const extra = Object.keys(d.logs).filter(k => !used[k]);
+  if (extra.length) html += '<div class="lbl">Bài khác</div>' + extra.map(k => `<div class="hs"><b>${esc(ex(k).ten)}</b><div>${d.logs[k].map(x => setLine(Object.assign({cam_nhan: x.c}, x))).join(' · ')}</div></div>`).join('');
+  if (d.cardio.length) html += '<div class="lbl">Cardio đã ghi</div>' + d.cardio.map(c => { const t = CARDIO.find(x => x[0] === c.loai) || ['', '•', c.loai];
+    return `<div class="hs"><b>${t[1]} ${t[2]}</b><div>${c.phut} phút${c.km ? ' · ' + c.km + ' km' : ''}${c.hr_tb ? ' · ♥ ' + c.hr_tb : ''}</div></div>`; }).join('');
+  sheet(`<h2>${dayLabel(dd)}</h2>${html || '<p>Ngày nghỉ.</p>'}`);
 }
 
 /* ---------------- Đang tập ---------------- */
@@ -435,6 +525,7 @@ async function saveSession() {
   DN.txt = ($('dntxt') || {}).value || DN.txt;
   if (DN.txt.trim() || DN.vung) enqueue('addNote', {id: uid('N'), ngay: B.today, vung: DN.vung || 'chung', muc_do: DN.vung ? DN.muc : '', noi_dung: DN.txt.trim()});
   enqueue('finish', {buoi_id: B.session.buoi_id});
+  CAL = null;
   DN = {vung: '', muc: 3, txt: ''};
   $('app').innerHTML = '<div class="load">Đang lưu…</div>'; setFoot(null);
   if (!(await afterFlush(15000))) {
@@ -442,7 +533,7 @@ async function saveSession() {
     setFoot('<button class="btn" data-act="reload">Thử lại</button>'); return;
   }
   await load();
-  toast('Đã lưu. Buổi tới: Buổi ' + B.session.loai);
+  toast('Đã lưu buổi tập');
 }
 
 /* ---------------- Lịch sử ---------------- */
@@ -510,6 +601,9 @@ function saveCardio() {
   const rec = {...CF, phut, km: CF.km ? Number(String(CF.km).replace(',', '.')) : '', hr_tb: CF.hr_tb ? Number(CF.hr_tb) : ''};
   enqueue('saveCardio', rec);
   B.cardio = [rec, ...B.cardio.filter(c => c.id !== rec.id)].sort((a, b) => b.ngay.localeCompare(a.ngay)).slice(0, 8);
+  const map = {chay: 'chay', di_bo: 'chay', dap_xe: 'chay', pickleball: 'pickleball'};
+  (B.extras || []).forEach(x => { if (rec.ngay === B.today && map[rec.loai] === x.loai) x.trang_thai = 'xong'; });
+  CAL = null;
   CF = newCF(); render(); toast('Đã lưu');
 }
 
@@ -595,6 +689,7 @@ function openSwap() {
 document.addEventListener('click', async ev => {
   const t = ev.target.closest('button,a'); if (!t) return;
   const d = t.dataset;
+  if (d.go === 'cal') return openCal();
   if (d.go) return go(d.go);
   if (d.ex) return openWork(+d.ex);
   if (d.feel) { W.feel = d.feel; return render(); }
@@ -608,6 +703,8 @@ document.addEventListener('click', async ev => {
   if (d.cc) { readCF(); CF.cam_nhan = d.cc; return vCardio(); }
   if (d.cedit) { CF = {...B.cardio.find(c => c.id === d.cedit)}; vCardio(); return window.scrollTo(0, 0); }
   if (d.rt) return startPlay(d.rt);
+  if (d.day) return openDay(d.day);
+  if (d.logx) { CF = newCF(); CF.loai = d.logx; V = 'cardio'; render(); return window.scrollTo(0, 0); }
   switch (d.act) {
     case 'start': { const i = firstOpen(); return openWork(i < 0 ? 0 : i); }
     case 'finish': return go('done');
@@ -641,7 +738,6 @@ document.addEventListener('click', async ev => {
     case 'n+': NT.txt = $('nttxt').value; NT.muc = Math.min(10, NT.muc + 1); return openNote();
     case 'ntsave': { const txt = $('nttxt').value.trim(); if (!txt && NT.vung === 'chung') return toast('Viết vài chữ đã');
       enqueue('addNote', {id: uid('N'), ngay: B.today, vung: NT.vung, muc_do: NT.vung === 'chung' ? '' : NT.muc, noi_dung: txt}); closeSheet(); return toast('Đã lưu ghi chú'); }
-    case 'swap': return openSwap();
     case 'reload': $('app').innerHTML = '<div class="load">Đang lưu…</div>'; setFoot(null); if (await afterFlush(15000)) { await load(); } else { toast('Vẫn chưa có mạng'); render(); } return;
     case 'doswap': {
       closeSheet(); $('app').innerHTML = '<div class="load">Đang đổi…</div>'; setFoot(null);
