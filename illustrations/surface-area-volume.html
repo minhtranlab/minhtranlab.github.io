@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surface area and volume</title>
+<meta name="description" content="A solid opens into its net, face by face, and every face becomes one line of the sum: cuboid, prism, cylinder, pyramid, cone, sphere, hemisphere. Volumes build up in layers or by pouring. Then compound solids: pencil, silo, ice cream, house, frustum, pipe.">
+<link rel="stylesheet" href="kit/illus.css">
+<style>
+  /* Surface area and volume (#18): plain SVG, own projection. Faces turn about their hinges into the screen plane, curved sides unroll without stretching, so the open net has its true size. */
+  .ill-main { grid-template-columns: minmax(0, 1fr) clamp(290px, 30%, 420px); }
+  @media (max-width: 1100px) { .ill-main { grid-template-columns: minmax(0, 1fr) 32%; } .ill-tools .ill-btn { padding: 7px 11px; font-size: .92rem; } .ill-bar .ill-title { font-size: 1.3rem; } }
+  @media (max-width: 760px) { .ill-main { grid-template-columns: 1fr; } }
+  .ill-bar select.ill-select { padding-right: 36px; padding-left: 10px; }
+  .ill-bar { gap: 6px 10px; }
+  /* left column: the picture, then one fixed row for Play + time (its place is kept from the first step) */
+  .mo-col { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; }
+  .mo-row { display: flex; align-items: center; gap: 10px; min-height: 46px; }
+  .mo-row .grp { display: flex; align-items: center; gap: 10px; transition: opacity .35s ease; }
+  .mo-row .grp.time { flex: 1; min-width: 0; }
+  .mo-row .off { visibility: hidden; opacity: 0; pointer-events: none; }
+  .mo-row .grp.lock { opacity: .4; pointer-events: none; }
+  #play { min-width: 104px; padding: 8px 12px; }
+  #time { flex: 1; min-width: 60px; }
+  .mo-clock { font-weight: 800; font-variant-numeric: tabular-nums; min-width: 5.9em; text-align: right; white-space: nowrap; }
+  .mo-clock i { font-family: Georgia, serif; }
+  .mo-row .ill-chip { white-space: nowrap; min-height: 42px; }
+  .ill-at.tr { transform: none; left: auto; right: 1.4%; top: 12px; }
+  .pm { display: flex; gap: 6px; align-items: center; }
+  .pm button { width: 46px; height: 44px; border-radius: 12px; border: 2px solid var(--drag); background: var(--card); color: var(--drag); font: 800 26px/1 var(--font); cursor: pointer; touch-action: manipulation; padding: 0; }
+  .pm button:hover:not(:disabled) { background: var(--drag-fill); }
+  .pm button:disabled { opacity: .3; cursor: default; }
+  .pm button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .pm b { color: var(--drag); font-size: 1.2rem; min-width: 5.6em; text-align: center; font-variant-numeric: tabular-nums; }
+  .pm b i, .ill-work i { font-family: Georgia, "Times New Roman", serif; }
+  /* right column: one line per Next; the writing shrinks a little if the last step would not fit (same size on every step) */
+  .ill-work li { padding: 6px 11px; margin-bottom: 6px; }
+  .ill-work .mth { font-size: calc(clamp(15px, 1.35vw, 19px) * var(--wf, 1)); line-height: 1.5; }
+  .ill-work .lab { font-size: calc(.85rem * var(--wf, 1)); line-height: 1.35; }
+  .ill-work li, .ill-work .mth { animation: none; }
+  .ill-work .in { animation: ill-up .45s ease both; }
+  .ill-work .r1 { color: var(--r1); } .ill-work .r2 { color: var(--r2); } .ill-work .dg { color: var(--drag); } .ill-work .q { color: var(--muted); }
+  .wm-box { height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+  .wm-box * { animation: none !important; }
+  .fr { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font-size: .86em; line-height: 1.12; margin: 0 .1em; }
+  .fr > span:first-child { border-bottom: .1em solid currentColor; padding: 0 .2em .06em; }
+  .fr > span:last-child { padding: .06em .2em 0; }
+  .ill-work .mth + .mth { margin-top: .18em; }
+  .card .ill-formula .fr { font-size: .9em; }
+  .card p b { color: var(--ink); }
+  .g { transition: opacity .4s ease, visibility 0s; }
+  .g.no { opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s .3s; }
+  .water { fill: var(--r2-fill); } .s-water { stroke: var(--r2); stroke-opacity: .55; }
+  .core { stroke: #fff; stroke-width: calc(1.5px * var(--k)); }
+  .s-axis.rnd { stroke-linecap: round; stroke-linejoin: round; }
+  .d-helper { fill: var(--helper); } .f-none { fill: none; }
+  @media (max-width: 600px) { .mo-row { flex-wrap: wrap; } .mo-row .grp.time { flex: 1 1 100%; } #play { min-width: 88px; } .pm button { width: 40px; } .pm b { font-size: 1rem; min-width: 5em; } .ill-at.tr { top: 6px; } }
+  @media (prefers-reduced-motion: reduce) { .ill-work .in { animation: none; } .g, .g.no { transition: none; } }
+  .pm b { min-width: 6em; }
+  .ill-bar select#mode { font-weight: 800; }
+  .s-edge { stroke: var(--given); stroke-width: calc(3px * var(--k)); stroke-linejoin: round; stroke-linecap: round; }
+  .s-edge.off2, .s-ghost { stroke: var(--helper); stroke-width: calc(2px * var(--k)); stroke-dasharray: calc(6px * var(--k)) calc(6px * var(--k)); stroke-linejoin: round; }
+  .inside { fill: var(--given-fill); } .strip { stroke-width: 1px; } .strip.f-r1 { stroke: var(--r1-fill); } .strip.f-given, .strip.inside { stroke: var(--given-fill); } .strip.f-r2 { stroke: var(--r2-fill); }
+  .glue { fill: var(--r2-fill); stroke: var(--r2); stroke-width: calc(3px * var(--k)); }
+  .glue.gone { fill: none; stroke: var(--helper); stroke-width: calc(2px * var(--k)); stroke-dasharray: calc(5px * var(--k)) calc(6px * var(--k)); }
+  .ill-work s { color: var(--muted); } .ill-work .tot { font-size: calc(clamp(16px, 1.45vw, 20px) * var(--wf, 1)); }
+  .ill-bar #act { width: 12.6em; } .ill-bar #mode { width: 9.4em; }
+</style>
+</head>
+<body>
+<main class="ill-app">
+  <header class="ill-bar">
+    <a class="ill-back" href="./">← Math illustrations</a>
+    <h1 class="ill-title">Surface area and volume</h1>
+    <select class="ill-select" id="act" aria-label="Solid"></select>
+    <select class="ill-select" id="mode" aria-label="Surface area or volume"><option value="0">Surface area</option><option value="1">Volume</option></select>
+    <div class="ill-tools">
+      <button class="ill-btn" id="ruleb">The rule</button>
+      <button class="ill-btn" id="newb">New numbers</button>
+      <button class="ill-btn" id="restart">Home</button>
+    </div>
+  </header>
+
+  <div class="ill-main">
+    <div class="mo-col">
+      <div class="ill-stagebox" id="box">
+        <div class="ill-stagewrap" id="wrap" style="--ar: 1000 / 640">
+          <svg id="pic" class="ill-stage" viewBox="0 0 1000 640" role="img" aria-label="A solid and its net"></svg>
+          <div class="ill-at tr off" id="pm"><div class="pm"><button id="pmm" aria-label="smaller">−</button><b id="pmv"></b><button id="pmp" aria-label="bigger">+</button></div></div>
+        </div>
+      </div>
+
+    </div>
+    <aside class="ill-side" id="side" aria-label="Working"><ol class="ill-work" id="work" aria-live="polite"></ol><div class="wm-box" aria-hidden="true"><ol class="ill-work" id="workm"></ol></div></aside>
+    <div class="ill-pop" id="rule" hidden><div class="card"><button class="x" aria-label="Close">×</button><h2>The rule</h2><div id="ruletext"></div></div></div>
+  </div>
+
+  <nav class="ill-navbar">
+    <div class="ill-stepbox"><div class="ill-step" id="ill-step"></div><div class="ill-dots" id="ill-dots"></div></div>
+    <div class="ill-navbtns"><button class="ill-btn" id="ill-back">← Back</button><button class="ill-btn next" id="ill-next">Next →</button></div>
+  </nav>
+</main>
+
+<script src="kit/illus.js"></script>
+<script>
+{
+/* ================= ENGINE: steps · motion (Play / slider / freeze) · right column ================= */
+const $ = id => document.getElementById(id), svg = $('pic'), { el, clamp } = Illus;
+const M = s => String(s).replace(/-/g, '−');
+const sf = (v, n = 3) => { if (!v) return '0'; const e = Math.floor(Math.log10(Math.abs(v))), d = Math.max(0, n - 1 - e); return String(+v.toFixed(Math.min(8, d))); };
+const nice = v => Math.abs(v - +sf(v)) < 1e-9 * Math.max(1, Math.abs(v));         // 3 significant figures say it exactly
+const N = v => M(sf(v));                                                           // a number, 3 s.f.
+const E = v => (nice(v) ? '= ' : '≈ ') + N(v);                                     // "= 0.75" or "≈ 0.318"
+const F = (a, b) => `<span class="fr"><span>${a}</span><span>${b}</span></span>`;   // stacked fraction
+const I = s => `<i>${s}</i>`;
+const ddt = v => F(`d<i>${v}</i>`, 'd<i>t</i>');
+const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+let AI = 0, SI = 0, P = null, m0 = 0, t = 0, playing = false, raf = 0, L = {}, upd = () => {}, G = {}, shownTo = -1, marksOn = false, tween = false, FORCE = null, opt = {};
+const A = () => ACTS[AI];
+const cur = () => FORCE !== null ? FORCE : Illus.current ? Illus.current.step : 0;
+const at = id => A().steps.findIndex(s => s[0] === id);
+const has = id => { const i = at(id); return i > -1 && i <= cur(); };
+const only = id => at(id) === cur();
+const caps = () => A().steps.map(s => () => typeof s[1] === 'function' ? s[1](P, m0) : s[1]);
+
+/* ---------- motion: the only thing that runs each frame is upd(t) (sets attributes, never reads the layout) ---------- */
+const tEnd = () => A().T(P), tM = () => A().tOf(P, m0);
+const free = () => A().free ? A().free() : has('play') && !(has('freeze') && !has('run'));        // may the student move the time?
+const frozen = () => has('freeze') && !playing && Math.abs(t - tM()) < 1e-9;
+function put(v) { t = clamp(v, 0, tEnd()); upd(t); if (!$('time')) return; $('time').value = t; $('clock').innerHTML = A().clock ? A().clock(t) : `<i>t</i> = ${M(t.toFixed(A().td ?? 1))} ${A().ut || 's'}`; }
+function stop() { playing = false; cancelAnimationFrame(raf); btn(); }
+function btn() { if (!$('play')) return; const s = playing && !tween ? '❚❚ Pause' : '▶ Play'; if ($('play').textContent !== s) $('play').textContent = s; }
+function play(to = tEnd(), secs = null, done = null) {
+  cancelAnimationFrame(raf); const from = t, dur = (secs ?? (to - from) / (A().speed ? A().speed(P) : 1)) * 1000; let t0 = null;
+  if (still.matches || Math.abs(to - from) < 1e-12) { playing = false; btn(); put(to); if (done) done(); return; }
+  playing = true; tween = !!secs; btn();
+  const f = now => { if (t0 === null) t0 = now; const u = Math.min(1, (now - t0) / dur), e = secs ? u * u * (3 - 2 * u) : u;
+    if (u >= 1) { playing = false; btn(); put(to); if (done) done(); return; }
+    put(from + (to - from) * e); raf = requestAnimationFrame(f); };
+  raf = requestAnimationFrame(f);
+}
+if ($('play')) $('play').onclick = () => { if (playing) { stop(); put(t); return; } if (t >= tEnd() - 1e-9) put(0); play(); };
+if ($('time')) { $('time').oninput = e => { stop(); put(+e.target.value); }; $('time').onchange = e => e.target.blur(); }
+if ($('marks')) $('marks').onclick = () => { marksOn = !marksOn; $('marks').setAttribute('aria-pressed', marksOn); put(t); };
+
+/* ---------- picture helpers ---------- */
+function grp(parent = svg, cls = '') { return el('g', { class: ('g ' + cls).trim() }, parent); }
+const show = (g, on) => g.classList.toggle('no', !on);
+const set = (e, o) => { for (const k in o) e.setAttribute(k, o[k]); };
+const txt = (e, s) => { if (e.textContent !== s) e.textContent = s; };
+const lab = (g, x, y, s, cls) => Illus.label(g, x, y, s, cls);
+const widths = {};
+function wid(s, cls = '') { const key = s + '|' + cls + '|' + L.k; if (widths[key]) return widths[key]; const e = lab(svg, 0, -999, s, cls), w = e.getBBox().width; e.remove(); return widths[key] = w; }   // layout time only
+/* a speed arrow: one line + a head, moved by setting attributes. Its length is set by the caller (proportional to the rate) */
+function arrowEl(g, cls) { const a = { l: el('line', { class: cls }, g), h: el('path', { class: cls + ' s-solid', 'stroke-linejoin': 'round' }, g) };
+  a.to = (x1, y1, x2, y2) => { const d = Math.hypot(x2 - x1, y2 - y1), an = Math.atan2(y2 - y1, x2 - x1), s = Math.min(13 * L.k, d * .75), p = q => `${x2 - s * Math.cos(an + q)},${y2 - s * Math.sin(an + q)}`;
+    set(a.l, { x1, y1, x2, y2 }); set(a.h, { d: `M${p(.5)} L${x2},${y2} L${p(-.5)}` }); }; return a; }
+const ell = (cx, cy, rx, ry, half) => half === 'front' ? `M${cx - rx},${cy} A${rx},${ry} 0 0 0 ${cx + rx},${cy}` : half === 'back' ? `M${cx - rx},${cy} A${rx},${ry} 0 0 1 ${cx + rx},${cy}` : `M${cx - rx},${cy} A${rx},${ry} 0 1 0 ${cx + rx},${cy} A${rx},${ry} 0 1 0 ${cx - rx},${cy} Z`;
+
+/* ---------- right column ---------- */
+function workHtml() {
+  const s0 = cur(), fresh = id => s0 > shownTo && at(id) === s0 ? ' in' : '';
+  return A().lines(P, m0).map(([lb, rows]) => { const on = rows.filter(r => has(r[0])); if (!on.length) return '';
+    return `<li class="${on.length === 1 ? fresh(on[0][0]).trim() : ''}"><span class="lab">${lb}</span>${on.map(r => `<span class="mth${r[2] ? ' ' + r[2] : ''}${fresh(r[0])}">${r[1]}</span>`).join('')}</li>`; }).join('');
+}
+let fitKey = '';
+function fitWork() {
+  const side = $('side'), mm = $('workm');
+  if (innerWidth <= 760) { side.style.setProperty('--wf', 1); fitKey = ''; return; }
+  const keep = shownTo; FORCE = A().steps.length - 1; const h = workHtml(); FORCE = null; shownTo = keep;
+  const key = h + '|' + side.clientWidth + 'x' + side.clientHeight; if (key === fitKey) return; fitKey = key;
+  mm.innerHTML = h; let wf = 1; side.style.setProperty('--wf', wf);
+  const room = side.clientHeight - 30, wide = () => [...mm.querySelectorAll('li')].some(li => li.scrollWidth > li.clientWidth + 1);
+  while ((mm.offsetHeight > room || wide()) && wf > .62) { wf -= .02; side.style.setProperty('--wf', wf.toFixed(2)); }
+}
+function work() { fitWork(); const h = workHtml(); if ($('work').innerHTML !== h) $('work').innerHTML = h; shownTo = cur(); }
+
+/* ---------- build the scene (only when the size, the activity or the numbers change), then render a step ---------- */
+function build(k, scale) {
+  const box = $('box').getBoundingClientRect(), phone = innerWidth <= 600;
+  const H = phone ? (A().phoneH || 900) : Math.round(clamp(1000 * (box.height - 16) / (box.width - 16), 590, 800) / 10) * 10;
+  L = { k, scale, W: 1000, H, phone };
+  svg.setAttribute('viewBox', `0 0 1000 ${H}`); $('wrap').style.setProperty('--ar', `1000 / ${H}`);
+  svg.replaceChildren(); G = {}; upd = A().build(G) || (() => {});
+}
+function render(forward, arrived) {
+  const a = A(); if (arrived) { stop(); }
+  Object.keys(G).forEach(id => { if (a.vis && a.vis[id]) show(G[id], a.vis[id]()); else show(G[id], has(id)); });
+  if (a.hasTime !== false) {
+    $('gTime').classList.toggle('off', !(a.timeOn ? a.timeOn() : has('play'))); $('gTime').classList.toggle('lock', !free());
+    set($('time'), { min: 0, max: tEnd(), step: tEnd() / 1000 }); $('time').disabled = !free(); $('play').disabled = !free();
+  }
+  if ($('marks')) { $('marks').textContent = a.marks ? a.marks(P) : ''; $('marks').classList.toggle('off', !(a.marks && has('run'))); if (!has('run')) marksOn = false; $('marks').setAttribute('aria-pressed', marksOn); }
+  if (a.after) a.after();
+  pmRender();
+  if (arrived && a.arrive) a.arrive(forward); else put(t);
+  work(); if (Illus.current) $('ill-step').textContent = caps()[cur()]();
+}
+/* −/+ : one box, one number at a time: A().pms = { stepId: { html, i, n, set(i) } } */
+const PM = () => { const f = (A().pms || {})[A().steps[cur()][0]]; return f ? f(P) : null; };
+function pmRender() { const q = PM(); $('pm').classList.toggle('off', !q); if (!q) return; $('pmv').innerHTML = q.html; $('pmm').disabled = q.i <= 0; $('pmp').disabled = q.i >= q.n - 1; }
+$('pmm').onclick = () => { const q = PM(); if (q) { stop(); q.set(q.i - 1); } };
+$('pmp').onclick = () => { const q = PM(); if (q) { stop(); q.set(q.i + 1); } };
+/* the menu(s) in the top bar; a page with two menus replaces this */
+let MENU = { fill() { $('act').innerHTML = ACTS.map((a, i) => `<option value="${i}">${a.menu}</option>`).join(''); $('act').onchange = e => setAct(+e.target.value); }, sync(i) { $('act').value = i; } };
+let refit = () => {}, again = false;
+function rebuild() { build(L.k, L.scale); render(false, false); }
+
+/* ---------- menu, New numbers, Home, The rule, start ---------- */
+function setSet(i) { SI = i; P = Object.assign({}, A().sets[i]); m0 = P.m; }
+function card() { $('ruletext').innerHTML = A().card; }
+function setAct(i) { stop(); AI = i; MENU.sync(i); setSet(0); marksOn = false; shownTo = -1; card(); build(L.k, L.scale); Illus.current.setSteps(caps(), 0); refit(); }
+function boot() {
+  MENU.fill();
+  $('newb').onclick = () => { stop(); let i; do i = Math.floor(Math.random() * A().sets.length); while (i === SI && A().sets.length > 1); setSet(i); build(L.k, L.scale); render(false, true); };
+  $('restart').onclick = () => { stop(); $('rule').hidden = true; setSet(0); marksOn = false; shownTo = -1; build(L.k, L.scale); Illus.current.go(0); };
+  Illus.pop($('ruleb'), $('rule'));
+  const Q = new URLSearchParams(location.hash.slice(1));                 // e.g. #act=2&set=1&step=8 (checks, handy links)
+  if (Q.has('act')) AI = clamp(+Q.get('act') - 1, 0, ACTS.length - 1);
+  MENU.sync(AI); setSet(Q.has('set') ? clamp(+Q.get('set') - 1, 0, A().sets.length - 1) : 0); card();
+  refit = Illus.fitSvg(svg, { minPx: 14.3, onFit: ({ k, scale }) => { build(k, scale); if (Illus.current) render(false, false);
+    if (!again) for (let i = 0; i < 5 && Math.abs(svg.getBoundingClientRect().width / 1000 - svg.dataset.scale) > .001; i++) { again = true; refit(); again = false; } } });
+  Illus.stepper({ steps: caps(), start: Q.has('step') ? clamp(+Q.get('step'), 0, A().steps.length - 1) : 0, onStep: (s, p) => render(s > p, true) });
+  refit(); requestAnimationFrame(() => refit()); if (document.fonts) document.fonts.ready.then(() => { for (const q in widths) delete widths[q]; refit(); });
+}
+Illus.api = { get ACTS() { return ACTS; }, setAct, setSet: i => { stop(); setSet(i); build(L.k, L.scale); render(false, true); }, put: v => { stop(); put(v); }, marks: v => { marksOn = v; put(t); }, pm: i => { const q = PM(); if (q) q.set(i); }, pmn: () => { const q = PM(); return q ? q.n : 0; },
+  get ai() { return AI; }, get L() { return L.read; }, get k() { return L.k; }, get t() { return t; }, get T() { return tEnd(); }, get tM() { return tM(); }, get P() { return P; }, get m() { return m0; }, get playing() { return playing; }, read: () => A().read ? A().read() : null };
+
+/* ================= 3-D: x right, y up, z away from us. view(x, y, z) → screen. The plane z = 0 is drawn in its TRUE size ================= */
+const PI = Math.PI, EL = .3;                                        // EL: how flat the circles look
+const viewer = (ox, oy, S, ax, ay) => { const f = (x, y, z = 0) => [ox + S * (x + ax * z), oy - S * (y + ay * z)]; return Object.assign(f, { ox, oy, S, ax, ay }); };
+const D = (pts, open) => 'M' + pts.map(p => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join('L') + (open ? '' : 'Z');
+const poly = (g, cls) => el('path', { class: cls }, g);
+const rng = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n);
+const u01 = v => clamp(v, 0, 1), HP = PI / 2;
+/* a slice of a round solid between two heights (R0 at y0, R1 at y1), axis at (xc, zc): its visible side, with true tangent edges */
+function side(v, xc, zc, y0, R0, y1, R1) { const th = Math.asin(clamp(v.ay * (R0 - R1) / Math.max(1e-9, y1 - y0), -1, 1)), A = rng(PI - th, TAU + th, 48), p = (R, y) => q => v(xc + R * Math.cos(q), y, zc + R * Math.sin(q)); return [...A.map(p(R0, y0)), ...A.slice().reverse().map(p(R1, y1))]; }
+const TAU = 2 * PI, disc = (v, xc, zc, y, R) => rng(0, TAU, 60).map(q => v(xc + R * Math.cos(q), y, zc + R * Math.sin(q)));
+const arcB = (v, xc, zc, y, R) => rng(0, PI, 30).map(q => v(xc + R * Math.cos(q), y, zc + R * Math.sin(q)));          // back half
+const arcF = (v, xc, zc, y, R) => rng(PI, TAU, 30).map(q => v(xc + R * Math.cos(q), y, zc + R * Math.sin(q)));        // front half
+function dome(v, xc, zc, y, R, up = 1) { const c = v(xc, y, zc), r = R * v.S, top = rng(PI, 0, 40).map(q => [c[0] + r * Math.cos(q), c[1] - up * r * Math.sin(q)]); return [...top, ...arcF(v, xc, zc, y, R).reverse()]; }
+/* curved side of a cylinder (u: 0 closed → 1 flat): the bend goes away, every length stays */
+const bendCyl = r => (q, y, u) => { const s = q * PI * r, c = (1 - u) / r; return c < 1e-7 ? [s, y, 0] : [Math.sin(c * s) / c, y, (1 - Math.cos(c * s)) / c]; };
+/* curved side of a cone (slant l): the point opens wider until it is flat = a sector of radius l, arc 2πr. m = distance from the top */
+const bendCone = (r, l) => { const a0 = Math.asin(r / l); return (q, m, u) => { const al = a0 + (HP - a0) * u, ta = a0 * (1 - u), ph = q * PI * r / l / Math.sin(al), d = w => [0, -Math.cos(w), -Math.sin(w)], g0 = d(ta), ax = d(ta - al), e1 = [0, 1, 2].map(i => (g0[i] - Math.cos(al) * ax[i]) / Math.sin(al));
+  const dir = [Math.sin(al) * Math.sin(ph), 0, 0].map((x, i) => x + Math.cos(al) * ax[i] + Math.sin(al) * Math.cos(ph) * e1[i]); return dir.map((x, i) => m * x - l * g0[i]); }; };
+function curved(g, v, bend, m0, m1, cls) {       // strips (far ones first) + outline + the side edges we see; returns update(u, on)
+  const n = 44, gq = el('g', { class: 'no-check' }, g), idx = rng(0, n - 1, n - 1).map(Math.round).sort((a, b) => Math.abs(b + .5 - n / 2) - Math.abs(a + .5 - n / 2)), qs = idx.map(i => [i, poly(gq, 'strip')]), out = poly(g, 's-edge f-none'), P3 = (q, m, u) => v(...bend(q, m, u)), Q = rng(-1, 1, n);
+  return (u, on) => { const A_ = Q.map(q => P3(q, m0, u)), B_ = Q.map(q => P3(q, m1, u)), ar = i => { const c = [A_[i], A_[i + 1], B_[i + 1], B_[i]]; return c.reduce((z, p, j) => z + p[0] * c[(j + 1) % 4][1] - p[1] * c[(j + 1) % 4][0], 0); }, sg = Math.sign(ar(n / 2)), a = Q.slice(0, n).map((_, i) => sg * ar(i));
+    qs.forEach(([i, e]) => { e.setAttribute('d', D([A_[i], A_[i + 1], B_[i + 1], B_[i]])); e.setAttribute('class', 'strip ' + (a[i] < -1e-6 ? 'inside' : on ? cls : 'f-given')); });
+    let d = D(A_, 1) + D(B_, 1) + D([A_[0], B_[0]], 1) + D([A_[n], B_[n]], 1); for (let i = 1; i < n; i++) if (a[i - 1] * a[i] < 0) { const w = a[i - 1] / (a[i - 1] - a[i]), q = Q[i] + (w - .5) * 2 / n; d += D([P3(q, m0, u), P3(q, m1, u)], 1); } out.setAttribute('d', d); };
+}
+
+/* ================= writing ================= */
+const pN = c => Math.abs(c - 1) < 1e-9 ? 'π' : N(c) + 'π';
+const eq = v => nice(v) ? '=' : '≈';
+const piA = (c, u = 'cm²') => `${eq(c)} ${pN(c)} ≈ ${N(c * PI)} ${u}`;
+const V3 = F(1, 3), inp = s => `(${s})`;
+const fitS = (s, room) => wid(s) < room ? [s, ''] : wid(s, 'sm') < room ? [s, 'sm '] : ['', ''];
+function put2(g, x, y, s, room, cls, hh = 1e9) { const h = hh / L.k, [q, c] = h < 25 ? ['', ''] : h < 31 ? (wid(s, 'sm') < room ? [s, 'sm '] : ['', '']) : fitS(s, room); return lab(g, x, y, q, c + cls); }
+/* labels that only appear where they truly fit: in a circle (radius R px), in a triangle (base w, height h px) */
+const tries = s => [['', 20], ['sm', 17]].map(([c, h]) => [c ? c + ' ' : '', wid(s, c) + 15 * L.k, (h + 10) * L.k]);
+function circLab(g, x, y, s, R, cls) { const t = tries(s).find(([, w, h]) => Math.hypot(w, h * .8) / 2 < R); return lab(g, x, y, t ? s : '', (t ? t[0] : '') + cls); }
+function triLab(g, x, y, s, w, h, dir, cls) {      // (x, y) = middle of the base (or the right angle: dir 'R' up, 'r' down); dir 'up' | 'down' | 'left' | 'right' = where the tip points
+  const side_ = dir === 'left' || dir === 'right', t = tries(s).find(([, W, H]) => (side_ ? H / w + W / h : W / w + H / h) < 1); if (!t) return lab(g, x, y, '', cls);
+  const [c, W, H] = t, e = 1 - (side_ ? H / w + W / h : W / w + H / h), q = side_ ? W / 2 + e * h * .3 : H / 2 + e * h * .3; return dir === 'R' || dir === 'r' ? lab(g, x + W / 2 + e * w * .33, y - (dir === 'R' ? 1 : -1) * (H / 2 + e * h * .33), s, c + cls) : lab(g, x + (dir === 'right' ? q : dir === 'left' ? -q : 0), y + (dir === 'down' ? q : dir === 'up' ? -q : 0), s, c + cls); }
+const padL = (s, big = 37) => big * L.k + wid(s) + 10;      // room on the left for a height and its label
+const num = (k, p) => `${k} = ${N(p[k])} cm`, dim = (k, p) => L.phone ? N(p[k]) : num(k, p);
+
+/* ================= one builder for every activity: t counts the moves already done (a face opened, a layer laid, a jug poured) ================= */
+const combos = ls => Object.entries(ls).reduce((r, [k, l]) => r.flatMap(p => l.map(v => Object.assign({}, p, { [k]: v }))), [{}]);
+function act(o) {
+  const a = Object.assign({ hasTime: false, free: () => false, phoneH: 860, T: () => o.moves.length, tOf: () => 0 }, o); a.motion = o.moves; a.range = id => { const i = o.moves.indexOf(id); return [i, i + 1]; }; a.sets = o.sets.map(s => Object.assign({ m: 0 }, s));
+  a.pms = {}; for (const k in o.lists) { a.steps.push(['try_' + k, `Your turn: change ${k}`]);
+    a.pms['try_' + k] = p => { const l = o.lists[k].filter(v => !o.ok || o.ok(Object.assign({}, p, { [k]: v }))), i = Math.max(0, l.findIndex(v => v === p[k])); return { html: `${I(k)} = ${N(p[k])} cm`, i, n: l.length, set: j => { P[k] = l[clamp(j, 0, l.length - 1)]; build(L.k, L.scale); render(false, false); } }; }; }
+  a.arrive = fwd => { const id = a.steps[cur()][0], n = o.moves.filter(has).length; if (fwd && o.moves.includes(id)) { put(n - 1); play(n, (o.secs || {})[id] || 1.1); } else put(n); };
+  return a;
+}
+const box = (o, ext) => { const c = combos(o.lists).filter(p => !o.ok || o.ok(p)).map(ext); return [0, 1, 2, 3].map(i => Math.max(...c.map(e => e[i]))); };      // the biggest left, right, up, down of all −/+ values → one fixed scale
+function frame(o, ext, ax, ay, pad = [30, 30, 30, 30]) { const [l, r, u, d] = box(o, ext), k = L.k, W = 1000 - pad[0] - pad[1], Hh = L.H - pad[2] - pad[3], S = Math.min(W / (l + r), Hh / (u + d)); return viewer(pad[0] + (W - (l + r) * S) / 2 + l * S, pad[2] + (Hh - (u + d) * S) / 2 + u * S, S, ax, ay); }
+const start = (name, dims) => [['solid', name], ['dims', dims]];
+const bar = (g, x, y0, y1, cls) => { const b = 7 * L.k; el('path', { d: `M${x - b},${y0} h${2 * b} M${x},${y0} V${y1} M${x - b},${y1} h${2 * b}`, class: cls }, g); };
+const TOT = 'Total surface area', VOL = 'Volume';
+const before = id => () => has('dims') && !(has(id) && t > 0);
+
+/* ================= 1 · CUBOID ================= */
+const cubSA = { lists: { a: [3, 4, 5, 6], b: [2, 3, 4], c: [2, 3, 4, 5] } };
+const faceList = p => [['front', p.a, p.c, 'a × c'], ['right', p.b, p.c, 'b × c'], ['back', p.a, p.c, 'a × c'], ['left', p.b, p.c, 'b × c'], ['top', p.a, p.b, 'a × b'], ['bottom', p.a, p.b, 'a × b']];
+function cuboidClosed(g, v, a, b, c, x = 0, y = 0) { const q = (i, j, k) => v(x + i * a, y + j * c, k * b);
+  [[q(0, 0, 0), q(1, 0, 0), q(1, 1, 0), q(0, 1, 0)], [q(1, 0, 0), q(1, 0, 1), q(1, 1, 1), q(1, 1, 0)], [q(0, 1, 0), q(1, 1, 0), q(1, 1, 1), q(0, 1, 1)]].forEach(f => el('path', { d: D(f), class: 'f-given s-edge' }, g));
+  el('path', { d: D([q(0, 0, 0), q(0, 0, 1), q(1, 0, 1)], 1) + D([q(0, 0, 1), q(0, 1, 1)], 1), class: 's-edge off2 f-none' }, g); }
+function cuboidDims(g, v, p) { const k = L.k, A_ = v(p.a / 2, 0), B = v(p.a, 0, p.b / 2), C = v(0, p.c / 2); lab(g, A_[0], A_[1] + 22 * k, dim('a', p), 't-given'); lab(g, B[0] + 14 * k, B[1] + 14 * k, dim('b', p), 't-given start'); lab(g, C[0] - 14 * k, C[1], dim('c', p), 't-given end'); }
+const cuboidA = act({ id: 'cuboidA', solid: '1 · Cuboid', mode: 0, sets: [{ a: 5, b: 3, c: 4 }, { a: 6, b: 2, c: 3 }, { a: 4, b: 4, c: 4 }, { a: 6, b: 4, c: 5 }, { a: 5, b: 2, c: 4 }], lists: cubSA.lists, moves: ['right', 'back', 'left', 'top', 'bottom'],
+  steps: [...start('A cuboid', 'Its sides a, b, c'), ['q', 'Surface area = ?'], ['front', 'The front'], ['right', 'Open the right side'], ['back', 'Open the back'], ['left', 'Open the left side'], ['top', 'Open the top'], ['bottom', 'Open the bottom'], ['sum', 'Add the six faces'], ['rule', 'Each comes twice']],
+  lines(p) { const f = faceList(p), T = 2 * (p.a * p.b + p.b * p.c + p.a * p.c); return [['Cuboid', [['dims', `${I('a')} = ${N(p.a)}, ${I('b')} = ${N(p.b)}, ${I('c')} = ${N(p.c)} cm`]]], [TOT, [['q', '= ?', 'r1']]], ['Each face', f.map(([n, w, h]) => [n, `${n} &nbsp;${N(w)} × ${N(h)} = ${N(w * h)} cm²`])],
+    ['Add them all', [['sum', `${f.map(q => N(q[1] * q[2])).join(' + ')} =`], ['sum', `${N(T)} cm²`, 'r1 tot']]], ['The formula', [['rule', `${I('A')} = 2(${I('ab')} + ${I('bc')} + ${I('ac')})`]]]]; },
+  card: `<div class="ill-formula">${I('A')} = 2(${I('ab')} + ${I('bc')} + ${I('ac')})</div><p>Six faces, in three equal pairs.</p>`,
+  build(G) { const p = P, { a, b, c } = p, v = frame(this, q => [q.b + .2, q.a * 2 + q.b, q.c + q.b, q.b], .42, .34, [24 + 60 * (L.phone ? 1 : 0), 24, 24, 24]), k = L.k; L.read = { v };
+    G.open = grp(); const fs = {}; ['back', 'left', 'bottom', 'top', 'right', 'front'].forEach(n => fs[n] = poly(G.open, 'fo s-edge'));
+    G.closed = grp(); cuboidClosed(G.closed, v, a, b, c); G.closedF = grp(); { const ds = G.closed.querySelector('.off2'); this.onstep = () => ds.classList.toggle('no-check', has('front')); } el('path', { d: D([v(0, 0), v(a, 0), v(a, c), v(0, c)]), class: 'f-r1 s-edge' }, G.closedF); G.dims = grp(); cuboidDims(G.dims, v, p);
+    G.labs = grp(); const ctr = { front: [a / 2, c / 2], right: [a + b / 2, c / 2], back: [1.5 * a + b, c / 2], left: [-b / 2, c / 2], top: [a / 2, c + b / 2], bottom: [a / 2, -b / 2] }, tx = {}; faceList(p).forEach(([n, w, h]) => { const q = v(...ctr[n]); tx[n] = put2(G.labs, q[0], q[1] + 1, `${N(w)} × ${N(h)}`, w * v.S - 16 * k, 't-r1'); });
+    return t => { const u = i => HP * u01(t - i), R = u(0), K = u(1), Lf = u(2), T = u(3), B = u(4), s = Math.sin, o = Math.cos, dr = [s(R), o(R)], dk = [-o(K) * o(R) + s(K) * s(R), o(K) * s(R) + s(K) * o(R)], e = [a + b * dr[0], b * dr[1]];
+      const back = { back: 1, left: 1, bottom: 1 }; const pts = { front: [[0, 0, 0], [a, 0, 0], [a, c, 0], [0, c, 0]], right: [[a, 0, 0], [e[0], 0, e[1]], [e[0], c, e[1]], [a, c, 0]], back: [[e[0], 0, e[1]], [e[0] + a * dk[0], 0, e[1] + a * dk[1]], [e[0] + a * dk[0], c, e[1] + a * dk[1]], [e[0], c, e[1]]],
+        left: [[0, 0, 0], [-b * s(Lf), 0, b * o(Lf)], [-b * s(Lf), c, b * o(Lf)], [0, c, 0]], top: [[0, c, 0], [a, c, 0], [a, c + b * s(T), b * o(T)], [0, c + b * s(T), b * o(T)]], bottom: [[0, 0, 0], [a, 0, 0], [a, -b * s(B), b * o(B)], [0, -b * s(B), b * o(B)]] };
+      for (const n in fs) { fs[n].setAttribute('d', D(pts[n].map(q => v(...q)))); fs[n].setAttribute('class', `fo s-edge ${(has(n) ? 'f-r1' : 'f-given') + (back[n] && (!has(n) || (n === 'left' && .42 * o(Lf) > s(Lf)) || (n === 'bottom' && .34 * o(B) > s(B))) ? ' no-check' : '')}`); L.read[n] = pts[n]; }
+      this.onstep(); const on = t > 1e-9; show(G.closed, !on); show(G.closedF, !on && has('front')); show(G.open, on); show(G.dims, has('dims') && !on); ['front', 'right', 'back', 'left', 'top', 'bottom'].forEach((n, i) => tx[n].setAttribute('display', has(n) && t >= i - 1e-9 ? 'inline' : 'none')); }; },
+  vis: { closed: () => !has('right'), closedF: () => has('front') && !has('right'), open: () => has('right'), dims: () => has('dims') && !has('right'), labs: () => has('front') }
+});
+
+/* ---------- volume of anything straight: base area × height, laid in 1 cm layers ---------- */
+function layerAct(o) { return act(Object.assign({ mode: 1, moves: ['layer', 'stack'], secs: { layer: .9, stack: 2.2 }, vis: { fill: () => has('base'), tot: () => has('base') } }, o, {
+  steps: [...start(o.name, o.dcap), ['q', 'Volume = ?'], ['base', 'The area of the base'], ['layer', 'One layer, 1 cm thick'], ['stack', p => `${N(o.H(p))} layers`], ['V', 'Base area × ' + o.hn]],
+  lines: p => { const B = o.base(p), h = o.H(p); return [[o.name.replace(/^An? /, '').replace(/^./, c => c.toUpperCase()), [['dims', o.dline(p)]]], [VOL, [['q', '= ?', 'r1']]], [o.baseName, [['base', o.bline(p)]]], ['One layer, 1 cm thick', [['layer', `${B.s} × 1 = ${B.s} cm³`]]], [`${N(h)} layers`, [['stack', `${B.s} × ${N(h)}`], ['V', `${o.vline(p)}`, 'r1 tot']]], ['The formula', [['V', o.form]]]]; } })); }
+const cuboidV = layerAct({ id: 'cuboidV', solid: '1 · Cuboid', name: 'A cuboid', dcap: 'Its sides a, b, c', hn: 'height', sets: cuboidA.sets, lists: cubSA.lists, H: p => p.c, base: p => ({ v: p.a * p.b, s: N(p.a * p.b) }), baseName: 'Base (a rectangle)', dline: p => `${I('a')} = ${N(p.a)}, ${I('b')} = ${N(p.b)}, ${I('c')} = ${N(p.c)} cm`, bline: p => `${N(p.a)} × ${N(p.b)} = ${N(p.a * p.b)} cm²`, vline: p => `= ${N(p.a * p.b * p.c)} cm³`, form: `${I('V')} = ${I('abc')}`,
+  card: `<div class="ill-formula">${I('V')} = ${I('abc')}</div><p>Any straight solid: <b>V = base area × height</b>.</p>`,
+  build(G) { const p = P, { a, b, c } = p, k = L.k, v = frame(this, q => [.2, q.a + .42 * q.b, q.c + .34 * q.b, .2], .42, .34, [60 + 60 * k, 60 + 70 * k, L.phone ? 170 : 70, 20 + 30 * k]); L.read = { v }; G.solid = grp(); cuboidClosed(G.solid, v, a, b, c); G.fill = grp(); el('path', { d: D([v(0, 0), v(0, c), v(a, c), v(a, 0)], 1) + D([v(0, c), v(0, c, b), v(a, c, b), v(a, c)], 1) + D([v(a, c, b), v(a, 0, b), v(a, 0)], 1), class: 's-ghost f-none' }, G.fill); const f = [poly(G.fill, 'f-r1 s-edge'), poly(G.fill, 'f-r1 s-edge'), poly(G.fill, 'f-r1 s-edge')], ls = rng(1, c, c - 1).map(y => [y, el('path', { d: D([v(0, y), v(a, y), v(a, y, b)], 1), class: 's-r1 s-thin f-none' }, G.fill)]);
+    G.dims = grp(); cuboidDims(G.dims, v, p);
+    return t => { const y = t <= 1 ? t : 1 + (t - 1) * (c - 1); L.read.h = y; f[0].setAttribute('d', D([v(0, 0), v(a, 0), v(a, y), v(0, y)])); f[1].setAttribute('d', D([v(a, 0), v(a, 0, b), v(a, y, b), v(a, y)])); f[2].setAttribute('d', D([v(0, y), v(a, y), v(a, y, b), v(0, y, b)])); ls.forEach(([q, e]) => e.setAttribute('display', q < y - 1e-9 ? 'inline' : 'none')); }; },
+  });
+cuboidV.vis = { solid: () => !has('base'), fill: () => has('base') };
+
+/* ================= 2 · TRIANGULAR PRISM (right-angled) ================= */
+const PR = { lists: { b: [3, 4, 5], h: [2, 3, 4], L: [4, 5, 6] } }, hyp = p => Math.hypot(p.b, p.h), prSets = [{ b: 4, h: 3, L: 6 }, { b: 3, h: 4, L: 5 }, { b: 4, h: 3, L: 4 }, { b: 5, h: 2, L: 6 }, { b: 3, h: 4, L: 6 }];
+function prismClosed(g, v, b, h, Z, cls = 'f-given') { const q = [v(0, 0), v(b, 0), v(0, h)], w = [v(0, 0, Z), v(b, 0, Z), v(0, h, Z)]; el('path', { d: D([q[1], w[1], w[2], q[2]]), class: cls + ' s-edge' }, g); el('path', { d: D(q), class: cls + ' s-edge' }, g); el('path', { d: D([q[0], w[0], w[1]], 1) + D([w[0], w[2]], 1), class: 's-edge off2 f-none' }, g); }
+function prismDims(g, v, p) { const k = L.k, A_ = v(p.b / 2, 0), B = v(p.b, 0, p.L / 2), C = v(0, p.h / 2), E_ = v(p.b / 2, p.h / 2, p.L); lab(g, A_[0], A_[1] + 22 * k, dim('b', p), 't-given'); lab(g, B[0] + 14 * k, B[1] + 14 * k, dim('L', p), 't-given start'); lab(g, C[0] - 14 * k, C[1], dim('h', p), 't-given end'); lab(g, E_[0] + 12 * k, E_[1] - 12 * k, L.phone ? N(hyp(p)) : `c ${eq(hyp(p))} ${N(hyp(p))} cm`, 't-given start'); }
+const prismA = act({ id: 'prismA', solid: '2 · Triangular prism', mode: 0, sets: prSets, lists: PR.lists, moves: ['base', 'tri2', 'wall', 'slope'],
+  steps: [...start('A triangular prism', 'Its sides'), ['q', 'Surface area = ?'], ['tri', 'The front triangle'], ['base', 'Open the base'], ['tri2', 'The back triangle'], ['wall', 'The upright side'], ['slope', 'The sloping side'], ['sum', 'Add the five faces']],
+  lines(p) { const c = hyp(p), t1 = p.b * p.h / 2, A_ = [t1, p.b * p.L, t1, p.h * p.L, c * p.L]; return [['Prism, length L', [['dims', `${I('b')} = ${N(p.b)}, ${I('h')} = ${N(p.h)}, ${I('L')} = ${N(p.L)} cm`], ['dims', `${I('c')} = √(${N(p.b)}² + ${N(p.h)}²) ${eq(c)} ${N(c)} cm`]]], [TOT, [['q', '= ?', 'r1']]],
+    ['Each face', [['tri', `triangle ½ × ${N(p.b)} × ${N(p.h)} = ${N(t1)} cm²`], ['base', `base ${N(p.b)} × ${N(p.L)} = ${N(A_[1])} cm²`], ['tri2', `triangle = ${N(t1)} cm²`], ['wall', `upright ${N(p.h)} × ${N(p.L)} = ${N(A_[3])} cm²`], ['slope', `sloping ${N(c)} × ${N(p.L)} ${eq(A_[4])} ${N(A_[4])} cm²`]]], ['Add them all', [['sum', A_.map(N).join(' + ')], ['sum', `${eq(A_[4])} ${N(A_.reduce((x, y) => x + y))} cm²`, 'r1 tot']]]]; },
+  card: `<div class="ill-formula">${I('A')} = 2 × triangle + (${I('b')} + ${I('h')} + ${I('c')}) × ${I('L')}</div><p>The three rectangles together: the <b>perimeter</b> of the triangle × the length.</p>`,
+  build(G) { const p = P, { b, h } = p, Z = p.L, c = hyp(p), k = L.k, n = [h / c, b / c], v = frame(this, q => [q.L + .1, q.b + Math.max(q.L * q.h / hyp(q), .42 * q.L), q.h + Math.max(q.L * q.b / hyp(q), .34 * q.L), q.L + q.h], .42, .34, [24, 24, 24, 24]); L.read = { v };
+    G.open = grp(); const fs = {}; ['tri2', 'base', 'wall', 'slope', 'tri'].forEach(q => fs[q] = poly(G.open, 'fo s-edge')); G.closed = grp(); prismClosed(G.closed, v, b, h, Z); G.closedF = grp(); { const ds = G.closed.querySelector('.off2'); this.onstep = () => ds.classList.toggle('no-check', has('tri')); } el('path', { d: D([v(0, 0), v(b, 0), v(0, h)]), class: 'f-r1 s-edge' }, G.closedF); G.dims = grp(); prismDims(G.dims, v, p);
+    G.labs = grp(); const tx = {}, pl = (id, x, y, s, room) => { const q = v(x, y); tx[id] = put2(G.labs, q[0], q[1], s, room * v.S - 12 * k, 't-r1'); }; { const q = v(0, 0), z = v(0, -Z); tx.tri = triLab(G.labs, q[0], q[1], '½bh', b * v.S, h * v.S, 'R', 't-r1'); tx.tri2 = triLab(G.labs, z[0], z[1], '½bh', b * v.S, h * v.S, 'r', 't-r1'); } pl('base', b / 2, -Z / 2, `${N(b)} × ${N(Z)}`, b); pl('wall', -Z / 2, h / 2, `${N(h)} × ${N(Z)}`, Z); pl('slope', b / 2 + n[0] * Z / 2, h / 2 + n[1] * Z / 2, `${N(c)} × ${N(Z)}`, Math.min(Z, c));
+    return t => { const u = i => HP * u01(t - i), s = Math.sin, o = Math.cos, B = u(0), K = u(1), W = u(2), H_ = u(3), dB = [-s(B), o(B)], up = [o(K) * o(B) - s(K) * s(B), o(K) * s(B) + s(K) * o(B)], e = [Z * dB[0], Z * dB[1]];
+      const back = { tri2: 1, base: 1, wall: 1 }; const pts = { tri: [[0, 0, 0], [b, 0, 0], [0, h, 0]], base: [[0, 0, 0], [b, 0, 0], [b, e[0], e[1]], [0, e[0], e[1]]], tri2: [[0, e[0], e[1]], [b, e[0], e[1]], [0, e[0] + h * up[0], e[1] + h * up[1]]], wall: [[0, 0, 0], [-Z * s(W), 0, Z * o(W)], [-Z * s(W), h, Z * o(W)], [0, h, 0]], slope: [[b, 0, 0], [0, h, 0], [n[0] * Z * s(H_), h + n[1] * Z * s(H_), Z * o(H_)], [b + n[0] * Z * s(H_), n[1] * Z * s(H_), Z * o(H_)]] };
+      for (const q in fs) { fs[q].setAttribute('d', D(pts[q].map(z => v(...z)))); fs[q].setAttribute('class', `fo s-edge ${(has(q) ? 'f-r1' : 'f-given') + (back[q] && (!has(q) || (q === 'wall' && .42 * o(W) > s(W)) || (q === 'base' && .34 * o(B) > s(B))) ? ' no-check' : '')}`); L.read[q] = pts[q]; }
+      this.onstep(); const on = t > 1e-9; show(G.closed, !on); show(G.closedF, !on && has('tri')); show(G.open, on); show(G.dims, has('dims') && !on); ['tri', 'base', 'tri2', 'wall', 'slope'].forEach((q, i) => tx[q].setAttribute('display', has(q) && t >= i - 1e-9 ? 'inline' : 'none')); }; },
+  vis: { closed: () => !has('base'), closedF: () => has('tri') && !has('base'), open: () => has('base'), dims: () => has('dims') && !has('base'), labs: () => has('tri') }
+});
+const prismV = layerAct({ id: 'prismV', solid: '2 · Triangular prism', name: 'A triangular prism', dcap: 'Its sides', hn: 'length', sets: prSets, lists: PR.lists, H: p => p.L, base: p => ({ v: p.b * p.h / 2, s: N(p.b * p.h / 2) }), baseName: 'Base (the triangle)', dline: p => `${I('b')} = ${N(p.b)}, ${I('h')} = ${N(p.h)}, ${I('L')} = ${N(p.L)} cm`, bline: p => `½ × ${N(p.b)} × ${N(p.h)} = ${N(p.b * p.h / 2)} cm²`, vline: p => `= ${N(p.b * p.h * p.L / 2)} cm³`, form: `${I('V')} = ½${I('bhL')}`,
+  card: `<div class="ill-formula">${I('V')} = triangle area × ${I('L')}</div><p>The base of a prism is the face that repeats: here the triangle, not the floor.</p>`,
+  build(G) { const p = P, { b, h } = p, Z = p.L, k = L.k, v = frame(this, q => [.2, q.b + .42 * q.L, q.h + .34 * q.L, .2], .42, .34, [60 + 60 * k, 60 + 70 * k, L.phone ? 170 : 70, 20 + 30 * k]); L.read = { v }; G.solid = grp(); prismClosed(G.solid, v, b, h, Z); G.fill = grp(); el('path', { d: D([v(b, 0), v(b, 0, Z), v(0, h, Z), v(0, h)], 1), class: 's-ghost f-none' }, G.fill); const s1 = poly(G.fill, 'f-r1 s-edge'), tr = el('path', { d: D([v(0, 0), v(b, 0), v(0, h)]), class: 'f-r1 s-edge' }, G.fill);
+    const ls = rng(1, Z, Z - 1).map(z => [z, el('path', { d: D([v(b, 0, z), v(0, h, z)], 1), class: 's-r1 s-thin f-none' }, G.fill)]); G.dims = grp(); prismDims(G.dims, v, p);
+    return t => { const z = t <= 1 ? t : 1 + (t - 1) * (Z - 1); L.read.h = z; s1.setAttribute('d', D([v(b, 0), v(b, 0, z), v(0, h, z), v(0, h)])); ls.forEach(([q, e]) => e.setAttribute('display', q < z - 1e-9 ? 'inline' : 'none')); }; } });
+prismV.vis = { solid: () => !has('base'), fill: () => has('base') };
+
+/* ================= round solids: closed drawings ================= */
+function cylClosed(g, v, xc, zc, y0, y1, R, cls = 'f-given') { el('path', { d: D(side(v, xc, zc, y0, R, y1, R)), class: cls + ' s-edge' }, g); el('path', { d: D(disc(v, xc, zc, y1, R)), class: cls + ' s-edge' }, g); el('path', { d: D(arcB(v, xc, zc, y0, R), 1), class: 's-edge off2 f-none' }, g); }
+function coneClosed(g, v, xc, zc, y0, y1, R, cls = 'f-given') { el('path', { d: D(side(v, xc, zc, y0, R, y1, 1e-6)), class: cls + ' s-edge' }, g); const th = Math.asin(clamp(v.ay * R / (y1 - y0), -1, 1)); el('path', { d: D(rng(th, PI - th, 30).map(q => v(xc + R * Math.cos(q), y0, zc + R * Math.sin(q))), 1), class: 's-edge off2 f-none' }, g); }
+const rLine = (g, v, xc, zc, y, R, cls = 's-axis') => { const a = v(xc, y, zc), b = v(xc + R, y, zc); el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: cls }, g); el('circle', { cx: a[0], cy: a[1], r: 4.5 * L.k, class: 'd-given' }, g); return [a, b]; };
+function barDim(g, v, x, y0, y1, zc, s, dir, cls = 's-axis', tc = 't-given') { const a = v(x, y0, zc), b = v(x, y1, zc), X = a[0] + dir * 22 * L.k; bar(g, X, a[1], b[1], cls); lab(g, X + dir * 13 * L.k, (a[1] + b[1]) / 2, s, tc + (dir > 0 ? ' start' : ' end')); }
+
+/* ================= 3 · CYLINDER ================= */
+const CY = { r: [2, 2.5, 3, 3.5], h: [4, 5, 6, 7, 8] }, cySets = [{ r: 3, h: 6 }, { r: 2, h: 7 }, { r: 3, h: 4 }, { r: 2.5, h: 8 }, { r: 3.5, h: 6 }];
+const cylA = act({ id: 'cylA', solid: '3 · Cylinder', mode: 0, sets: cySets, lists: CY, moves: ['top', 'bottom', 'side'], secs: { side: 2 },
+  steps: [...start('A cylinder', 'Radius r, height h'), ['q', 'Surface area = ?'], ['top', 'The top circle'], ['bottom', 'The bottom circle'], ['side', 'Unroll the side'], ['sum', 'Add the three parts'], ['rule', 'The formula']],
+  lines(p) { const c = p.r * p.r, s = 2 * p.r * p.h; return [['Cylinder', [['dims', `${I('r')} = ${N(p.r)}, ${I('h')} = ${N(p.h)} cm`]]], [TOT, [['q', '= ?', 'r1']]], ['Two circles', [['top', `top: π${I('r')}² = π(${N(p.r)})² = ${pN(c)}`], ['bottom', `bottom: π${I('r')}² = ${pN(c)}`]]],
+    ['The side, unrolled: a rectangle', [['side', `<span class="dg">width = circle edge = 2π${I('r')}</span>`], ['side', `2π${I('r')} × ${I('h')} = 2π(${N(p.r)})(${N(p.h)}) = ${pN(s)}`]]], ['Add them all', [['sum', `${pN(c)} + ${pN(c)} + ${pN(s)}`], ['sum', piA(2 * c + s), 'r1 tot']]], ['The formula', [['rule', `${I('A')} = 2π${I('r')}² + 2π${I('rh')}`]]]]; },
+  card: `<div class="ill-formula">${I('A')} = 2π${I('r')}² + 2π${I('rh')}</div><p>Two circles, and a rectangle as wide as the circle’s edge (2πr).</p>`,
+  build(G) { const p = P, { r, h } = p, k = L.k, v = frame(this, q => [PI * q.r, PI * q.r, q.h + 2 * q.r, 2 * q.r], 0, EL, [(L.phone ? 70 : 34) + 64 * k, 24, L.phone ? 160 : 20, 20]); L.read = { v, r, h };
+    G.bot = grp(); const bo = poly(G.bot, 'fo s-edge'); G.side = grp(); const cv = curved(G.side, v, bendCyl(r), 0, h, 'f-r1'); G.top = grp(); const tp = poly(G.top, 'fo s-edge');
+    G.closed = grp(); cylClosed(G.closed, v, 0, r, 0, h, r); G.dims = grp(); const [, b] = rLine(G.dims, v, 0, r, h, r), cc = v(0, h, 2 * r); lab(G.dims, cc[0] + r * v.S / 2, cc[1] - 17 * k, dim('r', p), 't-given'); barDim(G.dims, v, r, 0, h, r, dim('h', p), 1);
+    G.L1 = grp(); let q = v(0, h + r); circLab(G.L1, q[0], q[1], 'πr²', r * v.S, 't-r1'); G.L2 = grp(); q = v(0, -r); circLab(G.L2, q[0], q[1], 'πr²', r * v.S, 't-r1');
+    G.L3 = grp(); const e0 = v(-PI * r, 0), e1 = v(PI * r, 0); el('line', { x1: e0[0], y1: e0[1], x2: e1[0], y2: e1[1], class: 's-drag' }, G.L3); el('path', { d: D(disc(viewer(...v(0, -r), v.S, 0, 1), 0, 0, 0, r)), class: 's-drag' }, G.L3); q = v(0, h * (L.phone ? .72 : .64)); lab(G.L3, q[0], q[1], '2πrh', 't-r1'); q = v(0, 0); lab(G.L3, q[0], q[1] - 18 * k, L.phone ? '2πr' : `2πr ≈ ${N(2 * PI * r)} cm`, 'sm t-drag'); q = v(-PI * r, h / 2); lab(G.L3, q[0] - 13 * k, q[1], L.phone ? 'h' : `h = ${N(h)}`, 'sm t-given end');
+    return t => { const a = HP * u01(t), b2 = HP * u01(t - 1), u = u01(t - 2), C = rng(0, TAU, 60), dk = (y0, sg, w) => C.map(q => { const m = r + r * Math.sin(q); return v(r * Math.cos(q), y0 + sg * m * Math.sin(w), m * Math.cos(w)); });
+      tp.setAttribute('d', D(dk(h, 1, a))); tp.setAttribute('class', 'fo s-edge ' + (has('top') ? 'f-r1' : 'f-given')); bo.setAttribute('d', D(dk(0, -1, b2))); bo.setAttribute('class', 'fo s-edge ' + (has('bottom') ? 'f-r1' : 'f-given')); cv(u, has('side'));
+      const on = t > 1e-9; show(G.closed, !on); ['bot', 'side', 'top'].forEach(q => show(G[q], on)); show(G.dims, has('dims') && !on); show(G.L1, has('top') && t > 1 - 1e-9); show(G.L2, has('bottom') && t > 2 - 1e-9); show(G.L3, has('side') && t > 3 - 1e-9); L.read.u = u; }; },
+  vis: { closed: () => !has('top'), bot: () => has('top'), side: () => has('top'), top: () => has('top'), dims: () => has('dims') && !has('top'), L1: () => has('top'), L2: () => has('bottom'), L3: () => has('side') }
+});
+const cylV = layerAct({ id: 'cylV', solid: '3 · Cylinder', name: 'A cylinder', dcap: 'Radius r, height h', hn: 'height', sets: cySets, lists: CY, H: p => p.h, base: p => ({ s: pN(p.r * p.r) }), baseName: 'Base (a circle)', dline: p => `${I('r')} = ${N(p.r)}, ${I('h')} = ${N(p.h)} cm`, bline: p => `π${I('r')}² = π(${N(p.r)})² = ${pN(p.r * p.r)} cm²`, vline: p => piA(p.r * p.r * p.h, 'cm³'), form: `${I('V')} = π${I('r')}²${I('h')}`,
+  card: `<div class="ill-formula">${I('V')} = π${I('r')}²${I('h')}</div><p>Area of the base circle × height.</p>`,
+  build(G) { const p = P, { r, h } = p, k = L.k, v = frame(this, q => [q.r, q.r, q.h + EL * q.r, EL * q.r], 0, EL, [40, 60 + 90 * k, (L.phone ? 175 : 70) + (L.phone ? 34 : 20) * k, 30]); L.read = { v }; G.solid = grp(); cylClosed(G.solid, v, 0, 0, 0, h, r); G.fill = grp(); el('path', { d: D(arcB(v, 0, 0, 0, r), 1) + D([v(-r, 0), v(-r, h)], 1) + D([v(r, 0), v(r, h)], 1) + D(disc(v, 0, 0, h, r)), class: 's-ghost f-none' }, G.fill); const s1 = poly(G.fill, 'f-r1 s-edge'), tp = poly(G.fill, 'f-r1 s-edge');
+    const ls = rng(1, h, h - 1).map(y => [y, el('path', { d: D(arcF(v, 0, 0, y, r), 1), class: 's-r1 s-thin f-none' }, G.fill)]);
+    G.dims = grp(); rLine(G.dims, v, 0, 0, h, r); const cc = v(0, h, r); lab(G.dims, cc[0] + r * v.S / 2, cc[1] - 17 * k, dim('r', p), 't-given'); barDim(G.dims, v, r, 0, h, 0, dim('h', p), 1);
+    return t => { const y = Math.max(1e-4, t <= 1 ? t : 1 + (t - 1) * (h - 1)); L.read.h = y; s1.setAttribute('d', D(side(v, 0, 0, 0, r, y, r))); tp.setAttribute('d', D(disc(v, 0, 0, y, r))); ls.forEach(([q, e]) => e.setAttribute('display', q < y - 1e-9 ? 'inline' : 'none')); }; } });
+cylV.vis = { solid: () => !has('base'), fill: () => has('base') };
+
+/* ================= 4 · SQUARE-BASED PYRAMID: the triangles fold down, then we look from straight above ================= */
+const PY = { a: [4, 6, 8], h: [3, 4, 5, 6] }, pySets = [{ a: 6, h: 4 }, { a: 8, h: 3 }, { a: 4, h: 5 }, { a: 8, h: 6 }, { a: 6, h: 6 }], slant = p => Math.hypot(p.h, p.a / 2);
+const cam = (ox, oy, S) => { const c = { yaw: .5, pitch: .42 }; c.f = (x, y, z) => { const X = x * Math.cos(c.yaw) - z * Math.sin(c.yaw), Z = x * Math.sin(c.yaw) + z * Math.cos(c.yaw); return [ox + S * X, oy - S * (y * Math.cos(c.pitch) + Z * Math.sin(c.pitch))]; }; c.dep = (x, y, z) => (x * Math.sin(c.yaw) + z * Math.cos(c.yaw)) * Math.cos(c.pitch) - y * Math.sin(c.pitch); c.S = S; c.oy = oy; return c; };
+function pyramidDraw(g, c, a, h, cls = 'f-given', frac = 1) {   // frac < 1: only the lower part (water up to height (1 − frac)·h …)
+  const s = a / 2, B = [[-s, 0, -s], [s, 0, -s], [s, 0, s], [-s, 0, s]], T = B.map(q => [q[0] * frac, h * (1 - frac), q[2] * frac]), f = q => c.f(...q), quad = i => [B[i], B[(i + 1) % 4], T[(i + 1) % 4], T[i]].map(f);
+  el('path', { d: D(quad(0)), class: cls + ' s-edge' }, g); el('path', { d: D(quad(3)), class: cls + ' s-edge' }, g); el('path', { d: D([B[1], B[2], B[3]].map(f), 1) + D([B[2], T[2]].map(f), 1), class: 's-edge off2 f-none' }, g); }
+const pyrA = act({ id: 'pyrA', solid: '4 · Square pyramid', mode: 0, sets: pySets, lists: PY, moves: ['t1', 't3', 'above'], secs: { t3: 1.4, above: 1.4 },
+  steps: [...start('A square pyramid', 'Base side a, height h'), ['l', 'Slant height l'], ['q', 'Surface area = ?'], ['base', 'The square base'], ['t1', 'Fold one triangle'], ['t3', 'Fold the other three'], ['above', 'Seen from above'], ['sum', 'Add the five faces']],
+  lines(p) { const l = slant(p), T = p.a * l / 2; return [['Pyramid', [['dims', `${I('a')} = ${N(p.a)}, ${I('h')} = ${N(p.h)} cm`], ['l', `${I('l')}² = ${I('h')}² + (${F(I('a'), 2)})² = ${N(p.h * p.h)} + ${N(p.a * p.a / 4)}`], ['l', `${I('l')} = √${N(l * l)} ${eq(l)} ${N(l)} cm`, 'dg']]], [TOT, [['q', '= ?', 'r1']]], ['Base', [['base', `${I('a')}² = ${N(p.a)} × ${N(p.a)} = ${N(p.a * p.a)} cm²`]]],
+    ['Four equal triangles', [['t1', `½${I('al')} = ½ × ${N(p.a)} × ${N(l)} ${eq(T)} ${N(T)} cm²`], ['t3', `4 × ${N(T)} ${eq(4 * T)} ${N(4 * T)} cm²`]]], ['Add them all', [['sum', `${N(p.a * p.a)} + ${N(4 * T)} ${eq(4 * T)} ${N(p.a * p.a + 4 * T)} cm²`, 'r1 tot'], ['sum', `${I('A')} = ${I('a')}² + 2${I('al')}`]]]]; },
+  card: `<div class="ill-formula">${I('A')} = ${I('a')}² + 2${I('al')}</div><div class="ill-formula">${I('l')}² = ${I('h')}² + (${F(I('a'), 2)})²</div><p>Use the <b>slant</b> height l for the triangles, not the height h.</p>`,
+  build(G) { const p = P, { a, h } = p, k = L.k, l = slant(p), m = Math.max(...combos(PY).map(q => q.a + 2 * slant(q))), S = Math.min((L.H - 30) / m, 900 / m), c = cam(L.phone ? 500 : 480, L.H / 2, S), s = a / 2; L.read = { c, l, S };
+    const ns = [[0, -1], [1, 0], [0, 1], [-1, 0]], ids = [1, 3, 0, 2].map(i => i);          // n = outward direction of each face; front-left and front-right are 0 and 3
+    G.open = grp(); const fs = ns.map(() => poly(G.open, 'fo s-edge')), bs = poly(G.open, 'fo s-edge'), hd = grp(G.open, ''), hid = poly(hd, 's-edge off2 f-none');
+    G.tri = grp(); const top = c.f(0, h, 0), o = c.f(0, 0, 0), mm = c.f(0, 0, -s); el('path', { d: D([o, mm, top]), class: 'f-drag', 'fill-opacity': .9 }, G.tri); el('path', { d: D([mm, top], 1), class: 's-drag' }, G.tri); el('path', { d: D([top, o, mm], 1), class: 's-axis' }, G.tri);
+    G.dims = grp(); const q0 = c.f(0, 0, -s); lab(G.dims, q0[0] + 12 * k, q0[1] + 24 * k, dim('a', p), 't-given'); const lx = c.f(-s, 0, s)[0] - 20 * k; bar(G.dims, lx, o[1], top[1], 's-axis'); lab(G.dims, lx - 13 * k, (o[1] + top[1]) / 2, dim('h', p), 't-given end');
+    G.ll = grp(); lab(G.ll, top[0] + 8 * k, top[1] - 13 * k, L.phone ? `l ${eq(l)} ${N(l)}` : `l ${eq(l)} ${N(l)} cm`, 't-drag start');
+    G.labs = grp(); const tl = [], cx = c.f(0, 0, 0); put2(G.labs, cx[0], cx[1], `${N(a)} × ${N(a)}`, a * S - 14 * k, 't-r1'); [[0, 1, 'down'], [1, 0, 'right'], [0, -1, 'up'], [-1, 0, 'left']].forEach(([i, j, d]) => triLab(G.labs, cx[0] + i * s * S, cx[1] + j * s * S, '½al', a * S, l * S, d, 't-r1')); G.labs.setAttribute('class', 'g');
+    const g0 = PI - Math.atan2(h, s);
+    return t => { const w = u01(t - 2), e = w * w * (3 - 2 * w); c.yaw = .5 * (1 - e); c.pitch = .42 + (HP - .42) * e; const an = [g0 * (1 - u01(t)), g0 * (1 - u01(t - 1)), g0 * (1 - u01(t - 1)), g0 * (1 - u01(t - 1))], cs = [-s, s];
+      const pts = ns.map(([nx, nz], i) => { const A1 = [nx * s - nz * s, 0, nz * s + nx * s], A2 = [nx * s + nz * s, 0, nz * s - nx * s], r = l * Math.cos(an[i]), y = l * Math.sin(an[i]); return [A1, A2, [nx * (s + r), y, nz * (s + r)]]; });
+      const ord = ns.map((_, i) => [i, pts[i].reduce((q, z) => q + c.dep(...z), 0) / 3]).sort((x, y) => y[1] - x[1]).map(x => x[0]); if (!t || t > 0) { G.open.insertBefore(bs, G.open.firstChild); ord.forEach(i => G.open.insertBefore(fs[i], hd)); }
+      fs.forEach((f, i) => { f.setAttribute('d', D(pts[i].map(z => c.f(...z)))); f.setAttribute('class', `fo s-edge ${has(i ? 't3' : 't1') ? 'f-r1' : 'f-given'}`); }); bs.setAttribute('d', D([[-s, 0, -s], [s, 0, -s], [s, 0, s], [-s, 0, s]].map(z => c.f(...z)))); bs.setAttribute('class', `fo s-edge ${has('base') ? 'f-r1' : 'f-given'}`);
+      hid.setAttribute('d', D([c.f(s, 0, -s), c.f(s, 0, s), c.f(-s, 0, s)], 1) + D([c.f(s, 0, s), c.f(0, h, 0)], 1)); hid.setAttribute('display', t < 1e-9 ? 'inline' : 'none'); L.read.pts = pts; show(G.labs, has('above') && t > 3 - 1e-9); }; },
+  vis: { open: () => true, tri: () => has('l') && !has('base'), ll: () => has('l') && !has('t1'), dims: () => has('dims') && !has('t1'), labs: () => has('above') }
+});
+
+/* ================= 5 · CONE ================= */
+const CN = { r: [2, 2.5, 3, 4], h: [3, 4, 5, 6] }, cnSets = [{ r: 3, h: 4 }, { r: 4, h: 3 }, { r: 2.5, h: 6 }, { r: 2, h: 5 }, { r: 3, h: 6 }], sl = p => Math.hypot(p.r, p.h);
+const coneA = act({ id: 'coneA', solid: '5 · Cone', mode: 0, sets: cnSets, lists: CN, moves: ['base', 'side'], secs: { side: 2.2 },
+  steps: [...start('A cone', 'Radius r, height h'), ['l', 'Slant height l'], ['q', 'Surface area = ?'], ['base', 'Open the base circle'], ['side', 'Unroll the side'], ['sec', 'Area of the sector'], ['sum', 'Add the two parts'], ['rule', 'The formula']],
+  lines(p) { const l = sl(p), c = p.r * p.r, s = p.r * l; return [['Cone', [['dims', `${I('r')} = ${N(p.r)}, ${I('h')} = ${N(p.h)} cm`], ['l', `${I('l')}² = ${I('r')}² + ${I('h')}² = ${N(c)} + ${N(p.h * p.h)}`], ['l', `${I('l')} = √${N(l * l)} ${eq(l)} ${N(l)} cm`, 'dg']]], [TOT, [['q', '= ?', 'r1']]], ['Base circle', [['base', `π${I('r')}² = π(${N(p.r)})² = ${pN(c)}`]]],
+    ['The side: a sector, radius l, arc 2πr', [['side', `angle = ${F(I('r'), I('l'))} × 360° ${eq(360 * p.r / l)} ${N(360 * p.r / l)}°`], ['sec', `${F(I('r'), I('l'))} × π${I('l')}² = π${I('rl')}`], ['sec', `= π(${N(p.r)})(${N(l)}) ${eq(s)} ${pN(s)}`]]], ['Add them', [['sum', `${pN(c)} + ${pN(s)}`], ['sum', piA(c + s), 'r1 tot']]], ['The formula', [['rule', `${I('A')} = π${I('r')}² + π${I('rl')}`]]]]; },
+  card: `<div class="ill-formula">${I('A')} = π${I('r')}² + π${I('rl')}</div><div class="ill-formula">${I('l')}² = ${I('r')}² + ${I('h')}²</div><p>Unrolled, the side is a sector: radius <b>l</b>, arc <b>2πr</b> (the edge of the base circle).</p>`,
+  build(G) { const p = P, { r, h } = p, l = sl(p), k = L.k, TH = TAU * r / l, v = frame(this, q => { const l2 = sl(q), T2 = PI * q.r / l2, w = T2 > HP ? l2 : l2 * Math.sin(T2); return [w, w, Math.max(l2 + (T2 > HP ? -Math.cos(T2) * l2 : 0), q.h + EL * q.r), 2 * q.r]; }, 0, EL, [30, 30, L.phone ? 190 : 112 * k - 46, 20]); L.read = { v, r, l };
+    G.bot = grp(); const bo = poly(G.bot, 'fo s-edge'); G.side = grp(); const cv = curved(G.side, v, bendCone(r, l), 0.001, l, 'f-r1');
+    G.closed = grp(); coneClosed(G.closed, v, 0, r, 0, h, r); G.tri = grp(); const A_ = v(0, h, r), O = v(0, 0, r), B = v(r, 0, r); el('path', { d: D([A_, O, B]), class: 'f-drag' }, G.tri); el('path', { d: D([A_, O, B], 1), class: 's-axis' }, G.tri); el('path', { d: D([A_, B], 1), class: 's-drag' }, G.tri); lab(G.tri, (A_[0] + B[0]) / 2 + 14 * k, (A_[1] + B[1]) / 2 - 12 * k, L.phone ? `l ${eq(l)} ${N(l)}` : `l ${eq(l)} ${N(l)} cm`, 't-drag start');
+    G.dims = grp(); rLine(G.dims, v, 0, r, 0, r); const bb = v(0, 0, 0); lab(G.dims, bb[0] + r * v.S * .4, bb[1] + 20 * k, dim('r', p), 't-given'); barDim(G.dims, v, -r, 0, h, r, dim('h', p), -1);
+    G.L1 = grp(); let q = v(0, -r); circLab(G.L1, q[0], q[1], 'πr²', r * v.S, 't-r1'); G.L2 = grp(); const arc = rng(-1, 1, 60).map(z => bendCone(r, l)(z, l, 1)).map(z => v(...z)); el('path', { d: D(arc, 1), class: 's-drag' }, G.L2); el('path', { d: D(disc(viewer(...v(0, -r), v.S, 0, 1), 0, 0, 0, r)), class: 's-drag' }, G.L2);
+    q = v(0, 0); let yA; { const a2 = L.phone ? '2πr' : `arc 2πr ≈ ${N(TAU * r)} cm`, w2 = wid(a2, 'sm') / 2 + 6 * k, R = l * v.S, half = Math.min(TH / 2, HP), long = w2 < R * Math.sin(half) * .95, w3 = long ? w2 : 18 * k; yA = q[1] - 13 * k - (R - Math.sqrt(Math.max(0, R * R - w3 * w3))); lab(G.L2, q[0], yA, long ? a2 : '2πr', 'sm t-drag'); }; const e1 = bendCone(r, l)(1, l * .5, 1), e = v(...e1); { const ls = L.phone ? 'l' : `l ${eq(l)} ${N(l)}`, cs = Math.cos(TH / 2), sn = Math.sin(TH / 2), dd = 9 * k + 10 * k * Math.abs(sn) + wid(ls) / 2 * Math.abs(cs); lab(G.L2, e[0] + dd * cs, e[1] - dd * sn, ls, 't-drag'); } const ap = v(0, l)[1], yP = Math.min(ap + .6 * l * v.S, yA - 24 * k), yG = v(0, l * .87)[1] + 16 * k; if (yP - yG > 22 * k) { const A3 = rng(-1, 1, 30).map(z => v(...bendCone(r, l)(z, l * .13, 1))); el('path', { d: D(A3, 1), class: 's-axis f-none' }, G.L2); const z = v(0, 0); lab(G.L2, z[0], yG, N(360 * r / l) + '°', 'sm t-given'); } G.L3 = grp(); q = v(0, l * (l * v.S > 105 * k ? .4 : .48)); if (yP - ap > 20 * k) put2(G.L3, q[0], yP, 'πrl', l * .8 * v.S, 't-r1');
+    return t => { const b = HP * u01(t), u = u01(t - 1); bo.setAttribute('d', D(rng(0, TAU, 60).map(q => { const m = r + r * Math.sin(q); return v(r * Math.cos(q), -m * Math.sin(b), m * Math.cos(b)); }))); bo.setAttribute('class', 'fo s-edge ' + (has('base') ? 'f-r1' : 'f-given')); cv(u, has('side')); L.read.u = u;
+      const on = t > 1e-9; show(G.closed, !on); show(G.bot, on); show(G.side, on); show(G.dims, has('dims') && !on); show(G.L1, has('base') && t > 1 - 1e-9); show(G.L2, has('side') && t > 2 - 1e-9); show(G.L3, has('sec') && t > 2 - 1e-9); }; },
+  vis: { closed: () => !has('base'), bot: () => has('base'), side: () => has('base'), tri: () => has('l') && !has('base'), dims: () => has('dims') && !has('base'), L1: () => has('base'), L2: () => has('side'), L3: () => has('sec') }
+});
+
+/* ================= volume by pouring: cone and pyramid fill ⅓, sphere and hemisphere ⅔ of the straight solid around them ================= */
+const bis = (f, hi) => { let a = 0, b = hi; for (let i = 0; i < 60; i++) { const m = (a + b) / 2; f(m) < 0 ? a = m : b = m; } return (a + b) / 2; };
+function pourAct(o) { const n = o.n; return act(Object.assign({ mode: 1, moves: n === 3 ? ['p1', 'p2', 'p3'] : ['p1'], secs: { p1: 1.8, p2: 1.8, p3: 1.8 } }, o, {
+  steps: [...start(o.name, o.dcap), ['q', 'Volume = ?'], ['box', o.bcap], ...(n === 3 ? [['p1', 'Pour it in once'], ['p2', 'Pour it in again'], ['p3', 'A third time: full!']] : [['p1', 'Pour it in: how full?']]), ['third', n === 3 ? 'So it is one third' : 'So it is two thirds']],
+  lines: p => [[o.name.replace(/^An? /, '').replace(/^./, c => c.toUpperCase()), [['dims', o.dline(p)]]], [VOL, [['q', '= ?', 'r1']]], [o.bname, [['box', o.boxl(p)]]], ['Pour', n === 3 ? [['p1', `once: ${F(1, 3)} full`], ['p2', `twice: ${F(2, 3)} full`], ['p3', 'three times: full']] : [['p1', `${F(2, 3)} full`]]], ['So the volume is', [['third', o.frac(p)], ['third', o.ans(p), 'r1 tot']]], ['The formula', [['third', o.form]]]] })); }
+function pourBuild(G, o) {       // o.ext(q) = [half width, height, below]; drawing functions get (g, view, p)
+  const p = P, k = L.k, c = combos(A().lists), mw = Math.max(...c.map(q => o.ext(q)[0])), mh = Math.max(...c.map(q => o.ext(q)[1])), md = Math.max(...c.map(q => o.ext(q)[2])), top = L.phone ? 180 : 70 * k, pl = L.phone ? 40 + 45 * k : padL('h = 6 cm'), av = L.H - top - 30 * k - 30, S = Math.min(av / (mh + md), (1000 - pl - 40 - 70) / (4 * mw)), oy = top + (av + (mh + md) * S) / 2 - md * S, x1 = pl + mw * S, x2 = 1000 - 40 - mw * S;
+  const v1 = o.view(x1, oy, S), v2 = o.view(x2, oy, S); L.read = { v1, v2, S }; G.w1 = grp(); G.solid = grp(); o.solid(G.solid, v1, p); G.dims = grp(); o.dims(G.dims, v1, p); G.w2 = grp(); G.box = grp(); o.box(G.box, v2, p); G.solid0 = grp();
+  return t => { const n = Math.floor(t + 1e-9), fr = t - n, f = fr < 1e-9 ? (n ? 0 : 1) : 1 - fr; G.w1.replaceChildren(); G.w2.replaceChildren(); L.read.f = f; L.read.level = t * o.frac * o.boxH(p); if (f > 1e-6 && has('box')) o.water(G.w1, v1, p, f); if (t > 1e-6) o.boxWater(G.w2, v2, p, L.read.level); };
+}
+const faint = g => { g.querySelectorAll('path').forEach(e => { e.style.fillOpacity = .35; }); };
+const rview = (x, y, S) => viewer(x, y, S, 0, EL);
+const cylBox = { view: rview, box: (g, v, p) => { cylClosed(g, v, 0, 0, 0, p.hb ?? p.h, p.r); g.querySelectorAll('path').forEach(e => e.style.fill = 'none'); }, boxWater: (g, v, p, y) => { el('path', { d: D(side(v, 0, 0, 0, p.r, y, p.r)), class: 'water s-water s-thin' }, g); el('path', { d: D(disc(v, 0, 0, y, p.r)), class: 'water s-water s-thin' }, g); } };
+const coneV = pourAct({ id: 'coneV', solid: '5 · Cone', n: 3, name: 'A cone', dcap: 'Radius r, height h', sets: cnSets, lists: CN, bcap: 'Its cylinder', bname: 'Cylinder with the same r and h', dline: p => `${I('r')} = ${N(p.r)}, ${I('h')} = ${N(p.h)} cm`, boxl: p => `π${I('r')}²${I('h')} = π(${N(p.r)})²(${N(p.h)}) = ${pN(p.r * p.r * p.h)}`, frac: p => `${V3} × ${pN(p.r * p.r * p.h)}`, ans: p => piA(p.r * p.r * p.h / 3, 'cm³'), form: `${I('V')} = ${V3}π${I('r')}²${I('h')}`,
+  card: `<div class="ill-formula">${I('V')} = ${V3}π${I('r')}²${I('h')}</div><p>Three cones fill the cylinder with the same base and the same height.</p>`,
+  build(G) { return pourBuild(G, Object.assign({ frac: 1 / 3, boxH: p => p.h, ext: q => [q.r, q.h + EL * q.r, EL * q.r], solid: (g, v, p) => { coneClosed(g, v, 0, 0, 0, p.h, p.r); g.querySelectorAll('path').forEach(e => e.style.fill = 'none'); }, dims: (g, v, p) => { rLine(g, v, 0, 0, 0, p.r); const b = v(0, 0, -p.r); lab(g, b[0] + p.r * v.S * .4, b[1] + 20 * L.k, dim('r', p), 't-given'); barDim(g, v, -p.r, 0, p.h, 0, dim('h', p), -1); },
+    water: (g, v, p, f) => { const y = p.h * (1 - Math.cbrt(1 - f)), R = Math.max(1e-6, p.r * (1 - y / p.h)); L.read.y1 = y; el('path', { d: D(side(v, 0, 0, 0, p.r, y, R)), class: 'water s-water s-thin' }, g); el('path', { d: D(disc(v, 0, 0, y, R)), class: 'water s-water s-thin' }, g); } }, cylBox)); }, vis: { solid0: () => true, box: () => has('box'), w1: () => true, w2: () => true, solid: () => true } });
+const pyrV = pourAct({ id: 'pyrV', solid: '4 · Square pyramid', n: 3, name: 'A square pyramid', dcap: 'Base side a, height h', sets: pySets, lists: PY, bcap: 'A box around it', bname: 'Box with the same base and height', dline: p => `${I('a')} = ${N(p.a)}, ${I('h')} = ${N(p.h)} cm`, boxl: p => `${I('a')}²${I('h')} = ${N(p.a)}² × ${N(p.h)} = ${N(p.a * p.a * p.h)} cm³`, frac: p => `${V3} × ${N(p.a * p.a * p.h)}`, ans: p => `${eq(p.a * p.a * p.h / 3)} ${N(p.a * p.a * p.h / 3)} cm³`, form: `${I('V')} = ${V3}${I('a')}²${I('h')}`,
+  card: `<div class="ill-formula">${I('V')} = ${V3} × base area × ${I('h')}</div><p>Three pyramids fill the box with the same base and the same height. Here h is the straight height, not the slant height.</p>`,
+  build(G) { const bx = (g, c, a, h, cls, nf) => { const s = a / 2, B = [[-s, -s], [s, -s], [s, s], [-s, s]], f = (i, y) => c.f(B[i][0], y, B[i][1]); [[0, 1], [3, 0]].forEach(([i, j]) => el('path', { d: D([f(i, 0), f(j, 0), f(j, h), f(i, h)]), class: cls }, g)); el('path', { d: D([0, 1, 2, 3].map(i => f(i, h))), class: cls }, g); if (nf) el('path', { d: D([f(1, 0), f(2, 0), f(3, 0)], 1) + D([f(2, 0), f(2, h)], 1), class: 's-edge off2 f-none' }, g); };
+    return pourBuild(G, { frac: 1 / 3, boxH: p => p.h, view: (x, y, S) => { const c = cam(x, y, S); c.S = S; return c; }, ext: q => [q.a * .68, q.h * Math.cos(.42) + q.a * .68 * .41, q.a * .68 * .41], solid: (g, c, p) => { pyramidDraw(g, c, p.a, p.h, 'f-none', 1e-6); }, dims: (g, c, p) => { const s = p.a / 2, k = L.k, q0 = c.f(0, 0, -s), o = c.f(0, 0, 0), tp = c.f(0, p.h, 0), lx = c.f(-s, 0, s)[0] - 20 * k; lab(g, q0[0] + 14 * k, q0[1] + 24 * k, dim('a', p), 't-given'); bar(g, lx, o[1], tp[1], 's-axis'); lab(g, lx - 13 * k, (o[1] + tp[1]) / 2, dim('h', p), 't-given end'); },
+      box: (g, c, p) => bx(g, c, p.a, p.h, 'f-none s-edge', 1), boxWater: (g, c, p, y) => bx(g, c, p.a, y, 'water s-water s-thin'), water: (g, c, p, f) => { const z = Math.cbrt(1 - f), s = p.a / 2 * z, y = p.h * (1 - z), S2 = p.a / 2, f3 = (x, w, zz) => c.f(x, w, zz); L.read.y1 = y; [[[-1, -1], [1, -1]], [[-1, 1], [-1, -1]]].forEach(([a, b]) => el('path', { d: D([f3(a[0] * S2, 0, a[1] * S2), f3(b[0] * S2, 0, b[1] * S2), f3(b[0] * s, y, b[1] * s), f3(a[0] * s, y, a[1] * s)]), class: 'water s-water s-thin' }, g)); el('path', { d: D([[-s, -s], [s, -s], [s, s], [-s, s]].map(q => f3(q[0], y, q[1]))), class: 'water s-water s-thin' }, g); } }); }, vis: { solid0: () => true, box: () => has('box'), w1: () => true, w2: () => true, solid: () => true } });
+
+/* ================= 6 · SPHERE and HEMISPHERE ================= */
+const SPA = { r: [1.5, 2, 2.5, 3] }, saSets = [{ r: 3 }, { r: 2 }, { r: 2.5 }, { r: 1.5 }];
+const SPH = { r: [2, 2.5, 3, 3.5, 4] }, spSets = [{ r: 3 }, { r: 2 }, { r: 4 }, { r: 2.5 }, { r: 3.5 }];
+function ballDraw(g, v, r, yc, half, cls = 'f-given') { const c = v(0, yc, 0); if (half) { el('path', { d: D(dome(v, 0, 0, yc, r)), class: cls + ' s-edge' }, g); el('path', { d: D(arcB(v, 0, 0, yc, r), 1), class: 's-edge off2 f-none' }, g); } else { el('circle', { cx: c[0], cy: c[1], r: r * v.S, class: cls + ' s-edge' }, g); el('path', { d: D(arcB(v, 0, 0, yc, r), 1), class: 's-edge off2 f-none' }, g); el('path', { d: D(arcF(v, 0, 0, yc, r), 1), class: 's-edge f-none s-thin' }, g); } }
+function rDim(g, v, p, yc) { rLine(g, v, 0, 0, yc, -p.r); const b = v(-p.r, yc, 0); lab(g, b[0] - 12 * L.k, b[1], dim('r', p), 't-given end'); }
+function ballArea(half) { const H_ = p => half ? p.r : 2 * p.r, nm = half ? 'hemisphere' : 'sphere'; return act({ id: nm + 'A', solid: half ? '6b · Hemisphere' : '6a · Sphere', mode: 0, sets: saSets, lists: SPA, moves: ['side'], secs: { side: 2.2 },
+  steps: [...start('A ' + nm, 'Radius r'), ['q', 'Surface area = ?'], ['cyl', half ? 'Cylinder, height r' : 'Cylinder, height 2r'], ['band', 'Slices: equal areas'], ['all', 'All slices: equal'], ['side', 'Unroll the side'], ...(half ? [['flat', 'And the flat circle'], ['sum', 'Add the two parts']] : [['four', 'Same as 4 circles']])],
+  lines(p) { const c = p.r * p.r; return [[half ? 'Hemisphere' : 'Sphere', [['dims', `${I('r')} = ${N(p.r)} cm`]]], [half ? TOT : 'Surface area', [['q', '= ?', 'r1']]], ['The cylinder that just fits', [['cyl', `radius ${I('r')}, height ${half ? I('r') : '2' + I('r')}`], ['band', 'each slice: same area on both'], ['all', `${half ? 'round side' : 'sphere'} = cylinder side`]]],
+    ['The side, unrolled', [['side', `2π${I('r')} × ${half ? I('r') : '2' + I('r')} = ${half ? 2 : 4}π${I('r')}²`], ['side', `= ${half ? 2 : 4}π(${N(p.r)})² ${half ? '= ' + pN(2 * c) : piA(4 * c)}`, half ? '' : 'r1 tot']]], ...(half ? [['The flat circle', [['flat', `π${I('r')}² = ${pN(c)}`]]], ['Add them', [['sum', `${pN(2 * c)} + ${pN(c)} ${piA(3 * c)}`, 'r1 tot'], ['sum', `${I('A')} = 3π${I('r')}²`]]]] : [['Four circles', [['four', `${I('A')} = 4 × π${I('r')}²`]]]])]; },
+  card: half ? `<div class="ill-formula">${I('A')} = 2π${I('r')}² + π${I('r')}² = 3π${I('r')}²</div><p>Round side 2πr², plus the flat circle πr². An <b>open</b> bowl has only 2πr².</p>` : `<div class="ill-formula">${I('A')} = 4π${I('r')}²</div><p>Archimedes: a sphere has the same area as the side of the cylinder that just fits around it: 2πr × 2r.</p>`,
+  build(G) { const p = P, r = p.r, h = H_(p), k = L.k, rm = 3, hm = half ? rm : 2 * rm, lw = 2 * rm, rw = TAU * rm, gap = L.phone ? 3 : 2, pl = L.phone ? 30 + 45 * k : padL('r = 2.5 cm', 14), row = half ? 2 * rm : 2 * rm, S = Math.min((976 - pl) / (lw + gap + Math.max(rw, half ? 0 : 8 * rm)), (L.H - (L.phone ? 190 : 100) - 60 * k) / (hm + row + 1.5)), x1 = pl + rm * S, xr = 1000 - 24 - Math.max(rw, half ? 0 : 8 * rm) * S / 2, base = (L.phone ? 170 : 84) + 24 * k + hm * S + Math.max(0, (L.H - (L.phone ? 190 : 100) - 60 * k - (hm + row + 1.5) * S) / 2);
+    const v = viewer(x1, base, S, 0, EL), w = viewer(xr, base, S, 0, EL), yc = half ? 0 : r; L.read = { v, w, S, r, h }; G.ball = grp(); ballDraw(G.ball, v, r, yc, half); G.ballF = grp(); ballDraw(G.ballF, v, r, yc, half, 'f-r1');
+    const z0 = half ? .42 * r : 1.25 * r, z1 = half ? .66 * r : 1.6 * r, Ry = y => Math.sqrt(Math.max(0, r * r - (y - yc) ** 2)); G.cyl = grp(); cylClosed(G.cyl, v, 0, 0, 0, h, r); G.cyl.querySelectorAll('path').forEach(e => { e.style.fill = 'none'; if (!e.classList.contains('off2')) e.style.stroke = 'var(--r2)'; });
+    G.band = grp(); { const ys = rng(z0, z1, 10), A_ = rng(PI, TAU, 40), q = (R, y) => z => v(R * Math.cos(z), y, R * Math.sin(z)); el('path', { d: D(side(v, 0, 0, z0, r, z1, r)), class: 'f-r2 s-r2 s-thin', 'fill-opacity': .55 }, G.band); el('path', { d: D([...A_.map(q(Ry(z0), z0)), ...ys.map(y => v(Ry(y), y, 0)), ...A_.slice().reverse().map(q(Ry(z1), z1)), ...ys.slice().reverse().map(y => v(-Ry(y), y, 0))]), class: 'f-r1 s-r1 s-thin' }, G.band); }
+    G.dims = grp(); rDim(G.dims, v, p, yc); G.side = grp(); const cv = curved(G.side, w, bendCyl(r), 0, h, 'f-r1'); G.L1 = grp(); let q = w(0, h / 2); put2(G.L1, q[0], q[1], half ? '2πr²' : '4πr²', 2 * r * S, 't-r1', h * S); q = w(0, h); lab(G.L1, q[0], q[1] - 18 * k, L.phone ? '2πr' : `2πr ≈ ${N(TAU * r)} cm`, 'sm t-drag'); const e0 = w(-PI * r, h), e1 = w(PI * r, h); el('line', { x1: e0[0], y1: e0[1], x2: e1[0], y2: e1[1], class: 's-drag' }, G.L1); q = w(-PI * r, h / 2); lab(G.L1, q[0] - 12 * k, q[1], half ? 'r' : '2r', 'sm t-given end');
+    const yb = base + (rm + 1.2) * S; if (half) { G.flat = grp(); el('circle', { cx: xr, cy: yb, r: r * S, class: 'f-r1 s-edge' }, G.flat); circLab(G.flat, xr, yb, 'πr²', r * S, 't-r1'); } else { G.four = grp(); [-3, -1, 1, 3].forEach(i => { el('circle', { cx: xr + i * r * S, cy: yb, r: r * S - 2, class: 'f-r1 s-edge' }, G.four); circLab(G.four, xr + i * r * S, yb, 'πr²', r * S, 't-r1'); }); }
+    return t => { const u = u01(t); cv(u, true); L.read.u = u; show(G.L1, has('side') && u > 1 - 1e-9); }; },
+  vis: { ball: () => !has('all'), ballF: () => has('all'), cyl: () => has('cyl'), band: () => only('band'), side: () => has('side'), L1: () => has('side'), dims: () => has('dims') } }); }
+const sphereA = ballArea(false), hemiA = ballArea(true);
+function ballVol(half) { const nm = half ? 'hemisphere' : 'sphere', H_ = p => half ? p.r : 2 * p.r, cb = p => (half ? 1 : 2) * p.r ** 3; return pourAct({ id: nm + 'V', solid: half ? '6b · Hemisphere' : '6a · Sphere', n: 1, name: 'A ' + nm, dcap: 'Radius r', sets: spSets, lists: SPH, bcap: half ? 'Cylinder, height r' : 'Cylinder, height 2r', bname: 'The cylinder that just fits', dline: p => `${I('r')} = ${N(p.r)} cm`, boxl: p => `π${I('r')}² × ${half ? I('r') : '2' + I('r')} = ${half ? '' : 2}π${I('r')}³ = ${pN(cb(p))}`, frac: p => `${F(2, 3)} × ${pN(cb(p))}`, ans: p => piA(2 * cb(p) / 3, 'cm³'), form: `${I('V')} = ${F(half ? 2 : 4, 3)}π${I('r')}³`,
+  card: `<div class="ill-formula">${I('V')} = ${F(half ? 2 : 4, 3)}π${I('r')}³</div><p>Archimedes: it fills exactly <b>two thirds</b> of the cylinder that just fits around it.</p>`,
+  build(G) { P.hb = H_(P); return pourBuild(G, Object.assign({}, cylBox, { frac: 2 / 3, boxH: H_, ext: q => [q.r, H_(q) + EL * q.r, EL * q.r], solid: (g, v, p) => { ballDraw(g, v, p.r, half ? 0 : p.r, half); g.querySelectorAll('path,circle').forEach(e => e.style.fill = 'none'); }, dims: (g, v, p) => rDim(g, v, p, half ? 0 : p.r),
+    water: (g, v, p, f) => { const r = p.r, y = half ? bis(y => (r * r * y - y ** 3 / 3) / (2 / 3 * r ** 3) - f, r) : bis(y => (3 * (y / 2 / r) ** 2 - 2 * (y / 2 / r) ** 3) - f, 2 * r), yc = half ? 0 : r, R = Math.sqrt(Math.max(1e-9, r * r - (y - yc) ** 2)), c = v(0, yc, 0), q0 = Math.asin(clamp((y - yc) / r, -1, 1)); L.read.y1 = y;
+      el('path', { d: D([...rng(q0, half ? 0 : -HP, 30).map(q => [c[0] + r * v.S * Math.cos(q), c[1] - r * v.S * Math.sin(q)]), ...(half ? arcF(v, 0, 0, 0, r).reverse() : []), ...rng(half ? 0 : -HP, q0, 30).map(q => [c[0] - r * v.S * Math.cos(q), c[1] - r * v.S * Math.sin(q)]), ...arcF(v, 0, 0, y, R)]), class: 'water s-water s-thin' }, g); el('path', { d: D(disc(v, 0, 0, y, R)), class: 'water s-water s-thin' }, g); } })); }, vis: { solid0: () => true, box: () => has('box'), w1: () => true, w2: () => true, solid: () => true } }); }
+const sphereV = ballVol(false), hemiV = ballVol(true);
+
+/* ================= COMPOUND SOLIDS: one drawing each, in two groups (B stays, T moves up), then the outside faces laid flat in TRUE size ================= */
+const SH = {   // flat shapes: size in cm [w, h] and drawing around a centre
+  rect: { z: s => [s.w, s.h], d: (s, x, y, S) => D([[x - s.w * S / 2, y - s.h * S / 2], [x + s.w * S / 2, y - s.h * S / 2], [x + s.w * S / 2, y + s.h * S / 2], [x - s.w * S / 2, y + s.h * S / 2]]), at: () => 0, room: s => s.w },
+  circ: { z: s => [2 * s.r, 2 * s.r], d: (s, x, y, S) => D(rng(0, TAU, 60).map(q => [x + s.r * S * Math.cos(q), y + s.r * S * Math.sin(q)])), at: () => 0, room: s => 1.7 * s.r },
+  ring: { z: s => [2 * s.R, 2 * s.R], d: (s, x, y, S) => SH.circ.d({ r: s.R }, x, y, S) + SH.circ.d({ r: s.r }, x, y, S), at: () => 0, room: () => 0 },
+  tri: { z: s => [s.w, s.h], d: (s, x, y, S) => D([[x - s.w * S / 2, y + s.h * S / 2], [x + s.w * S / 2, y + s.h * S / 2], [x, y - s.h * S / 2]]), at: s => s.h * .17, room: s => s.w * .6 },
+  sect: { z: s => { const a = PI * s.r / s.l, i = s.i || 0; return [a > HP ? 2 * s.l : 2 * s.l * Math.sin(a), s.l - Math.cos(a) * (a > HP ? s.l : i)]; }, d: (s, x, y, S) => { const a = PI * s.r / s.l, h = SH.sect.z(s)[1], y0 = y + (h / 2 - s.l) * S, f = R => rng(-a, a, 60).map(q => [x + R * S * Math.sin(q), y0 + R * S * Math.cos(q)]); return D([...f(s.l), ...f(s.i || 0).reverse()]); }, at: s => SH.sect.z(s)[1] / 2 - s.l + (s.i ? (s.l + s.i) / 2 : .6 * s.l), room: s => s.i ? s.l : s.l * .8 }
+};
+const GAP = 1.7, Rr = (k, v) => `${I(k)} = ${N(v)}`;
+const tri3 = (g, v, pts, s, dx, dy) => { const [A_, O, B] = pts.map(q => v(...q)), k = L.k; el('path', { d: D([A_, O, B]), class: 'f-drag' }, g); el('path', { d: D([A_, O, B], 1), class: 's-axis' }, g); el('path', { d: D([A_, B], 1), class: 's-drag' }, g); lab(g, (A_[0] + B[0]) / 2 + 14 * k, (A_[1] + B[1]) / 2 + dy * k, s, 't-drag start'); };
+function compound(o) {      // o.draw(gB, gT, v, p, reg) : reg(id, el) registers a face; reg('glue', el) the faces that are stuck together
+  const mk = mode => { const SA = mode === 0, fs = SA ? o.faces : o.parts, spl = o.split !== false, sp = SETSIZE(o);
+    const a = act({ id: o.id + (SA ? 'A' : 'V'), solid: o.solid, mode, sets: o.sets, lists: o.lists, ok: o.ok, card: SA ? o.cardA : o.cardV, moves: spl ? ['split'] : [], secs: { split: 1.2 },
+      steps: [...start(o.name, o.dcap), ...(SA && o.slant ? [['l', o.lcap || 'Slant height l']] : []), ['q', SA ? 'Surface area = ?' : 'Volume = ?'], ...(o.whole ? [['whole', o.wcap]] : []), ...(spl ? [['split', 'Pull them apart']] : []), ...(SA && spl ? [['glue', 'Glued: not outside']] : []), ...fs.map(f => [f.id, f.cap]), ['sum', SA ? 'Add the outside' : o.minus ? 'Take away the ' + o.minus : 'Add the volumes']],
+      lines: p => { const vs = fs.map(f => f.v(p)), T = vs.reduce((x, y, i) => x + (fs[i].neg ? -y : y), 0), n = o.pi ? pN : N, u = SA ? 'cm²' : 'cm³';
+        return [[o.title, [['dims', o.dline(p)], ...(SA && o.slant ? o.slant(p) : [])]], [SA ? TOT : VOL, [['q', '= ?', 'r1']]], ...(o.whole ? [[o.wtitle, o.whole(p, SA)]] : []), ...(SA && spl ? [['Where they are glued', [['glue', `<s>${o.gl(p)}</s> &nbsp;twice: inside`]]]] : []), [SA ? 'The outside' : o.minus ? 'The two volumes' : 'The two parts', fs.flatMap(f => [].concat(f.line(p)).map(x => [f.id, x]))],
+          [SA ? 'Add them all' : o.minus ? 'Subtract' : 'Add', [['sum', vs.map((x, i) => (i ? (fs[i].neg ? ' − ' : ' + ') : '') + n(x)).join('')], ['sum', o.pi ? piA(T, u) : `${eq(T)} ${N(T)} ${u}`, 'r1 tot']]]]; },
+      build(G) { const p = P, k = L.k, [wl, wr, up, dn] = sp.ext, rows = SA ? sp.rows : [], fw = rows.length ? Math.max(...rows.map(r => r.w)) : 0, fh = rows.reduce((x, r) => x + r.h, 0), pad0 = L.phone ? 34 + (o.padP || 46) * k : padL(o.padP ? 'x ≈ 2.67 cm' : 'H = 6 cm'), top = (L.phone ? 175 : 72 * k) + (o.topLab || 0) * k, bot = 20 + 26 * k, mid = SA ? (L.phone ? 16 + (o.mid || 0) * .55 * k : 30 + (o.mid || 0) * k) : 0, right = SA ? 22 : L.phone ? 150 * k : 230, av = L.H - top - bot, gy = 16;
+        const S = Math.min((1000 - pad0 - right - mid) / (wl + wr + fw), av / (up + dn), rows.length ? (av - gy * (rows.length - 1) + bot - 26) / fh : 1e9), pad = SA ? pad0 : pad0 + Math.max(0, (1000 - pad0 - right - (wl + wr) * S) / 2), v = viewer(pad + wl * S, top + (av - (up + dn) * S) / 2 + up * S, S, o.ax ?? 0, o.ay ?? EL); L.read = { v, S, flats: [] };
+        const F_ = {}, reg = (id, e) => { (F_[id] = F_[id] || []).push([e, e.getAttribute('class')]); return e; }; G.B = grp(); G.T = grp(); const B = { f: G.B, l: grp(G.B), d: grp(G.B) }, T = { f: G.T, l: grp(G.T), d: grp(G.T) }; o.draw(B, T, v, p, reg, SA); [B, T].forEach(q => { q.f.appendChild(q.l); q.f.appendChild(q.d); });
+        if (SA) { const x0 = v.ox + wr * S + mid, x1 = 1000 - right, all = o.flat(p); let y = top + Math.max(0, (av + bot - 26 - fh * S - gy * (rows.length - 1)) / 2); fs.forEach(f => G['F' + f.id] = grp());
+            rows.forEach((r, ri) => { const c = all.filter(s => s.row === ri), sum = r.ws.reduce((m, w) => m + w, 0); let x = (x0 + x1) / 2 - (sum * S + 14 * (c.length - 1)) / 2; if (o.leftRow === ri) x = x0; const yy = y + r.h * S / 2; c.forEach((s, i) => { const cx = x + r.ws[i] * S / 2, K = SH[s.k], g = G['F' + s.id]; L.read.flats.push(s); el('path', { d: K.d(s, cx, yy, S), class: 'f-r1 s-edge', 'fill-rule': 'evenodd' }, g); if (s.lab) s.k === 'tri' ? triLab(g, cx, yy + s.h * S / 2, s.lab, s.w * S, s.h * S, 'up', 't-r1') : s.k === 'circ' ? circLab(g, cx, yy, s.lab, s.r * S, 't-r1') : put2(g, cx, yy + K.at(s) * S, s.lab, K.room(s) * S - 10 * k, 't-r1', s.k === 'rect' ? s.h * S : 1e9); if (s.after) { const [q, z] = fitS(s.after, 985 - cx - r.ws[i] * S / 2 - 14); lab(g, cx + r.ws[i] * S / 2 + 12, yy, q, z + 't-r1 start'); } x += r.ws[i] * S + 14; }); y += r.h * S + gy; }); }
+        else fs.forEach(f => { G['F' + f.id] = grp(f.top ? G.T : G.B); const q = v(wr + .2, f.y(p), 0); lab(G['F' + f.id], q[0] + 16 * k, q[1], L.phone && f.labP || f.lab, (f.neg ? 't-r2' : 't-r1') + ' start'); });
+        return t => { const u = u01(t), e = u * u * (3 - 2 * u); L.read.e = e; G.T.setAttribute('transform', `translate(0 ${(-(spl ? GAP : 0) * e * S).toFixed(2)})`); show(B.l, has('l')); show(T.l, SA && has('l')); show(B.d, has('dims')); show(T.d, has('dims'));
+          for (const id in F_) F_[id].forEach(([q, c]) => { if (id === 'glue') { q.setAttribute('class', !has('split') ? 'glue gone' : !SA ? (has('v1') ? 'f-r1 s-edge' : 'f-given s-edge') : !has('glue') ? 'f-given s-edge' : only('glue') ? 'glue' : 'glue gone'); q.setAttribute('display', !has('split') ? 'none' : 'inline'); } else if (id === 'whole') q.setAttribute('display', has('whole') ? 'inline' : 'none'); else { const f = fs.find(z => z.id === id), X_ = f && f.neg ? 'f-r2' : 'f-r1'; if (f) q.setAttribute('class', has(id) ? c.replace('f-given', X_).replace('inside', X_).replace('f-none nx', X_).replace('f-none s-edge nx', X_ + ' s-edge') : c); } }); }; }
+    });
+    a.vis = { B: () => true, T: () => true }; fs.forEach(f => a.vis['F' + f.id] = () => has(f.id)); return a; };
+  return [mk(0), mk(1)];
+}
+function SETSIZE(o) { const ps = combos(o.lists).filter(p => !o.ok || o.ok(p)), e = ps.map(o.ext), ext = [0, 1, 2, 3].map(i => Math.max(...e.map(x => x[i]))), n = Math.max(...o.flat(ps[0]).map(s => s.row)) + 1, rows = [];
+  for (let r = 0; r < n; r++) { const L_ = ps.map(p => o.flat(p).filter(s => s.row === r).map(s => SH[s.k].z(s))); const ws = L_[0].map((_, i) => Math.max(...L_.map(q => q[i][0]))); rows.push({ ws, w: ws.reduce((a, b) => a + b, 0), h: Math.max(...L_.flat().map(q => q[1])) }); } return { ext, rows }; }
+const rBase = (q, v, p, key, R, y) => { rLine(q.d, v, 0, 0, y, R); const b = v(0, y, -R); lab(q.d, b[0] + (key === 'R' || key === 'r' ? R * v.S * .35 : 0), b[1] + 20 * L.k, dim(key, p), 't-given'); };
+const PA = (g, d, c) => el('path', { d, class: c }, g), tt = p => p.r * p.r;
+const slantL = (H) => p => { const h = p[H], l = Math.hypot(p.r, h); return [['l', `${I('l')} = √(${N(p.r)}² + ${N(h)}²) ${eq(l)} ${N(l)} cm`, 'dg']]; };
+const lTxt = l => L.phone ? 'l' : `l ${eq(l)} ${N(l)} cm`;
+
+/* 7 · pencil = cylinder + cone */
+const pencil = compound({ id: 'pencil', mid: 98, solid: '7 · Pencil', name: 'Cylinder and cone', title: 'Cylinder + cone', pi: 1, dcap: 'Sizes r, h and H', sets: [{ r: 3, h: 6, H: 4 }, { r: 2, h: 8, H: 4 }, { r: 2.5, h: 7, H: 6 }, { r: 3, h: 5, H: 6 }], lists: { r: [2, 2.5, 3], h: [5, 6, 7, 8], H: [4, 5, 6] },
+  dline: p => `${Rr('r', p.r)}, ${Rr('h', p.h)}, ${Rr('H', p.H)} cm`, slant: slantL('H'), gl: p => `circle ${pN(tt(p))}`, ext: p => [p.r, p.r, p.h + p.H + GAP, EL * p.r],
+  faces: [{ id: 'cyl', cap: 'Side of the cylinder', v: p => 2 * p.r * p.h, line: p => `cylinder side 2π${I('rh')} = ${pN(2 * p.r * p.h)}` }, { id: 'cone', cap: 'Side of the cone', v: p => p.r * Math.hypot(p.r, p.H), line: p => `cone side π${I('rl')} ${eq(p.r * Math.hypot(p.r, p.H))} ${pN(p.r * Math.hypot(p.r, p.H))}` }, { id: 'base', cap: 'The bottom circle', v: tt, line: p => `bottom circle π${I('r')}² = ${pN(tt(p))}` }],
+  parts: [{ id: 'v1', cap: 'The cylinder', v: p => tt(p) * p.h, y: p => p.h / 2, lab: 'πr²h', line: p => `cylinder π${I('r')}²${I('h')} = ${pN(tt(p) * p.h)}` }, { id: 'v2', cap: 'The cone', top: 1, v: p => tt(p) * p.H / 3, y: p => p.h + p.H * .4, lab: '⅓πr²H', line: p => `cone ${V3}π${I('r')}²${I('H')} ${eq(tt(p) * p.H / 3)} ${pN(tt(p) * p.H / 3)}` }],
+  flat: p => { const l = Math.hypot(p.r, p.H); return [{ id: 'cyl', k: 'rect', row: 0, w: TAU * p.r, h: p.h, lab: '2πrh' }, { id: 'cone', k: 'sect', row: 1, r: p.r, l, lab: 'πrl' }, { id: 'base', k: 'circ', row: 1, r: p.r, lab: 'πr²' }]; },
+  cardA: `<div class="ill-formula">${I('A')} = 2π${I('rh')} + π${I('rl')} + π${I('r')}²</div><p>Count only what you can <b>touch from outside</b>. The two circles that are glued together are inside.</p>`, cardV: `<div class="ill-formula">${I('V')} = π${I('r')}²${I('h')} + ${V3}π${I('r')}²${I('H')}</div><p>Volumes just add up: nothing is hidden.</p>`,
+  draw(B, T, v, p, reg, SA) { const { r, h, H } = p, l = Math.hypot(r, H), c = id => SA ? id[0] : id[1]; reg(c(['cyl', 'v1']), PA(B.f, D(side(v, 0, 0, 0, r, h, r)), 'f-given s-edge')); PA(B.f, D(arcB(v, 0, 0, 0, r), 1), 's-edge off2 f-none'); reg('glue', PA(B.f, D(disc(v, 0, 0, h, r)), 'f-given s-edge'));
+    reg(c(['cone', 'v2']), PA(T.f, D(side(v, 0, 0, h, r, h + H, 1e-6)), 'f-given s-edge')); PA(T.f, D(arcB(v, 0, 0, h, r), 1), 's-edge off2 f-none'); const g2 = PA(T.f, D(disc(v, 0, 0, h, r)), 'glue'); g2.style.fillOpacity = .5; if (SA) reg('glue', g2); else g2.remove();
+    tri3(T.l, v, [[0, h + H, 0], [0, h, 0], [r, h, 0]], lTxt(l), 0, -12); rBase(B, v, p, 'r', r, 0); barDim(B.d, v, -r, 0, h, 0, dim('h', p), -1); barDim(T.d, v, -r, h, h + H, 0, dim('H', p), -1); } });
+
+/* 8 · silo = cylinder + hemisphere */
+const silo = compound({ id: 'silo', solid: '8 · Silo', name: 'Cylinder and dome', title: 'Cylinder + hemisphere', pi: 1, dcap: 'Radius r, height h', sets: [{ r: 3, h: 6 }, { r: 2, h: 8 }, { r: 2.5, h: 4 }, { r: 3, h: 5 }], lists: { r: [2, 2.5, 3], h: [4, 5, 6, 7, 8] },
+  dline: p => `${Rr('r', p.r)}, ${Rr('h', p.h)} cm`, gl: p => `circle ${pN(tt(p))}`, ext: p => [p.r, p.r, p.h + p.r + GAP, EL * p.r],
+  faces: [{ id: 'cyl', cap: 'Side of the cylinder', v: p => 2 * p.r * p.h, line: p => `cylinder side 2π${I('rh')} = ${pN(2 * p.r * p.h)}` }, { id: 'dome', cap: 'The round dome', v: p => 2 * tt(p), line: p => `dome 2π${I('r')}² = ${pN(2 * tt(p))}` }, { id: 'base', cap: 'The bottom circle', v: tt, line: p => `bottom circle π${I('r')}² = ${pN(tt(p))}` }],
+  parts: [{ id: 'v1', cap: 'The cylinder', v: p => tt(p) * p.h, y: p => p.h / 2, lab: 'πr²h', line: p => `cylinder π${I('r')}²${I('h')} = ${pN(tt(p) * p.h)}` }, { id: 'v2', cap: 'The hemisphere', top: 1, v: p => 2 * p.r ** 3 / 3, y: p => p.h + p.r * .45, lab: '⅔πr³', line: p => `dome ${F(2, 3)}π${I('r')}³ ${eq(2 * p.r ** 3 / 3)} ${pN(2 * p.r ** 3 / 3)}` }],
+  flat: p => [{ id: 'cyl', k: 'rect', row: 0, w: TAU * p.r, h: p.h, lab: '2πrh' }, { id: 'dome', k: 'rect', row: 1, w: TAU * p.r, h: p.r, lab: '2πr²' }, { id: 'base', k: 'circ', row: 2, r: p.r, lab: 'πr²' }],
+  cardA: `<div class="ill-formula">${I('A')} = 2π${I('rh')} + 2π${I('r')}² + π${I('r')}²</div><p>The dome is half a sphere: 2πr², the same area as a rectangle 2πr × r. The glued circles are inside.</p>`, cardV: `<div class="ill-formula">${I('V')} = π${I('r')}²${I('h')} + ${F(2, 3)}π${I('r')}³</div><p>Volumes just add up.</p>`,
+  draw(B, T, v, p, reg, SA) { const { r, h } = p, c = id => SA ? id[0] : id[1]; reg(c(['cyl', 'v1']), PA(B.f, D(side(v, 0, 0, 0, r, h, r)), 'f-given s-edge')); PA(B.f, D(arcB(v, 0, 0, 0, r), 1), 's-edge off2 f-none'); reg('glue', PA(B.f, D(disc(v, 0, 0, h, r)), 'f-given s-edge'));
+    reg(c(['dome', 'v2']), PA(T.f, D(dome(v, 0, 0, h, r)), 'f-given s-edge')); PA(T.f, D(arcB(v, 0, 0, h, r), 1), 's-edge off2 f-none'); if (SA) { const g2 = PA(T.f, D(disc(v, 0, 0, h, r)), 'glue'); g2.style.fillOpacity = .5; reg('glue', g2); } rBase(B, v, p, 'r', r, 0); barDim(B.d, v, -r, 0, h, 0, dim('h', p), -1); } });
+
+/* 9 · ice cream = cone (point down) + hemisphere */
+const ice = compound({ id: 'ice', mid: 84, solid: '9 · Ice cream', name: 'A cone with a scoop', title: 'Cone + hemisphere', pi: 1, dcap: 'Sizes r and h', sets: [{ r: 2.5, h: 6 }, { r: 3, h: 4 }, { r: 2, h: 5 }, { r: 3, h: 7 }], lists: { r: [2, 2.5, 3], h: [4, 5, 6, 7] },
+  dline: p => `${Rr('r', p.r)}, ${Rr('h', p.h)} cm`, slant: slantL('h'), gl: p => `circle ${pN(tt(p))}`, ext: p => [p.r, p.r, p.h + p.r + GAP, 0],
+  faces: [{ id: 'cone', cap: 'Side of the cone', v: p => p.r * Math.hypot(p.r, p.h), line: p => `cone side π${I('rl')} ${eq(p.r * Math.hypot(p.r, p.h))} ${pN(p.r * Math.hypot(p.r, p.h))}` }, { id: 'dome', cap: 'The round scoop', v: p => 2 * tt(p), line: p => `scoop 2π${I('r')}² = ${pN(2 * tt(p))}` }],
+  parts: [{ id: 'v1', cap: 'The cone', v: p => tt(p) * p.h / 3, y: p => p.h * .55, lab: '⅓πr²h', line: p => `cone ${V3}π${I('r')}²${I('h')} ${eq(tt(p) * p.h / 3)} ${pN(tt(p) * p.h / 3)}` }, { id: 'v2', cap: 'The hemisphere', top: 1, v: p => 2 * p.r ** 3 / 3, y: p => p.h + p.r * .7, lab: '⅔πr³', line: p => `scoop ${F(2, 3)}π${I('r')}³ ${eq(2 * p.r ** 3 / 3)} ${pN(2 * p.r ** 3 / 3)}` }],
+  flat: p => [{ id: 'dome', k: 'rect', row: 0, w: TAU * p.r, h: p.r, lab: '2πr²' }, { id: 'cone', k: 'sect', row: 1, r: p.r, l: Math.hypot(p.r, p.h), lab: 'πrl' }],
+  cardA: `<div class="ill-formula">${I('A')} = π${I('rl')} + 2π${I('r')}²</div><p>No flat face is outside: both circles are glued together, inside.</p>`, cardV: `<div class="ill-formula">${I('V')} = ${V3}π${I('r')}²${I('h')} + ${F(2, 3)}π${I('r')}³</div><p>Volumes just add up.</p>`,
+  draw(B, T, v, p, reg, SA) { const { r, h } = p, c = id => SA ? id[0] : id[1]; reg(c(['cone', 'v1']), PA(B.f, D(side(v, 0, 0, 0, 1e-6, h, r)), 'f-given s-edge')); reg('glue', PA(B.f, D(disc(v, 0, 0, h, r)), 'f-given s-edge'));
+    reg(c(['dome', 'v2']), PA(T.f, D(dome(v, 0, 0, h, r)), 'f-given s-edge')); PA(T.f, D(arcB(v, 0, 0, h, r), 1), 's-edge off2 f-none'); if (SA) { const g2 = PA(T.f, D(disc(v, 0, 0, h, r)), 'glue'); g2.style.fillOpacity = .5; reg('glue', g2); } tri3(B.l, v, [[0, 0, 0], [0, h, 0], [r, h, 0]], lTxt(Math.hypot(r, h)), 0, 16);
+    rLine(T.d, v, 0, 0, h, r); const b = v(r, h, 0); lab(T.d, b[0] + 12 * L.k, b[1] - 4 * L.k, dim('r', p), 't-given start'); barDim(B.d, v, -r, 0, h, 0, dim('h', p), -1); } });
+
+/* 10 · house = cuboid + triangular prism */
+const hs = p => Math.hypot(p.t, p.a / 2);
+const house = compound({ id: 'house', mid: 102, solid: '10 · House', name: 'A box with a roof', title: 'Cuboid + triangular prism', dcap: 'Sizes a, b, c, t', ax: .42, ay: .34, sets: [{ a: 6, b: 5, c: 4, t: 4 }, { a: 8, b: 4, c: 3, t: 3 }, { a: 6, b: 6, c: 3, t: 4 }, { a: 4, b: 5, c: 4, t: 2 }], lists: { a: [4, 6, 8], b: [4, 5, 6], c: [3, 4], t: [2, 3, 4] },
+  dline: p => `${Rr('a', p.a)}, ${Rr('b', p.b)}, ${Rr('c', p.c)}, ${Rr('t', p.t)} cm`, lcap: 'Roof side s', slant: p => [['l', `${I('s')} = √(${N(p.t)}² + ${N(p.a / 2)}²) ${eq(hs(p))} ${N(hs(p))} cm`, 'dg']], gl: p => `${N(p.a)} × ${N(p.b)} = ${N(p.a * p.b)}`, ext: p => [0, p.a + .42 * p.b, p.c + p.t + .34 * p.b + GAP, 0],
+  faces: [{ id: 'fb', cap: 'Front and back walls', v: p => 2 * p.a * p.c, line: p => `front, back 2 × ${N(p.a)} × ${N(p.c)} = ${N(2 * p.a * p.c)}` }, { id: 'lr', cap: 'Left and right walls', v: p => 2 * p.b * p.c, line: p => `left, right 2 × ${N(p.b)} × ${N(p.c)} = ${N(2 * p.b * p.c)}` }, { id: 'fl', cap: 'The floor', v: p => p.a * p.b, line: p => `floor ${N(p.a)} × ${N(p.b)} = ${N(p.a * p.b)}` }, { id: 'tr', cap: 'Two triangles', v: p => p.a * p.t, line: p => `triangles 2 × ½ × ${N(p.a)} × ${N(p.t)} = ${N(p.a * p.t)}` }, { id: 'ro', cap: 'Two roof sides', v: p => 2 * p.b * hs(p), line: p => `roof 2 × ${N(p.b)} × ${N(hs(p))} ${eq(2 * p.b * hs(p))} ${N(2 * p.b * hs(p))}` }],
+  parts: [{ id: 'v1', cap: 'The box', v: p => p.a * p.b * p.c, y: p => p.c / 2 + .2, lab: 'abc', line: p => `box ${I('abc')} = ${N(p.a * p.b * p.c)} cm³` }, { id: 'v2', cap: 'The roof', top: 1, v: p => p.a * p.b * p.t / 2, y: p => p.c + p.t * .5 + 1, lab: '½atb', line: p => `roof ½${I('at')} × ${I('b')} = ${N(p.a * p.b * p.t / 2)} cm³` }],
+  flat: p => [{ id: 'fb', k: 'rect', row: 0, w: p.a, h: p.c, lab: 'ac' }, { id: 'fb', k: 'rect', row: 0, w: p.a, h: p.c, lab: 'ac' }, { id: 'lr', k: 'rect', row: 1, w: p.b, h: p.c, lab: 'bc' }, { id: 'lr', k: 'rect', row: 1, w: p.b, h: p.c, lab: 'bc' }, { id: 'fl', k: 'rect', row: 1, w: p.a, h: p.b, lab: 'ab' }, { id: 'tr', k: 'tri', row: 2, w: p.a, h: p.t, lab: '½at' }, { id: 'tr', k: 'tri', row: 2, w: p.a, h: p.t, lab: '½at' }, { id: 'ro', k: 'rect', row: 3, w: p.b, h: hs(p), lab: 'bs' }, { id: 'ro', k: 'rect', row: 3, w: p.b, h: hs(p), lab: 'bs' }],
+  cardA: `<p>Outside: 4 walls, the floor, 2 triangles, 2 roof sides. The top of the box and the bottom of the roof are glued: <b>not outside</b>.</p>`, cardV: `<div class="ill-formula">${I('V')} = ${I('abc')} + ½${I('at')} × ${I('b')}</div><p>Box + prism (triangle × length).</p>`,
+  draw(B, T, v, p, reg, SA) { const { a, b, c, t } = p, k = L.k, X = SA ? 0 : 1, f = (...q) => D(q.map(z => v(...z))); reg(['lr', 'v1'][X], PA(B.f, f([a, 0, 0], [a, 0, b], [a, c, b], [a, c, 0]), 'f-given s-edge')); reg(['fb', 'v1'][X], PA(B.f, f([0, 0, 0], [a, 0, 0], [a, c, 0], [0, c, 0]), 'f-given s-edge')); reg('glue', PA(B.f, f([0, c, 0], [a, c, 0], [a, c, b], [0, c, b]), 'f-given s-edge')); PA(B.f, D([v(0, 0), v(0, 0, b), v(a, 0, b)], 1) + D([v(0, 0, b), v(0, c, b)], 1), 's-edge off2 f-none');
+    const Lv = a / 2 * .34 > t * .42; if (Lv) reg(['ro', 'v2'][X], PA(T.f, f([0, c, 0], [a / 2, c + t, 0], [a / 2, c + t, b], [0, c, b]), 'f-given s-edge')); reg(['ro', 'v2'][X], PA(T.f, f([a, c, 0], [a, c, b], [a / 2, c + t, b], [a / 2, c + t, 0]), 'f-given s-edge')); reg(['tr', 'v2'][X], PA(T.f, f([0, c, 0], [a, c, 0], [a / 2, c + t, 0]), 'f-given s-edge')); PA(T.f, D([v(0, c, 0), v(0, c, b), v(a, c, b)], 1) + (Lv ? '' : D([v(0, c, b), v(a / 2, c + t, b)], 1)), 's-edge off2 f-none'); if (SA) { const g2 = PA(T.f, f([0, c, 0], [a, c, 0], [a, c, b], [0, c, b]), 'glue'); g2.style.fillOpacity = .5; reg('glue', g2); }
+    const top = v(a / 2, c + t, 0), m = v(a / 2, c, 0), e = v(a, c, 0); PA(T.l, D([top, m, e]), 'f-drag'); PA(T.l, D([top, m, e], 1), 's-axis'); PA(T.l, D([top, e], 1), 's-drag'); const s0 = v(a / 2, c + t, b), s1 = v(a, c, b); lab(T.l, (s0[0] + s1[0]) / 2 + 12 * k, (s0[1] + s1[1]) / 2 - 12 * k, L.phone ? 's' : `s ${eq(hs(p))} ${N(hs(p))} cm`, 't-drag start');
+    const A_ = v(a / 2, 0), Bb = v(a, 0, b / 2); lab(B.d, A_[0], A_[1] + 22 * k, dim('a', p), 't-given'); lab(B.d, Bb[0] + 12 * k, Bb[1] + 14 * k, L.phone ? N(b) : num('b', p), 't-given start'); barDim(B.d, v, 0, 0, c, 0, dim('c', p), -1); barDim(T.d, v, 0, c, c + t, 0, dim('t', p), -1); } });
+
+/* 11 · frustum = big cone − small cone */
+const fx = p => p.r * p.h / (p.R - p.r), fl = p => Math.hypot(p.r, fx(p)), fL = p => Math.hypot(p.R, p.h + fx(p));
+const frustum = compound({ id: 'frustum', mid: 40, padP: 60, solid: '11 · Frustum', name: 'A cone, cut flat', title: 'Frustum', pi: 1, split: false, minus: 'top', dcap: 'Sizes R, r and h', sets: [{ R: 6, r: 3, h: 4 }, { R: 4, r: 2, h: 3 }, { R: 5, r: 2, h: 3 }, { R: 6, r: 2, h: 4 }], ok: p => fx(p) <= 6, lists: { R: [4, 5, 6], r: [2, 3], h: [3, 4, 5] },
+  dline: p => `${Rr('R', p.R)}, ${Rr('r', p.r)}, ${Rr('h', p.h)} cm`, wcap: 'The missing cone', wtitle: 'Small cone: height x', ext: p => [p.R, p.R, p.h + fx(p), EL * p.R],
+  whole: (p, SA) => [['whole', `${F(I('x'), `${I('x')} + ${N(p.h)}`)} = ${F(N(p.r), N(p.R))} → ${I('x')} ${eq(fx(p))} ${N(fx(p))}`], ...(SA ? [['whole', `small ${I('l')} = √(${N(p.r)}² + ${I('x')}²) ${eq(fl(p))} ${N(fl(p))}`], ['whole', `big ${I('L')} = √(${N(p.R)}² + ${N(p.h + fx(p))}²) ${eq(fL(p))} ${N(fL(p))}`]] : [])],
+  faces: [{ id: 'sid', cap: 'Side: big − small', v: p => p.R * fL(p) - p.r * fl(p), line: p => [`side π${I('RL')} − π${I('rl')}`, `${pN(p.R * fL(p))} − ${pN(p.r * fl(p))} ${eq(p.R * fL(p) - p.r * fl(p))} ${pN(p.R * fL(p) - p.r * fl(p))}`] }, { id: 'bot', cap: 'The big circle', v: p => p.R ** 2, line: p => `bottom π${I('R')}² = ${pN(p.R ** 2)}` }, { id: 'top', cap: 'The new circle', v: p => p.r ** 2, line: p => `top π${I('r')}² = ${pN(p.r ** 2)}` }],
+  parts: [{ id: 'v1', cap: 'The big cone', v: p => p.R ** 2 * (p.h + fx(p)) / 3, y: p => p.h / 2, lab: '⅓πR²(h + x)', labP: 'big', line: p => `big ${V3}π(${N(p.R)})²(${N(p.h + fx(p))}) ${eq(p.R ** 2 * (p.h + fx(p)) / 3)} ${pN(p.R ** 2 * (p.h + fx(p)) / 3)}` }, { id: 'v2', cap: 'The small cone', neg: 1, v: p => p.r ** 2 * fx(p) / 3, y: p => p.h + fx(p) * .6, lab: '⅓πr²x', labP: 'small', line: p => `small ${V3}π(${N(p.r)})²(${N(fx(p))}) ${eq(p.r ** 2 * fx(p) / 3)} ${pN(p.r ** 2 * fx(p) / 3)}` }],
+  flat: p => [{ id: 'sid', k: 'sect', row: 0, r: p.R, l: fL(p), i: fl(p), lab: 'πRL − πrl' }, { id: 'bot', k: 'circ', row: 1, r: p.R, lab: 'πR²' }, { id: 'top', k: 'circ', row: 1, r: p.r, lab: 'πr²' }],
+  cardA: `<div class="ill-formula">${I('A')} = π${I('RL')} − π${I('rl')} + π${I('R')}² + π${I('r')}²</div><p>The small cone is gone, but the cut leaves a <b>new circle</b> πr² outside.</p>`, cardV: `<div class="ill-formula">${I('V')} = ${V3}π${I('R')}²(${I('h')} + ${I('x')}) − ${V3}π${I('r')}²${I('x')}</div><p>Similar triangles give x: the small cone is the big one made smaller.</p>`,
+  draw(B, T, v, p, reg, SA) { const { R, r, h } = p, x = fx(p), k = L.k; reg(['sid', 'v1'][SA ? 0 : 1], PA(B.f, D(side(v, 0, 0, 0, R, h, r)), 'f-given s-edge')); PA(B.f, D(arcB(v, 0, 0, 0, R), 1), 's-edge off2 f-none'); const td = PA(B.f, D(disc(v, 0, 0, h, r)), 'f-given s-edge'); reg(SA ? 'top' : 'v1', td);
+    const cone = D(side(v, 0, 0, h, r, h + x, 1e-6)); if (SA) reg('whole', PA(B.f, cone, 's-ghost f-none')); else { const g0 = el('g', {}, B.f); reg('whole', g0); reg('v1', PA(g0, cone, 'f-given s-edge')); reg('v2', PA(g0, cone, 'f-none s-edge nx')); }
+    rBase(B, v, p, 'R', R, 0); rLine(B.d, v, 0, 0, h, r); const q = v(r, h, 0); lab(B.d, q[0] + 12 * k, q[1] - 13 * k, dim('r', p), 't-given start'); barDim(B.d, v, -R, 0, h, 0, dim('h', p), -1); const gx = grp(B.f); { const a = v(-R, h), b = v(-R, h + x), X = a[0] - 22 * k; bar(gx, X, a[1], b[1], 's-drag'); lab(gx, X - 13 * k, Math.min((a[1] + b[1]) / 2, a[1] - 12 * k), L.phone ? N(x) : `x ${eq(x)} ${N(x)} cm`, 't-drag end'); } reg('whole', gx); } });
+
+/* 12 · pipe = big cylinder − hole */
+const pipe = compound({ id: 'pipe', topLab: 32, solid: '12 · Pipe', name: 'A pipe', title: 'Hollow cylinder', pi: 1, split: false, minus: 'hole', dcap: 'Sizes R, r and h', sets: [{ R: 3, r: 2, h: 6 }, { R: 3, r: 1, h: 5 }, { R: 2.5, r: 1.5, h: 6 }, { R: 3.5, r: 2, h: 4 }], ok: p => p.R - p.r > .9, lists: { R: [2.5, 3, 3.5], r: [1, 1.5, 2], h: [4, 5, 6] },
+  dline: p => `${Rr('R', p.R)}, ${Rr('r', p.r)}, ${Rr('h', p.h)} cm`, ext: p => [p.R, p.R, p.h + EL * p.R, EL * p.R],
+  faces: [{ id: 'out', cap: 'The outer side', v: p => 2 * p.R * p.h, line: p => `outer side 2π${I('Rh')} = ${pN(2 * p.R * p.h)}` }, { id: 'inn', cap: 'The inside wall', v: p => 2 * p.r * p.h, line: p => `inner side 2π${I('rh')} = ${pN(2 * p.r * p.h)}` }, { id: 'rin', cap: 'Two end rings', v: p => 2 * (p.R ** 2 - p.r ** 2), line: p => `rings 2 × π(${I('R')}² − ${I('r')}²) = ${pN(2 * (p.R ** 2 - p.r ** 2))}` }],
+  parts: [{ id: 'v1', cap: 'The big cylinder', v: p => p.R ** 2 * p.h, y: p => p.h * .62, lab: 'πR²h', line: p => `big π${I('R')}²${I('h')} = ${pN(p.R ** 2 * p.h)}` }, { id: 'v2', cap: 'The hole', neg: 1, v: p => p.r ** 2 * p.h, y: p => p.h * .3, lab: 'πr²h', line: p => `hole π${I('r')}²${I('h')} = ${pN(p.r ** 2 * p.h)}` }],
+  flat: p => [{ id: 'out', k: 'rect', row: 0, w: TAU * p.R, h: p.h, lab: '2πRh' }, { id: 'inn', k: 'rect', row: 1, w: TAU * p.r, h: p.h, lab: '2πrh' }, { id: 'rin', k: 'ring', row: 2, R: p.R, r: p.r }, { id: 'rin', k: 'ring', row: 2, R: p.R, r: p.r, after: '2π(R² − r²)' }], leftRow: 2,
+  cardA: `<div class="ill-formula">${I('A')} = 2π${I('Rh')} + 2π${I('rh')} + 2π(${I('R')}² − ${I('r')}²)</div><p>A hole takes away from the top and bottom, but it <b>adds</b> an inside wall.</p>`, cardV: `<div class="ill-formula">${I('V')} = π${I('R')}²${I('h')} − π${I('r')}²${I('h')}</div><p>Big cylinder minus the hole.</p>`,
+  draw(B, T, v, p, reg, SA) { const { R, r, h } = p, k = L.k; reg(SA ? 'out' : 'v1', PA(B.f, D(side(v, 0, 0, 0, R, h, R)), 'f-given s-edge')); const hole = PA(B.f, D(side(v, 0, 0, 0, r, h, r)) , 'f-none nx'); reg(SA ? 'inn' : 'v2', hole); PA(B.f, D(arcB(v, 0, 0, 0, R), 1) + D(disc(v, 0, 0, 0, r)) + D([v(-r, 0), v(-r, h)], 1) + D([v(r, 0), v(r, h)], 1), 's-edge off2 f-none'); const rg = PA(B.f, D(disc(v, 0, 0, h, R)) + D(disc(v, 0, 0, h, r)), 'f-given s-edge'); rg.setAttribute('fill-rule', 'evenodd'); reg(SA ? 'rin' : 'v1', rg); const op = PA(B.f, D(disc(v, 0, 0, h, r)), 'inside s-edge'); reg(SA ? 'inn' : 'v2', op);
+    rLine(B.d, v, 0, 0, 0, R, 's-axis'); const b = v(0, 0, -R); lab(B.d, b[0] + R * v.S * .3, b[1] + 20 * k, dim('R', p), 't-given'); const o = v(0, h, 0), e = v(r, h, 0), z = v(0, h, R); el('line', { x1: o[0], y1: o[1], x2: e[0], y2: e[1], class: 's-axis' }, B.d); el('circle', { cx: o[0], cy: o[1], r: 4.5 * k, class: 'd-given' }, B.d); lab(B.d, (o[0] + e[0]) / 2, z[1] - 16 * k, dim('r', p), 't-given'); barDim(B.d, v, -R, 0, h, 0, dim('h', p), -1); } });
+const COMP = [pencil, silo, ice, house, frustum, pipe].flat();
+let ACTS = [cuboidA, cuboidV, prismA, prismV, cylA, cylV, pyrA, pyrV, coneA, coneV, sphereA, sphereV, hemiA, hemiV, ...(typeof COMP !== 'undefined' ? COMP : [])];
+/* two menus: the solid and Surface area | Volume. The solid stays when the second one changes */
+const SOL = [...new Set(ACTS.map(a => a.solid))];
+MENU = { fill() { $('act').innerHTML = SOL.map((s, i) => `<option value="${i}">${s}</option>`).join(''); const go = () => setAct(ACTS.findIndex(a => a.solid === SOL[+$('act').value] && a.mode === +$('mode').value)); $('act').onchange = go; $('mode').onchange = go; }, sync(i) { $('act').value = SOL.indexOf(ACTS[i].solid); $('mode').value = ACTS[i].mode; } };
+
+boot();
+}
+</script>
+</body>
+</html>

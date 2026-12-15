@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-15
+- New illustration Surface area and volume (#18): two menus (the solid; Surface area | Volume). Nets open one face per Next and end in their true size: cylinder side 2πr × h, cone side a sector of radius l and arc 2πr; sphere by the cylinder that just fits (4πr²). Volume: 1 cm layers for straight solids, pouring for cone and pyramid (a third) and sphere (two thirds). Six compound solids: glued faces are struck out of the sum, a hole adds an inside wall, a cut adds a new circle. −/+ on every length.
 - New illustration Ferris wheel and periodic models (#17): the wheel and its height–time graph share one height scale; dots one per Next, curve after; a = ?, d = ?, T = ?, b, the equation; −/+ on radius, centre, time per turn and start position; “when is it 30 m high?” with both times; also tides, spring, hours of daylight (London, Hanoi, Paris, Helsinki, Sydney); degrees / radians.
 - New illustration Related rates (#16): ladder on a wall, shadow under a lamp (two separate questions: ds/dt and the tip dT/dt), water into a cone, ripple, balloon. Play / Pause + time slider; Next freezes the scene at the moment in the question; the working builds on the right; the rate is an arrow (or the rolled-out edge) whose size is the rate; −/+ on the moment; dots after equal times (off by default).
 
