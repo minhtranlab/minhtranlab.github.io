@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-15
+- New illustration Related rates (#16): ladder on a wall, shadow under a lamp (two separate questions: ds/dt and the tip dT/dt), water into a cone, ripple, balloon. Play / Pause + time slider; Next freezes the scene at the moment in the question; the working builds on the right; the rate is an arrow (or the rolled-out edge) whose size is the rate; −/+ on the moment; dots after equal times (off by default).
+
 ## 2026-12-09
 - Graph transformations (#13): sin, cos, tan added to the graph menu in every activity (degrees / radians switch; 5 key points for sin and cos, 4 for tan; tan asymptotes dashed); Reflect and Stretch split into 3a / 3b and 4a / 4b (9 menu items); Combine: points move first, the in-between graph is dashed and goes when the next one is drawn, no "other order"; no pointer lines to labels; move arrows only while a point moves; every colour from the kit's CSS variables.
 

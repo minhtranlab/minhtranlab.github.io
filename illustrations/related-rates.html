@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Related rates</title>
+<meta name="description" content="Real motion, then freeze: a ladder sliding down a wall, a shadow under a street lamp, water filling a cone, a ripple and a balloon. Find how fast one thing changes from another, one step at a time.">
+<link rel="stylesheet" href="kit/illus.css">
+<style>
+  /* Related rates (#16): the scene moves (Play / slider), Next freezes it at the moment in the question, the working builds on the right, then the speed is shown on the picture. */
+  .ill-main { grid-template-columns: minmax(0, 1fr) clamp(290px, 30%, 420px); }
+  @media (max-width: 1100px) { .ill-main { grid-template-columns: minmax(0, 1fr) 32%; } .ill-tools .ill-btn { padding: 7px 11px; font-size: .92rem; } .ill-bar .ill-title { font-size: 1.3rem; } }
+  @media (max-width: 760px) { .ill-main { grid-template-columns: 1fr; } }
+  .ill-bar select.ill-select { padding-right: 36px; padding-left: 10px; }
+  .ill-bar { gap: 6px 10px; }
+  /* left column: the picture, then one fixed row for Play + time (its place is kept from the first step) */
+  .mo-col { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; }
+  .mo-row { display: flex; align-items: center; gap: 10px; min-height: 46px; }
+  .mo-row .grp { display: flex; align-items: center; gap: 10px; transition: opacity .35s ease; }
+  .mo-row .grp.time { flex: 1; min-width: 0; }
+  .mo-row .off { visibility: hidden; opacity: 0; pointer-events: none; }
+  .mo-row .grp.lock { opacity: .4; pointer-events: none; }
+  #play { min-width: 104px; padding: 8px 12px; }
+  #time { flex: 1; min-width: 60px; }
+  .mo-clock { font-weight: 800; font-variant-numeric: tabular-nums; min-width: 5.9em; text-align: right; white-space: nowrap; }
+  .mo-clock i { font-family: Georgia, serif; }
+  .mo-row .ill-chip { white-space: nowrap; min-height: 42px; }
+  .ill-at.tr { transform: none; left: auto; right: 1.4%; top: 12px; }
+  .pm { display: flex; gap: 6px; align-items: center; }
+  .pm button { width: 46px; height: 44px; border-radius: 12px; border: 2px solid var(--drag); background: var(--card); color: var(--drag); font: 800 26px/1 var(--font); cursor: pointer; touch-action: manipulation; padding: 0; }
+  .pm button:hover:not(:disabled) { background: var(--drag-fill); }
+  .pm button:disabled { opacity: .3; cursor: default; }
+  .pm button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .pm b { color: var(--drag); font-size: 1.2rem; min-width: 5.6em; text-align: center; font-variant-numeric: tabular-nums; }
+  .pm b i, .ill-work i { font-family: Georgia, "Times New Roman", serif; }
+  /* right column: one line per Next; the writing shrinks a little if the last step would not fit (same size on every step) */
+  .ill-work li { padding: 6px 11px; margin-bottom: 6px; }
+  .ill-work .mth { font-size: calc(clamp(15px, 1.35vw, 19px) * var(--wf, 1)); line-height: 1.5; }
+  .ill-work .lab { font-size: calc(.85rem * var(--wf, 1)); line-height: 1.35; }
+  .ill-work li, .ill-work .mth { animation: none; }
+  .ill-work .in { animation: ill-up .45s ease both; }
+  .ill-work .r1 { color: var(--r1); } .ill-work .r2 { color: var(--r2); } .ill-work .dg { color: var(--drag); } .ill-work .q { color: var(--muted); }
+  .wm-box { height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+  .wm-box * { animation: none !important; }
+  .fr { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font-size: .86em; line-height: 1.12; margin: 0 .1em; }
+  .fr > span:first-child { border-bottom: .1em solid currentColor; padding: 0 .2em .06em; }
+  .fr > span:last-child { padding: .06em .2em 0; }
+  .ill-work .mth + .mth { margin-top: .18em; }
+  .card .ill-formula .fr { font-size: .9em; }
+  .card p b { color: var(--ink); }
+  .g { transition: opacity .4s ease, visibility 0s; }
+  .g.no { opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s .3s; }
+  .water { fill: var(--r2-fill); } .s-water { stroke: var(--r2); stroke-opacity: .55; }
+  .core { stroke: #fff; stroke-width: calc(1.5px * var(--k)); }
+  .s-axis.rnd { stroke-linecap: round; stroke-linejoin: round; }
+  .d-helper { fill: var(--helper); } .f-none { fill: none; }
+  @media (max-width: 600px) { .mo-row { flex-wrap: wrap; } .mo-row .grp.time { flex: 1 1 100%; } #play { min-width: 88px; } .pm button { width: 40px; } .pm b { font-size: 1rem; min-width: 5em; } .ill-at.tr { top: 6px; } }
+  @media (prefers-reduced-motion: reduce) { .ill-work .in { animation: none; } .g, .g.no { transition: none; } }
+  .bulb { fill: var(--accent); stroke: var(--given); stroke-width: calc(2px * var(--k)); }
+  .s-strip { stroke: var(--r1); stroke-width: calc(2px * var(--k)); }
+  .s-shine { fill: none; stroke: #fff; stroke-width: calc(6px * var(--k)); stroke-linecap: round; opacity: .8; }
+</style>
+</head>
+<body>
+<main class="ill-app">
+  <header class="ill-bar">
+    <a class="ill-back" href="./">← Math illustrations</a>
+    <h1 class="ill-title">Related rates</h1>
+    <select class="ill-select" id="act" aria-label="Activity"></select>
+    <div class="ill-tools">
+      <button class="ill-btn" id="ruleb">The rule</button>
+      <button class="ill-btn" id="newb">New numbers</button>
+      <button class="ill-btn" id="restart">Home</button>
+    </div>
+  </header>
+
+  <div class="ill-main">
+    <div class="mo-col">
+      <div class="ill-stagebox" id="box">
+        <div class="ill-stagewrap" id="wrap" style="--ar: 1000 / 640">
+          <svg id="pic" class="ill-stage" viewBox="0 0 1000 640" role="img" aria-label="A moving scene with its lengths and speeds"></svg>
+          <div class="ill-at tr off" id="pm"><div class="pm"><button id="pmm" aria-label="smaller">−</button><b id="pmv"></b><button id="pmp" aria-label="bigger">+</button></div></div>
+        </div>
+      </div>
+      <div class="mo-row">
+        <div class="grp time off" id="gTime"><button class="ill-btn" id="play">▶ Play</button><input type="range" class="is-drag" id="time" min="0" max="1" step="0.001" value="0" aria-label="Time"><span class="mo-clock" id="clock"></span></div>
+        <button class="ill-chip off" id="marks" aria-pressed="false"></button>
+      </div>
+    </div>
+    <aside class="ill-side" id="side" aria-label="Working"><ol class="ill-work" id="work" aria-live="polite"></ol><div class="wm-box" aria-hidden="true"><ol class="ill-work" id="workm"></ol></div></aside>
+    <div class="ill-pop" id="rule" hidden><div class="card"><button class="x" aria-label="Close">×</button><h2>The rule</h2><div id="ruletext"></div></div></div>
+  </div>
+
+  <nav class="ill-navbar">
+    <div class="ill-stepbox"><div class="ill-step" id="ill-step"></div><div class="ill-dots" id="ill-dots"></div></div>
+    <div class="ill-navbtns"><button class="ill-btn" id="ill-back">← Back</button><button class="ill-btn next" id="ill-next">Next →</button></div>
+  </nav>
+</main>
+
+<script src="kit/illus.js"></script>
+<script>
+{
+/* ================= ENGINE: steps · motion (Play / slider / freeze) · right column ================= */
+const $ = id => document.getElementById(id), svg = $('pic'), { el, clamp } = Illus;
+const M = s => String(s).replace(/-/g, '−');
+const sf = (v, n = 3) => { if (!v) return '0'; const e = Math.floor(Math.log10(Math.abs(v))), d = Math.max(0, n - 1 - e); return String(+v.toFixed(Math.min(8, d))); };
+const nice = v => Math.abs(v - +sf(v)) < 1e-9 * Math.max(1, Math.abs(v));         // 3 significant figures say it exactly
+const N = v => M(sf(v));                                                           // a number, 3 s.f.
+const E = v => (nice(v) ? '= ' : '≈ ') + N(v);                                     // "= 0.75" or "≈ 0.318"
+const F = (a, b) => `<span class="fr"><span>${a}</span><span>${b}</span></span>`;   // stacked fraction
+const I = s => `<i>${s}</i>`;
+const ddt = v => F(`d<i>${v}</i>`, 'd<i>t</i>');
+const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+let AI = 0, SI = 0, P = null, m0 = 0, t = 0, playing = false, raf = 0, L = {}, upd = () => {}, G = {}, shownTo = -1, marksOn = false, tween = false, FORCE = null, opt = {};
+const A = () => ACTS[AI];
+const cur = () => FORCE !== null ? FORCE : Illus.current ? Illus.current.step : 0;
+const at = id => A().steps.findIndex(s => s[0] === id);
+const has = id => { const i = at(id); return i > -1 && i <= cur(); };
+const only = id => at(id) === cur();
+const caps = () => A().steps.map(s => () => typeof s[1] === 'function' ? s[1](P, m0) : s[1]);
+
+/* ---------- motion: the only thing that runs each frame is upd(t) (sets attributes, never reads the layout) ---------- */
+const tEnd = () => A().T(P), tM = () => A().tOf(P, m0);
+const free = () => A().free ? A().free() : has('play') && !(has('freeze') && !has('run'));        // may the student move the time?
+const frozen = () => has('freeze') && !playing && Math.abs(t - tM()) < 1e-9;
+function put(v) { t = clamp(v, 0, tEnd()); upd(t); $('time').value = t; $('clock').innerHTML = A().clock ? A().clock(t) : `<i>t</i> = ${M(t.toFixed(A().td ?? 1))} ${A().ut || 's'}`; }
+function stop() { playing = false; cancelAnimationFrame(raf); btn(); }
+function btn() { const s = playing && !tween ? '❚❚ Pause' : '▶ Play'; if ($('play').textContent !== s) $('play').textContent = s; }
+function play(to = tEnd(), secs = null, done = null) {
+  cancelAnimationFrame(raf); const from = t, dur = (secs ?? (to - from) / (A().speed ? A().speed(P) : 1)) * 1000; let t0 = null;
+  if (still.matches || Math.abs(to - from) < 1e-12) { playing = false; btn(); put(to); if (done) done(); return; }
+  playing = true; tween = !!secs; btn();
+  const f = now => { if (t0 === null) t0 = now; const u = Math.min(1, (now - t0) / dur), e = secs ? u * u * (3 - 2 * u) : u;
+    if (u >= 1) { playing = false; btn(); put(to); if (done) done(); return; }
+    put(from + (to - from) * e); raf = requestAnimationFrame(f); };
+  raf = requestAnimationFrame(f);
+}
+$('play').onclick = () => { if (playing) { stop(); put(t); return; } if (t >= tEnd() - 1e-9) put(0); play(); };
+$('time').oninput = e => { stop(); put(+e.target.value); };
+$('time').onchange = e => e.target.blur();
+if ($('marks')) $('marks').onclick = () => { marksOn = !marksOn; $('marks').setAttribute('aria-pressed', marksOn); put(t); };
+
+/* ---------- picture helpers ---------- */
+function grp(parent = svg, cls = '') { return el('g', { class: ('g ' + cls).trim() }, parent); }
+const show = (g, on) => g.classList.toggle('no', !on);
+const set = (e, o) => { for (const k in o) e.setAttribute(k, o[k]); };
+const txt = (e, s) => { if (e.textContent !== s) e.textContent = s; };
+const lab = (g, x, y, s, cls) => Illus.label(g, x, y, s, cls);
+const widths = {};
+function wid(s, cls = '') { const key = s + '|' + cls + '|' + L.k; if (widths[key]) return widths[key]; const e = lab(svg, 0, -999, s, cls), w = e.getBBox().width; e.remove(); return widths[key] = w; }   // layout time only
+/* a speed arrow: one line + a head, moved by setting attributes. Its length is set by the caller (proportional to the rate) */
+function arrowEl(g, cls) { const a = { l: el('line', { class: cls }, g), h: el('path', { class: cls + ' s-solid', 'stroke-linejoin': 'round' }, g) };
+  a.to = (x1, y1, x2, y2) => { const d = Math.hypot(x2 - x1, y2 - y1), an = Math.atan2(y2 - y1, x2 - x1), s = Math.min(13 * L.k, d * .75), p = q => `${x2 - s * Math.cos(an + q)},${y2 - s * Math.sin(an + q)}`;
+    set(a.l, { x1, y1, x2, y2 }); set(a.h, { d: `M${p(.5)} L${x2},${y2} L${p(-.5)}` }); }; return a; }
+const ell = (cx, cy, rx, ry, half) => half === 'front' ? `M${cx - rx},${cy} A${rx},${ry} 0 0 0 ${cx + rx},${cy}` : half === 'back' ? `M${cx - rx},${cy} A${rx},${ry} 0 0 1 ${cx + rx},${cy}` : `M${cx - rx},${cy} A${rx},${ry} 0 1 0 ${cx + rx},${cy} A${rx},${ry} 0 1 0 ${cx - rx},${cy} Z`;
+
+/* ---------- right column ---------- */
+function workHtml() {
+  const s0 = cur(), fresh = id => s0 > shownTo && at(id) === s0 ? ' in' : '';
+  return A().lines(P, m0).map(([lb, rows]) => { const on = rows.filter(r => has(r[0])); if (!on.length) return '';
+    return `<li class="${on.length === 1 ? fresh(on[0][0]).trim() : ''}"><span class="lab">${lb}</span>${on.map(r => `<span class="mth${r[2] ? ' ' + r[2] : ''}${fresh(r[0])}">${r[1]}</span>`).join('')}</li>`; }).join('');
+}
+let fitKey = '';
+function fitWork() {
+  const side = $('side'), mm = $('workm');
+  if (innerWidth <= 760) { side.style.setProperty('--wf', 1); fitKey = ''; return; }
+  const keep = shownTo; FORCE = A().steps.length - 1; const h = workHtml(); FORCE = null; shownTo = keep;
+  const key = h + '|' + side.clientWidth + 'x' + side.clientHeight; if (key === fitKey) return; fitKey = key;
+  mm.innerHTML = h; let wf = 1; side.style.setProperty('--wf', wf);
+  const room = side.clientHeight - 30, wide = () => [...mm.querySelectorAll('li')].some(li => li.scrollWidth > li.clientWidth + 1);
+  while ((mm.offsetHeight > room || wide()) && wf > .62) { wf -= .02; side.style.setProperty('--wf', wf.toFixed(2)); }
+}
+function work() { fitWork(); const h = workHtml(); if ($('work').innerHTML !== h) $('work').innerHTML = h; shownTo = cur(); }
+
+/* ---------- build the scene (only when the size, the activity or the numbers change), then render a step ---------- */
+function build(k, scale) {
+  const box = $('box').getBoundingClientRect(), phone = innerWidth <= 600;
+  const H = phone ? 900 : Math.round(clamp(1000 * (box.height - 16) / (box.width - 16), 590, 800) / 10) * 10;
+  L = { k, scale, W: 1000, H, phone };
+  svg.setAttribute('viewBox', `0 0 1000 ${H}`); $('wrap').style.setProperty('--ar', `1000 / ${H}`);
+  svg.replaceChildren(); G = {}; upd = A().build(G) || (() => {});
+}
+function render(forward, arrived) {
+  const a = A(); if (arrived) { stop(); }
+  Object.keys(G).forEach(id => { if (a.vis && a.vis[id]) show(G[id], a.vis[id]()); else show(G[id], has(id)); });
+  if (a.hasTime !== false) {
+    $('gTime').classList.toggle('off', !(a.timeOn ? a.timeOn() : has('play'))); $('gTime').classList.toggle('lock', !free());
+    set($('time'), { min: 0, max: tEnd(), step: tEnd() / 1000 }); $('time').disabled = !free(); $('play').disabled = !free();
+  }
+  if ($('marks')) { $('marks').textContent = a.marks ? a.marks(P) : ''; $('marks').classList.toggle('off', !(a.marks && has('run'))); if (!has('run')) marksOn = false; $('marks').setAttribute('aria-pressed', marksOn); }
+  pmRender();
+  if (arrived && a.arrive) a.arrive(forward); else put(t);
+  work(); if (Illus.current) $('ill-step').textContent = caps()[cur()]();
+}
+/* −/+ : one box, one number at a time: A().pms = { stepId: { html, i, n, set(i) } } */
+const PM = () => { const f = (A().pms || {})[A().steps[cur()][0]]; return f ? f(P) : null; };
+function pmRender() { const q = PM(); $('pm').classList.toggle('off', !q); if (!q) return; $('pmv').innerHTML = q.html; $('pmm').disabled = q.i <= 0; $('pmp').disabled = q.i >= q.n - 1; }
+$('pmm').onclick = () => { const q = PM(); if (q) { stop(); q.set(q.i - 1); } };
+$('pmp').onclick = () => { const q = PM(); if (q) { stop(); q.set(q.i + 1); } };
+let refit = () => {}, again = false;
+function rebuild() { build(L.k, L.scale); render(false, false); }
+
+/* ---------- menu, New numbers, Home, The rule, start ---------- */
+function setSet(i) { SI = i; P = Object.assign({}, A().sets[i]); m0 = P.m; }
+function card() { $('ruletext').innerHTML = A().card; }
+function setAct(i) { stop(); AI = i; $('act').value = i; setSet(0); marksOn = false; shownTo = -1; card(); build(L.k, L.scale); Illus.current.setSteps(caps(), 0); refit(); }
+function boot() {
+  $('act').innerHTML = ACTS.map((a, i) => `<option value="${i}">${a.menu}</option>`).join('');
+  $('act').onchange = e => setAct(+e.target.value);
+  $('newb').onclick = () => { stop(); let i; do i = Math.floor(Math.random() * A().sets.length); while (i === SI && A().sets.length > 1); setSet(i); build(L.k, L.scale); render(false, true); };
+  $('restart').onclick = () => { stop(); $('rule').hidden = true; setSet(0); marksOn = false; shownTo = -1; build(L.k, L.scale); Illus.current.go(0); };
+  Illus.pop($('ruleb'), $('rule'));
+  const Q = new URLSearchParams(location.hash.slice(1));                 // e.g. #act=2&set=1&step=8 (checks, handy links)
+  if (Q.has('act')) AI = clamp(+Q.get('act') - 1, 0, ACTS.length - 1);
+  $('act').value = AI; setSet(Q.has('set') ? clamp(+Q.get('set') - 1, 0, A().sets.length - 1) : 0); card();
+  refit = Illus.fitSvg(svg, { minPx: 14.3, onFit: ({ k, scale }) => { build(k, scale); if (Illus.current) render(false, false);
+    if (!again) for (let i = 0; i < 5 && Math.abs(svg.getBoundingClientRect().width / 1000 - svg.dataset.scale) > .001; i++) { again = true; refit(); again = false; } } });
+  Illus.stepper({ steps: caps(), start: Q.has('step') ? clamp(+Q.get('step'), 0, A().steps.length - 1) : 0, onStep: (s, p) => render(s > p, true) });
+  refit(); requestAnimationFrame(() => refit()); if (document.fonts) document.fonts.ready.then(() => { for (const q in widths) delete widths[q]; refit(); });
+}
+Illus.api = { get ACTS() { return ACTS; }, setAct, setSet: i => { stop(); setSet(i); build(L.k, L.scale); render(false, true); }, put: v => { stop(); put(v); }, marks: v => { marksOn = v; put(t); }, pm: i => { const q = PM(); if (q) q.set(i); }, pmn: () => { const q = PM(); return q ? q.n : 0; },
+  get ai() { return AI; }, get t() { return t; }, get T() { return tEnd(); }, get tM() { return tM(); }, get P() { return P; }, get m() { return m0; }, get playing() { return playing; }, read: () => A().read ? A().read() : null };
+
+/* ================= ACTIVITIES. Every position comes from the exact equation of motion; every arrow length = its rate × one fixed factor ================= */
+const R4 = v => Math.round(v * 1e6) / 1e6;
+const stepList = (a, b, s) => { const r = []; for (let i = Math.ceil(a / s - 1e-9); i * s <= b + 1e-9; i++) r.push(R4(i * s)); return r; };
+const nearM = (l) => l.reduce((b, v, i) => Math.abs(v - m0) < Math.abs(l[b] - m0) ? i : b, 0);
+const niceDt = T => [0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100].find(d => T / d <= 9);
+const frac = v => { for (let q = 1; q <= 24; q++) if (Math.abs(v * q - Math.round(v * q)) < 1e-9) return [Math.round(v * q), q]; return null; };
+const overPi = v => { const f = frac(v); return f ? (f[1] === 1 ? F(f[0], 'π') : F(f[0], f[1] === 1 ? 'π' : f[1] + 'π')) : F(N(v), 'π'); };   // v/π
+/* every activity moves the same way: before "play" the start; "play" runs; "freeze" … "ans" stand at the moment; "run" goes on; "turn" = −/+ on the moment */
+const BASE = {
+  arrive(fwd) { const id = A().steps[cur()][0], i = cur();
+    if (i < at('play')) return put(0);
+    if (id === 'play') { put(0); if (fwd) play(); return; }
+    if (id === 'freeze' && fwd) { put(t); return play(tM(), .7, () => put(tM())); }
+    put(tM()); if (id === 'run' && fwd) play(); },
+  pms: { turn: p => { const l = A().moments(p); return { html: `${I(A().sym)} = ${N(m0)} ${A().um}`, i: nearM(l), n: l.length, set: i => { m0 = l[clamp(i, 0, l.length - 1)]; put(tM()); pmRender(); work(); $('ill-step').textContent = caps()[cur()](); } }; } },
+  marks: p => `Dots: every ${M(String(niceDt(A().T(p) / (A().speed ? 1 : 1))))} s`
+};
+/* dots left behind after equal times: pos(t) → [x, y] */
+function trail(g, pos, cls) {
+  const dt = niceDt(tEnd()), l = []; for (let i = 0; i * dt <= tEnd() + 1e-9; i++) { const p = pos(i * dt); l.push([i * dt, el('circle', { cx: p[0], cy: p[1], r: (L.phone ? 3.6 : 6) * L.k, class: cls + ' core' }, g)]); }
+  return tt => l.forEach(([s, c]) => c.setAttribute('display', marksOn && s <= tt + 1e-9 ? 'inline' : 'none'));
+}
+const tick = (g, x1, y1, x2, y2, cls) => el('line', { x1, y1, x2, y2, class: cls }, g);
+
+/* ---------- 1 · Ladder: x² + y² = L² ---------- */
+const LAD = { x: (p, t) => .2 * p.l + p.v * t, y: (p, t) => Math.sqrt(p.l * p.l - LAD.x(p, t) ** 2), dy: (p, x) => -x * p.v / Math.sqrt(p.l * p.l - x * x) };
+const ladder = Object.assign({}, BASE, {
+  id: 'ladder', menu: '1 · Ladder on a wall', sym: 'x', um: 'm', td: 1,
+  sets: [{ l: 5, v: 1, m: 3 }, { l: 10, v: 2, m: 6 }, { l: 13, v: 2, m: 5 }, { l: 5, v: .5, m: 4 }, { l: 10, v: 1.5, m: 8 }, { l: 2.5, v: .5, m: 1.5 }, { l: 6.5, v: 1.2, m: 2.5 }],
+  T: p => .72 * p.l / p.v, tOf: (p, m) => (m - .2 * p.l) / p.v,
+  moments: p => { const s = p.l <= 3 ? .25 : p.l < 8 ? .5 : 1; return stepList(.28 * p.l, .9 * p.l, s); },
+  steps: [['wall', 'A wall and the floor'], ['ladder', p => `A ladder, ${N(p.l)} m long`], ['xy', 'Name the sides x and y'], ['eq', 'Pythagoras links x and y'], ['play', 'The foot slides out'],
+    ['freeze', (p, m) => `Stop at x = ${N(m)} m`], ['y', 'The height y at that moment'], ['diff', 'Differentiate both sides'], ['sub', 'Put the numbers in'],
+    ['ans', (p, m) => `The top falls: ${N(-LAD.dy(p, m))} m/s`], ['run', 'Run on: faster and faster'], ['turn', 'Your turn: change x']],
+  lines(p, m) { const y = Math.sqrt(p.l * p.l - m * m), r = LAD.dy(p, m);
+    return [['Ladder', [['ladder', `ladder = ${N(p.l)} m`]]],
+      ['Pythagoras', [['eq', `${I('x')}² + ${I('y')}² = ${N(p.l)}² = ${N(p.l * p.l)}`]]],
+      ['Given', [['play', `${ddt('x')} = ${N(p.v)} m/s`, 'dg']]],
+      [`When x = ${N(m)} m`, [['freeze', `${ddt('y')} = ?`, 'r1'], ['y', `${I('y')} = √(${N(p.l * p.l)} − ${N(m * m)}) ${E(y)} m`]]],
+      ['Differentiate (with respect to t)', [['diff', `2${I('x')}${ddt('x')} + 2${I('y')}${ddt('y')} = 0`]]],
+      ['Put the numbers in', [['sub', `2(${N(m)})(${N(p.v)}) + 2(${N(y)})${ddt('y')} = 0`]]],
+      ['Minus: y gets smaller', [['ans', `${ddt('y')} = −${F(N(2 * m * p.v), N(2 * y))} ${E(r)} m/s`, 'r1']]]]; },
+  card: `<div class="ill-formula">${I('x')}² + ${I('y')}² = ${I('L')}²</div><div class="ill-formula">2${I('x')}${ddt('x')} + 2${I('y')}${ddt('y')} = 0</div><p><b>1</b> an equation that is always true · <b>2</b> differentiate with respect to t · <b>3</b> then put in the numbers of that moment.</p>`,
+  build(G) {
+    const k = L.k, p = P, ph = L.phone, floor = L.H - 22 - 42 * k, rate = (s, v) => ph ? `${v} m/s` : `${s} = ${v} m/s`;
+    const lw = wid(rate('dy/dt', '−0.000')), rw = wid(rate('dx/dt', N(p.v))), off = 14 + 18 * k;
+    let wx = 24 + lw + 16 * k + off; const S = Math.min((floor - 46) / p.l, (1000 - wx - rw - 40) / (.92 * p.l)); wx += Math.max(0, (1000 - 24 - (wx + .92 * p.l * S + 14 + rw)) / 2);
+    const af = .16 * p.l * S / p.v, X = x => wx + x * S, Y = y => floor - y * S;
+    L.read = { S, wx, floor, af };
+    G.wall = grp(); el('rect', { x: wx - 14, y: Y(p.l) - 14, width: 14, height: floor - Y(p.l) + 26, class: 'f-given' }, G.wall); el('rect', { x: wx - 14, y: floor, width: p.l * S + 70, height: 12, class: 'f-given' }, G.wall);
+    el('path', { d: `M${wx},${Y(p.l) - 14} L${wx},${floor} L${X(p.l) + 56},${floor}`, class: 's-axis' }, G.wall);
+    G.xy = grp(); const sx = tick(G.xy, wx, floor, 0, floor, 's-drag'), sy = tick(G.xy, wx, floor, wx, 0, 's-r1');
+    const tx = lab(G.xy, 0, floor + 14 + 18 * k, 'x', 't-drag'), ty = lab(G.xy, wx - off - 16 * k, 0, 'y', 't-r1 end');
+    G.run = grp(); const tr1 = trail(G.run, s => [wx, Y(LAD.y(p, s))], 'd-r1'), tr2 = trail(G.run, s => [X(LAD.x(p, s)), floor], 'd-drag');
+    G.ladder = grp(); const ld = tick(G.ladder, 0, 0, 0, 0, 's-given'), d1 = el('circle', { r: 6 * k, class: 'd-given' }, G.ladder), d2 = el('circle', { r: 6 * k, class: 'd-given' }, G.ladder), tl = lab(G.ladder, 0, 0, `${N(p.l)} m`, 't-given start');
+    G.play = grp(); const ax = arrowEl(G.play, 's-drag'), tax = lab(G.play, 0, floor - 16 - 32 * k, rate('dx/dt', N(p.v)), 't-drag start');
+    G.freeze = grp(); const tay = lab(G.freeze, wx - off - 16 * k, 0, '', 't-r1 end'); G.ans = grp(); const ay = arrowEl(G.ans, 's-r1');
+    return tt => { const x = LAD.x(p, tt), y = LAD.y(p, tt), r = LAD.dy(p, x), fz = frozen(), fx = X(x), ty0 = Y(y);
+      set(ld, { x1: wx, y1: ty0, x2: fx, y2: floor }); set(d1, { cx: wx, cy: ty0 }); set(d2, { cx: fx, cy: floor });
+      const c = x / p.l, s = y / p.l; set(tl, { x: (wx + fx) / 2 + s * 16 * k + 4, y: (ty0 + floor) / 2 - c * 16 * k - 4 });
+      set(sx, { x2: fx }); set(sy, { y2: ty0 }); set(tx, { x: (wx + fx) / 2 }); set(ty, { y: (ty0 + floor) / 2 + 8 });
+      txt(tx, fz ? `x = ${N(x)} m` : 'x'); txt(ty, fz && has('y') ? `y = ${N(y)} m` : 'y');
+      ax.to(fx + 12, floor - 18 * k, fx + 12 + af * p.v, floor - 18 * k); set(tax, { x: fx + 12 });
+      ay.to(wx - off, ty0, wx - off, ty0 - af * r); set(tay, { y: ty0 + 10 * k });
+      txt(tay, has('ans') ? rate('dy/dt', M((has('run') && !fz) ? r.toFixed(2) : sf(r))) : ph ? '? m/s' : 'dy/dt = ?'); tr1(tt); tr2(tt); };
+  },
+  read() { const n = (q, a) => +q.getAttribute(a), l = G.ladder.querySelector('line'), a = G.ans.querySelector('line'), r = L.read;   // what is really drawn → metres
+    return { x: (n(l, 'x2') - r.wx) / r.S, y: (r.floor - n(l, 'y1')) / r.S, rates: { y: -(n(a, 'y2') - n(a, 'y1')) / r.af }, given: { x: P.v }, text: { y: G.freeze.textContent } }; }
+});
+
+/* ---------- 2 · Shadow: s/p = (x + s)/H, so s = q·x with q = p/(H − p) ---------- */
+const SH = { q: p => p.p / (p.H - p.p), x: (p, t) => .3 * p.H + p.v * t };
+const qs = q => { const f = frac(q); return f && f[1] === 1 ? (f[0] === 1 ? '' : String(f[0])) : f ? F(f[0], f[1]) : N(q); };
+const shadow = Object.assign({}, BASE, {
+  id: 'shadow', menu: '2 · Shadow under a lamp', sym: 'x', um: 'm', td: 1,
+  sets: [{ H: 6, p: 2, v: 1.5, m: 4 }, { H: 8, p: 2, v: 1.5, m: 6 }, { H: 5, p: 2, v: 1.2, m: 3 }, { H: 6, p: 1.5, v: 1.2, m: 3 }, { H: 4.5, p: 1.5, v: 1, m: 3 }, { H: 4, p: 2, v: 1.5, m: 2.5 }],
+  T: p => .7 * p.H / p.v, tOf: (p, m) => (m - .3 * p.H) / p.v, moments: p => stepList(.33 * p.H, p.H, .5),
+  steps: [['lamp', p => `A street lamp, ${N(p.H)} m`], ['person', p => `A person, ${N(p.p)} m tall`], ['light', 'The light makes a shadow'], ['xs', 'Distance x, shadow s'], ['play', 'Walking away from the lamp'],
+    ['freeze', 'Question 1: how fast it grows'], ['sim', 'Two similar triangles'], ['solve', 'So s depends on x'], ['diff', 'Differentiate both sides'],
+    ['ans', p => `The shadow grows ${N(SH.q(p) * p.v)} m/s`], ['q2', 'Question 2: the tip’s speed'], ['sumT', 'The tip: T = x + s'],
+    ['ans2', p => `The tip moves ${N((1 + SH.q(p)) * p.v)} m/s`], ['run', 'Run on: both stay the same'], ['turn', 'Your turn: change x']],
+  lines(p, m) { const q = SH.q(p), s = q * m;
+    return [['Lamp and person', [['lamp', `lamp = ${N(p.H)} m`], ['person', `person = ${N(p.p)} m`]]],
+      ['Given', [['play', `${ddt('x')} = ${N(p.v)} m/s`, 'dg']]],
+      ['Question 1 · the shadow gets longer', [['freeze', `${ddt('s')} = ?`, 'r1'], ['sim', `${F(I('s'), N(p.p))} = ${F(`${I('x')} + ${I('s')}`, N(p.H))}`], ['solve', `${N(p.H)}${I('s')} = ${N(p.p)}${I('x')} + ${N(p.p)}${I('s')} &nbsp;→&nbsp; ${I('s')} = ${qs(q)}${I('x')}`],
+        ['diff', `${ddt('s')} = ${qs(q)}${ddt('x')}`], ['ans', `${ddt('s')} = ${qs(q) || '1'} × ${N(p.v)} ${E(q * p.v)} m/s`, 'r1']]],
+      ['Question 2 · the tip moves along the floor', [['q2', `${ddt('T')} = ?`, 'r2'], ['sumT', `${I('T')} = ${I('x')} + ${I('s')}`], ['ans2', `${ddt('T')} = ${ddt('x')} + ${ddt('s')}<br>= ${N(p.v)} + ${N(q * p.v)} ${E((1 + q) * p.v)} m/s`, 'r2']]]]; },
+  card: `<div class="ill-formula">${F(I('s'), 'person')} = ${F(`${I('x')} + ${I('s')}`, 'lamp')}</div><div class="ill-formula">${ddt('T')} = ${ddt('x')} + ${ddt('s')}</div><p><b>ds/dt</b>: how fast the shadow gets longer. <b>dT/dt</b>: how fast its tip moves along the floor. They are two different questions.</p>`,
+  build(G) {
+    const k = L.k, p = P, ph = L.phone, q = SH.q(p), rate = (s, v) => ph ? `${v} m/s` : `${s} = ${v} m/s`, Tm = p.H * (1 + q);
+    const row = { arr: 27 * k + 5, x: 50 * k + 8, s: (ph ? 88 : 50) * k + 8, bar: (ph ? 112 : 78) * k + 8, T: (ph ? 134 : 100) * k + 14 }, floor = L.H - row.T - 16 * k - 6;
+    const x0 = 26 + wid(`${N(p.H)} m`) + 22, aT = ph ? 120 : 100, right = Math.max(wid(rate('dT/dt', '0.000')) + 18, aT * (q) + 22 + wid(rate('ds/dt', '0.000')));
+    const S = Math.min((1000 - x0 - right - 12) / Tm, (floor - (ph ? 170 : 44)) / p.H), shift = Math.max(0, (1000 - 12 - right - x0 - Tm * S) / 2), X = x => x0 + shift + x * S, Y = y => floor - y * S, af = aT / p.v;
+    L.read = { S, x0: X(0), floor, af };
+    G.tri = grp(); const t2 = el('path', { class: 'f-given' }, G.tri), t1 = el('path', { class: 'f-r1' }, G.tri);
+    G.lamp = grp(); el('rect', { x: X(0) - 40, y: floor, width: Tm * S + 40 + right, height: 10, class: 'f-given' }, G.lamp); el('line', { x1: X(0) - 40, y1: floor, x2: X(Tm) + right, y2: floor, class: 's-axis' }, G.lamp);
+    tick(G.lamp, X(0), floor, X(0), Y(p.H), 's-given'); lab(G.lamp, X(0) - 16, Y(p.H / 2), `${N(p.H)} m`, 't-given end');
+    G.light = grp(); const ray = tick(G.light, X(0), Y(p.H), 0, floor, 's-helper'), sh = tick(G.light, 0, floor, 0, floor, 's-r1');
+    const bulb = grp(); el('circle', { cx: X(0), cy: Y(p.H), r: 15 * k, class: 'bulb' }, bulb); G.lamp.appendChild(bulb);
+    G.person = grp(); const pr = tick(G.person, 0, floor, 0, 0, 's-given'), hd = el('circle', { r: 9 * k, class: 'd-given' }, G.person), tp = lab(G.person, 0, Y(p.p / 2) + 4, .3 * p.H * S > wid(`${N(p.p)} m`, 'sm') + 24 * k ? `${N(p.p)} m` : '', 'sm t-given end');
+    G.xs = grp(); const sx = tick(G.xs, X(0), floor, 0, floor, 's-drag'), tx = lab(G.xs, 0, floor + row.x, 'x', 't-drag'), ts = lab(G.xs, 0, floor + row.s, 's', 't-r1');
+    G.run = grp(); const tr = trail(G.run, s => [X(SH.x(p, s) * (1 + q)), floor], 'd-r2');
+    G.play = grp(); const ax = arrowEl(G.play, 's-drag'), tax = lab(G.play, 0, 0, rate('dx/dt', N(p.v)), 't-drag start');
+    G.freeze = grp(); const tas = lab(G.freeze, 0, floor + row.arr, '', 't-r1 start'); G.ans = grp(); const as = arrowEl(G.ans, 's-r1');
+    G.q2 = grp(); const dm = el('path', { class: 'd-r2 core' }, G.q2), taT = lab(G.q2, 0, floor - 52 * k - 2, '', 't-r2 start'); G.ans2 = grp(); const aTT = arrowEl(G.ans2, 's-r2');
+    G.sumT = grp(); const by = floor + row.bar, bar = el('path', { class: 's-r2' }, G.sumT), tT = lab(G.sumT, 0, floor + row.T, 'T', 't-r2');
+    return tt => { const x = SH.x(p, tt), s = q * x, T = x + s, fz = frozen(), px = X(x), tip = X(T), hy = Y(p.p);
+      set(pr, { x1: px, x2: px, y2: hy + 9 * k }); set(hd, { cx: px, cy: hy + 9 * k }); set(tp, { x: px - 12 * k });
+      set(ray, { x2: tip }); set(sh, { x1: px, x2: tip }); set(sx, { x2: px }); set(tx, { x: (X(0) + px) / 2 }); set(ts, { x: (px + tip) / 2 });
+      txt(tx, fz ? `x = ${N(x)} m` : 'x'); txt(ts, fz && has('ans') && wid2(ts, s, tip - px, k) ? `s = ${N(s)} m` : 's');
+      set(t1, { d: `M${px},${floor} L${px},${hy} L${tip},${floor} Z` }); set(t2, { d: `M${X(0)},${floor} L${X(0)},${Y(p.H)} L${tip},${floor} Z` });
+      const ay = ph ? Math.min(hy - 22 * k, floor - 78 * k) : hy - 22 * k; ax.to(px + 12 * k, ay, px + 12 * k + af * p.v, ay); set(tax, { x: px + 12 * k, y: ay - 27 * k });
+      const g = af * q * p.v; as.to(tip, floor + row.arr, tip + g, floor + row.arr); set(tas, { x: has('ans') ? tip + g + 12 * k : tip + 12 * k }); txt(tas, has('ans') ? rate('ds/dt', N(q * p.v)) : ph ? '? m/s' : 'ds/dt = ?');
+      const d = 11 * k; set(dm, { d: `M${tip},${floor - d} L${tip + d},${floor} L${tip},${floor + d} L${tip - d},${floor} Z` });
+      const G2 = af * (1 + q) * p.v; aTT.to(tip + 14 * k, floor - 20 * k, tip + 14 * k + G2, floor - 20 * k); set(taT, { x: tip + 14 * k }); txt(taT, has('ans2') ? rate('dT/dt', N((1 + q) * p.v)) : ph ? '? m/s' : 'dT/dt = ?');
+      set(bar, { d: `M${X(0)},${by - 8 * k} V${by + 8 * k} M${X(0)},${by} H${tip} M${tip},${by - 8 * k} V${by + 8 * k}` }); set(tT, { x: (X(0) + tip) / 2 }); txt(tT, fz && has('ans2') ? `T = ${N(T)} m` : 'T'); tr(tt); };
+  },
+  vis: { tri: () => has('sim') && !has('diff') },
+  read() { const n = (q, a) => +q.getAttribute(a), r = L.read, sh = G.light.querySelectorAll('line')[1], as = G.ans.querySelector('line'), aT = G.ans2.querySelector('line');
+    return { x: (n(sh, 'x1') - r.x0) / r.S, s: (n(sh, 'x2') - n(sh, 'x1')) / r.S, tip: (n(sh, 'x2') - r.x0) / r.S, rates: { s: (n(as, 'x2') - n(as, 'x1')) / r.af, tip: (n(aT, 'x2') - n(aT, 'x1')) / r.af }, given: { x: P.v }, text: { s: G.freeze.textContent, tip: G.q2.textContent } }; }
+});
+const wid2 = (e, s, room, k) => (`s = ${N(s)} m`.length * 13.2 * k) < room * .98 || L.phone && (`s = ${N(s)} m`.length * 12 * k) < room + 60 * k;
+
+/* ---------- 3 · Cone: r = h/n, V = πh³/(3n²), dh/dt = n²Q/(πh²) ---------- */
+const CO = { n: p => p.H / p.R, h: (p, t) => Math.cbrt((.25 * p.H) ** 3 + 3 * CO.n(p) ** 2 * p.Q * t / Math.PI), t: (p, h) => Math.PI * (h ** 3 - (.25 * p.H) ** 3) / (3 * CO.n(p) ** 2 * p.Q), dh: (p, h) => CO.n(p) ** 2 * p.Q / (Math.PI * h * h) };
+const cone = Object.assign({}, BASE, {
+  id: 'cone', menu: '3 · Water into a cone', sym: 'h', um: 'cm', td: 1,
+  sets: [{ R: 6, H: 12, Q: 9, m: 6 }, { R: 5, H: 10, Q: 8, m: 4 }, { R: 4, H: 12, Q: 8, m: 6 }, { R: 10, H: 10, Q: 25, m: 5 }, { R: 5, H: 15, Q: 8, m: 6 }, { R: 10, H: 20, Q: 50, m: 10 }],
+  T: p => CO.t(p, .8 * p.H), tOf: (p, m) => CO.t(p, m), speed: p => Math.max(1, Math.round(CO.t(p, .8 * p.H) / 7)), clock: t => `<i>t</i> = ${t.toFixed(1)} s`,
+  moments: p => stepList(.3 * p.H, .8 * p.H, p.H > 16 ? 2 : 1),
+  steps: [['cone', 'A cone, point down'], ['size', p => `Radius ${N(p.R)} cm, height ${N(p.H)} cm`], ['water', 'Water: depth h, radius r'], ['vol', 'The volume of the water'], ['sim', 'Similar triangles: r from h'], ['one', 'Now V has only h'],
+    ['play', 'Water runs in, same speed'], ['freeze', (p, m) => `Stop at h = ${N(m)} cm`], ['diff', 'Differentiate both sides'], ['sub', 'Put the numbers in'], ['ans', (p, m) => `The level rises ${N(CO.dh(p, m))} cm/s`], ['run', 'Run on: slower and slower'], ['turn', 'Your turn: change h']],
+  lines(p, m) { const n = CO.n(p), c = m * m / (n * n), rr = n === 1 ? I('h') : F(I('h'), N(n)), v3 = 3 * n * n;
+    return [['Cone', [['size', `radius ${N(p.R)} cm, height ${N(p.H)} cm`]]],
+      ['Water', [['vol', `${I('V')} = ${F(1, 3)}π${I('r')}²${I('h')}`], ['sim', `${F(I('r'), I('h'))} = ${F(N(p.R), N(p.H))} &nbsp;→&nbsp; ${I('r')} = ${rr}`], ['one', `${I('V')} = ${F(1, 3)}π${n === 1 ? I('h') + '²' : `(${rr})²`}${I('h')} = ${F(`π${I('h')}³`, N(v3))}`]]],
+      ['Given', [['play', `${ddt('V')} = ${N(p.Q)} cm³/s`, 'dg']]],
+      [`When h = ${N(m)} cm`, [['freeze', `${ddt('h')} = ?`, 'r1']]],
+      ['Differentiate (with respect to t)', [['diff', `${ddt('V')} = ${n === 1 ? `π${I('h')}²` : F(`π${I('h')}²`, N(n * n))} · ${ddt('h')}`]]],
+      ['Put the numbers in', [['sub', `${N(p.Q)} = ${n === 1 ? `π(${N(m)})²` : F(`π(${N(m)})²`, N(n * n))} · ${ddt('h')} = ${Math.abs(c - 1) < 1e-9 ? '' : N(c)}π · ${ddt('h')}`]]],
+      ['The level rises', [['ans', `${ddt('h')} = ${overPi(p.Q / c)} ≈ ${N(CO.dh(p, m))} cm/s`, 'r1']]]]; },
+  card: `<div class="ill-formula">${I('V')} = ${F(1, 3)}π${I('r')}²${I('h')}</div><div class="ill-formula">${F(I('r'), I('h'))} = ${F('cone radius', 'cone height')}</div><p>Write r with h <b>before</b> you differentiate, so only one letter is left.</p>`,
+  build(G) {
+    const k = L.k, p = P, ph = L.phone, n = CO.n(p), rate = (s, v, u) => ph ? `${v} ${u}` : `${s} = ${v} ${u}`, e = .06 * Math.min(2, n);
+    const left = 24 + wid(`${N(p.H)} cm`) + 14 * k + 34, right = 34 + 20 * k + wid(rate('dh/dt', '0.000', 'cm/s')) + 16, head = (ph ? 150 : 24) + 92 * k;
+    const S = Math.min((1000 - left - right) / (2 * p.R), (L.H - 34 - head) / (p.H + e * p.R)), R = p.R * S, apex = L.H - 30, top = apex - p.H * S, cx = left + R + Math.max(0, (1000 - left - right - 2 * R) / 2), ry = e * R, af = (ph ? 130 : 110) / CO.dh(p, .25 * p.H);
+    const bx = cx + R + 34, Y = h => apex - h * S; L.read = { S, apex, af, cx };
+    G.water = grp(); const wb = el('path', { class: 'water' }, G.water), ws = el('path', { class: 'water s-water s-thin' }, G.water);
+    G.sim = grp(); el('path', { d: `M${cx},${apex} L${cx},${top} L${cx + R},${top} Z`, class: 'f-given', 'fill-opacity': .75 }, G.sim); const st = el('path', { class: 'f-r1' }, G.sim);
+    G.flow = grp(); const fl = el('rect', { x: cx - 5 * k, width: 10 * k, class: 'water s-water s-thin' }, G.flow);
+    G.cone = grp(); el('path', { d: `M${cx - R},${top} L${cx},${apex} L${cx + R},${top}`, class: 's-given', 'stroke-linejoin': 'round' }, G.cone); el('path', { d: ell(cx, top, R, ry), class: 's-given' }, G.cone);
+    G.size = grp(); tick(G.size, cx, top, cx + R, top, 's-axis'); lab(G.size, cx + R * .55, top - ry - 15 * k, `${N(p.R)} cm`, 't-given');
+    const lx = cx - R - 30; el('path', { d: `M${lx - 8 * k},${top} h${16 * k} M${lx},${top} V${apex} M${lx - 8 * k},${apex} h${16 * k}`, class: 's-axis' }, G.size); lab(G.size, lx - 14 * k, (top + apex) / 2, `${N(p.H)} cm`, 't-given end');
+    const hd = grp(); const lv = tick(hd, 0, 0, bx, 0, 's-helper'), rl = tick(hd, cx, 0, 0, 0, 's-axis'), hb = el('path', { class: 's-r1' }, hd), th = lab(hd, bx + 16 * k, 0, 'h', 't-r1 start'), tr0 = lab(hd, 0, 0, 'r', (ph ? 'sm ' : '') + 't-given'); G.dims = hd;
+    G.play = grp(); const ty = (ph ? 150 : 10); el('path', { d: `M${cx + 46 * k},${ty + 12 * k} H${cx} V${ty + 34 * k}`, class: 's-given', 'stroke-linejoin': 'round' }, G.play); lab(G.play, cx - 20 * k, ty + 18 * k, rate('dV/dt', N(p.Q), 'cm³/s'), 't-drag end');
+    G.run = grp(); const tr = trail(G.run, s => [bx, Y(CO.h(p, s))], 'd-r1');
+    G.freeze = grp(); const ta = lab(G.freeze, bx + 16 * k, 0, '', 't-r1 start'); G.ans = grp(); const ar = arrowEl(G.ans, 's-r1');
+    return tt => { const h = CO.h(p, tt), r = h / n * S, y = Y(h), fz = frozen(), v = CO.dh(p, h), wy = e * r;
+      set(wb, { d: `M${cx},${apex} L${cx - r},${y} A${r},${wy} 0 0 0 ${cx + r},${y} Z` }); set(ws, { d: ell(cx, y, r, wy) }); set(st, { d: `M${cx},${apex} L${cx},${y} L${cx + r},${y} Z` });
+      set(fl, { y: ty + 37 * k, height: Math.max(0, y - ty - 37 * k) }); set(lv, { x1: cx + r, y1: y, y2: y }); set(rl, { x2: cx + r, y1: y, y2: y });
+      set(hb, { d: `M${bx - 8 * k},${apex} h${16 * k} M${bx},${apex} V${y} M${bx - 8 * k},${y} h${16 * k}` }); set(th, { y: (y + apex) / 2 + 10 * k }); txt(th, fz ? `h = ${N(h)} cm` : 'h'); { const low = (ph || n < 2) && h > .62 * p.H; txt(tr0, ph && r < 30 * k ? '' : 'r'); set(tr0, { x: cx + Math.max(r * (low ? .34 : .5), (ph ? 14 : 18) * k), y: low ? y + wy + 17 * k : y - wy - 15 * k }); }
+      ar.to(bx, y - 6, bx, y - 6 - af * v); set(ta, { y: y - 16 * k }); txt(ta, has('ans') ? rate('dh/dt', has('run') && !fz ? v.toFixed(2) : sf(v), 'cm/s') : ph ? '? cm/s' : 'dh/dt = ?'); tr(tt); };
+  },
+  vis: { sim: () => only('sim'), dims: () => has('water'), flow: () => has('play') },
+  read() { const n = (q, a) => +q.getAttribute(a), r = L.read, rl = G.dims.querySelectorAll('line')[1], a = G.ans.querySelector('line'), h = (r.apex - n(rl, 'y1')) / r.S, rr = (n(rl, 'x2') - r.cx) / r.S;
+    return { h, V: Math.PI * rr * rr * h / 3, rates: { h: (n(a, 'y1') - n(a, 'y2')) / r.af }, given: { V: P.Q }, text: { h: G.freeze.textContent } }; }
+});
+
+const inCircle = (q, w, h) => q / 2 - w / 2 > 9 * L.k && q * q > (q / 2 + w / 2 + 6) ** 2 + h * h;      // does a label of width w fit above the radius line?
+
+/* ---------- 4a · Ripple: A = πr², dA/dt = 2πr·dr/dt ---------- */
+const ripple = Object.assign({}, BASE, {
+  id: 'ripple', menu: '4a · Ripple on water', sym: 'r', um: 'm', td: 1,
+  sets: [{ v: .5, rm: 3, m: 2 }, { v: 1, rm: 6, m: 4 }, { v: 2, rm: 12, m: 9 }, { v: .3, rm: 3, m: 1.5 }, { v: .4, rm: 6, m: 5 }],
+  T: p => .55 * p.rm / p.v, tOf: (p, m) => (m - .45 * p.rm) / p.v, speed: p => Math.max(1, Math.round(.55 * p.rm / p.v / 5)), moments: p => stepList(.5 * p.rm, .92 * p.rm, p.rm / 12),
+  steps: [['ring', 'A ripple, seen from above'], ['r', 'Its radius r'], ['area', 'The area inside'], ['play', 'r grows, same speed'], ['freeze', (p, m) => `Stop at r = ${N(m)} m`], ['diff', 'Differentiate both sides'], ['sub', 'Put the numbers in'],
+    ['strip', 'New area: edge × speed'], ['run', 'Run on: faster and faster'], ['turn', 'Your turn: change r']],
+  lines(p, m) { const c = 2 * m * p.v;
+    return [['Area inside', [['area', `${I('A')} = π${I('r')}²`]]], ['Given', [['play', `${ddt('r')} = ${N(p.v)} m/s`, 'dg']]], [`When r = ${N(m)} m`, [['freeze', `${ddt('A')} = ?`, 'r1']]],
+      ['Differentiate (with respect to t)', [['diff', `${ddt('A')} = 2π${I('r')} · ${ddt('r')}`]]], ['Put the numbers in', [['sub', `${ddt('A')} = 2π(${N(m)})(${N(p.v)})`], ['sub', `= ${Math.abs(c - 1) < 1e-9 ? '' : N(c)}π ≈ ${N(c * Math.PI)} m²/s`, 'r1']]],
+      ['The edge, rolled out straight', [['strip', `length 2π${I('r')} × width ${ddt('r')}`]]]]; },
+  card: `<div class="ill-formula">${I('A')} = π${I('r')}²</div><div class="ill-formula">${ddt('A')} = 2π${I('r')} · ${ddt('r')}</div><p>2πr is the <b>edge</b> of the circle: new area each second = edge × speed of the edge. A bigger edge, so it grows faster.</p>`,
+  build(G) {
+    const k = L.k, p = P, ph = L.phone, rate = (s, v, u) => ph ? `${v} ${u}` : `${s} = ${v} ${u}`, S = 936 / (2 * Math.PI * p.rm), Rm = p.rm * S, x0 = 32, hS = p.v * S;
+    const yl2 = L.H - 24 * k, ys = yl2 - 24 * k - hS, yl1 = ys - 22 * k, cy = Math.max(ph ? 150 + Rm : Rm + 24, (yl1 - 24 * k) / 2), cx = ph ? 400 : 450; L.read = { S, cx, x0 };
+    G.ring = grp(); const c = el('circle', { cx, cy, class: 's-r1' }, G.ring); el('circle', { cx, cy, r: 5 * k, class: 'd-given' }, G.ring);
+    const fa = grp(); G.area = fa; const cf = el('circle', { cx, cy, class: 'f-r1' }, fa), tA = lab(fa, cx, 0, 'A', 't-r1'); svg.insertBefore(fa, G.ring);
+    G.r = grp(); const rl = tick(G.r, cx, cy, 0, cy, 's-drag'), tr_ = lab(G.r, 0, cy - (ph ? 13 : 17) * k, 'r', 'sm t-drag'); el('circle', { cx, cy, r: 5 * k, class: 'd-given' }, G.r);
+    G.run = grp(); const tr = trail(G.run, s => [cx + (.45 * p.rm + p.v * s) * S, cy], 'd-drag');
+    G.play = grp(); const ar = arrowEl(G.play, 's-drag'), ta = lab(G.play, 0, cy, rate('dr/dt', N(p.v), 'm/s'), 't-drag start');
+    G.q = grp(); const tq = lab(G.q, x0, yl2, ph ? '? m²/s' : 'dA/dt = ?', 't-r1 start');
+    G.strip = grp(); const st = el('rect', { x: x0, y: ys, height: hS, class: 'f-r1 s-strip' }, G.strip), tl = lab(G.strip, 0, yl1, '2πr', 't-r1'), tb = lab(G.strip, x0, yl2, '', 't-r1 start');
+    return tt => { const r = .45 * p.rm + p.v * tt, q = r * S, fz = frozen(), w = 2 * Math.PI * q, v = 2 * Math.PI * r * p.v;
+      set(c, { r: q }); set(cf, { r: q }); set(tA, { y: cy + q * .52 }); set(rl, { x2: cx + q }); { const s = `r = ${N(r)} m`, big = fz && !ph && inCircle(q, s.length * 8.6 * k, 29 * k); set(tr_, { x: cx + q * (big ? .5 : .43) }); txt(tr_, big ? s : 'r'); txt(tA, q > 40 * k ? 'A' : ''); }
+      ar.to(cx + q + 4, cy, cx + q + 4 + 62 * k, cy); set(ta, { x: cx + q + 4 + 76 * k });
+      set(st, { width: w }); set(tl, { x: x0 + w / 2 }); txt(tl, fz ? `2πr = ${N(2 * Math.PI * r)} m` : '2πr'); txt(tb, has('strip') ? rate('dA/dt', has('run') && !fz ? v.toFixed(2) : sf(v), 'm²/s') : ''); tr(tt); };
+  },
+  vis: { q: () => has('freeze') && !has('strip') },
+  read() { const n = (q, a) => +q.getAttribute(a), r = L.read, c = G.ring.querySelector('circle'), s = G.strip.querySelector('rect'), R = n(c, 'r') / r.S;
+    return { r: R, A: Math.PI * R * R, rates: { A: n(s, 'width') * n(s, 'height') / r.S / r.S }, given: { r: P.v }, text: { A: G.strip.lastChild.textContent } }; }
+});
+
+/* ---------- 4b · Balloon: V = (4/3)πr³, dr/dt = Q/(4πr²) ---------- */
+const BA = { r0: p => .6 * p.m, r: (p, t) => Math.cbrt(BA.r0(p) ** 3 + 3 * p.Q * t / (4 * Math.PI)), t: (p, r) => 4 * Math.PI * (r ** 3 - BA.r0(p) ** 3) / (3 * p.Q), dr: (p, r) => p.Q / (4 * Math.PI * r * r) };
+const balloon = Object.assign({}, BASE, {
+  id: 'balloon', menu: '4b · Balloon', sym: 'r', um: 'cm', td: 1,
+  sets: [{ Q: 100, m: 5 }, { Q: 36, m: 3 }, { Q: 200, m: 5 }, { Q: 64, m: 4 }, { Q: 400, m: 10 }],
+  T: p => BA.t(p, 1.9 * p.m), tOf: (p, m) => BA.t(p, m), speed: p => Math.max(1, Math.round(BA.t(p, 1.9 * p.m) / 7)), moments: p => stepList(.7 * p.m, 1.9 * p.m, p.m > 6 ? 1 : .5),
+  steps: [['bal', 'A round balloon'], ['r', 'Its radius r'], ['vol', 'The volume of a sphere'], ['play', 'Air goes in, same speed'], ['freeze', (p, m) => `Stop at r = ${N(m)} cm`], ['diff', 'Differentiate both sides'], ['sub', 'Put the numbers in'],
+    ['ans', (p, m) => `The radius grows ${N(BA.dr(p, m))} cm/s`], ['run', 'Run on: slower and slower'], ['turn', 'Your turn: change r']],
+  lines(p, m) { const c = 4 * m * m;
+    return [['Sphere', [['vol', `${I('V')} = ${F(4, 3)}π${I('r')}³`]]], ['Given', [['play', `${ddt('V')} = ${N(p.Q)} cm³/s`, 'dg']]], [`When r = ${N(m)} cm`, [['freeze', `${ddt('r')} = ?`, 'r1']]],
+      ['Differentiate (with respect to t)', [['diff', `${ddt('V')} = 4π${I('r')}² · ${ddt('r')}`]]], ['Put the numbers in', [['sub', `${N(p.Q)} = 4π(${N(m)})² · ${ddt('r')} = ${N(c)}π · ${ddt('r')}`]]],
+      ['The radius grows', [['ans', `${ddt('r')} = ${overPi(p.Q / c)} ≈ ${N(BA.dr(p, m))} cm/s`, 'r1']]]]; },
+  card: `<div class="ill-formula">${I('V')} = ${F(4, 3)}π${I('r')}³</div><div class="ill-formula">${ddt('V')} = 4π${I('r')}² · ${ddt('r')}</div><p>4πr² is the <b>skin</b> of the balloon. The same air each second on a bigger skin: the radius grows more slowly.</p>`,
+  build(G) {
+    const k = L.k, p = P, ph = L.phone, rate = (s, v, u) => ph ? `${v} ${u}` : `${s} = ${v} ${u}`, rm = 1.9 * p.m, lw = wid(rate('dr/dt', '0.0000', 'cm/s')) + 34;
+    const topM = ph ? 160 : 20, botM = 70 * k, S = Math.min((L.H - topM - botM) / (2 * rm), (1000 - 30 - lw) / (2 * rm)), cy = topM + rm * S + Math.max(0, (L.H - topM - botM - 2 * rm * S) / 2), cx = 30 + rm * S + Math.max(0, (1000 - 30 - lw - 2 * rm * S) / 2), af = (ph ? 150 : 130) / BA.dr(p, BA.r0(p));
+    L.read = { S, cx, af }; const by = L.H - 14;
+    G.bal = grp(); const c = el('circle', { cx, cy, class: 's-given' }, G.bal); c.style.fill = 'var(--given-fill)'; const kn = el('path', { class: 'd-given' }, G.bal), sh = el('path', { class: 's-shine' }, G.bal);
+    G.r = grp(); const rl = tick(G.r, cx, cy, 0, cy, 's-r1'), tr_ = lab(G.r, 0, cy - 19 * k, 'r', 'sm t-r1'); el('circle', { cx, cy, r: 5 * k, class: 'd-given' }, G.r);
+    G.play = grp(); const tube = tick(G.play, cx, 0, cx, by, 's-drag'); lab(G.play, cx + 18 * k, by - 12 * k, rate('dV/dt', N(p.Q), 'cm³/s'), 't-drag start');
+    G.run = grp(); const tr = trail(G.run, s => [cx + BA.r(p, s) * S, cy], 'd-r1');
+    G.freeze = grp(); const ta = lab(G.freeze, 0, cy - 24 * k, '', 't-r1 start'); G.ans = grp(); const ar = arrowEl(G.ans, 's-r1');
+    return tt => { const r = BA.r(p, tt), q = r * S, fz = frozen(), v = BA.dr(p, r), b = cy + q;
+      set(c, { r: q }); set(kn, { d: `M${cx},${b - 2} l${-9 * k},${15 * k} h${18 * k} Z` }); set(sh, { d: `M${cx - q * .74},${cy - q * .22} A${q * .77},${q * .77} 0 0 1 ${cx - q * .38},${cy - q * .67}` });
+      set(rl, { x2: cx + q }); { const s = `r = ${N(r)} cm`, big = fz && !ph && inCircle(q, s.length * 8.8 * k, 31 * k); set(tr_, { x: cx + q * .5 }); txt(tr_, big ? s : 'r'); } set(tube, { y1: Math.min(by - 6, b + 16 * k) });
+      ar.to(cx + q + 5, cy, cx + q + 5 + af * v, cy); set(ta, { x: cx + q + 14 * k }); txt(ta, has('ans') ? rate('dr/dt', has('run') && !fz ? v.toFixed(2) : sf(v), 'cm/s') : ph ? '? cm/s' : 'dr/dt = ?'); tr(tt); };
+  },
+  read() { const n = (q, a) => +q.getAttribute(a), r = L.read, R = n(G.bal.querySelector('circle'), 'r') / r.S, a = G.ans.querySelector('line');
+    return { r: R, V: 4 / 3 * Math.PI * R ** 3, rates: { r: (n(a, 'x2') - n(a, 'x1')) / r.af }, given: { V: P.Q }, text: { r: G.freeze.textContent } }; }
+});
+const ACTS = [ladder, shadow, cone, ripple, balloon];
+
+boot();
+}
+</script>
+</body>
+</html>
