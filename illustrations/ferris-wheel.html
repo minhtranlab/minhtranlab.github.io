@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ferris wheel and periodic models</title>
+<meta name="description" content="A seat on a turning wheel draws a sine curve, one dot at a time. Read the amplitude, the midline and the period, write the equation, then use it: tides, a spring and hours of daylight too. Degrees or radians.">
+<link rel="stylesheet" href="kit/illus.css">
+<style>
+  /* Ferris wheel (#17): the moving thing on the left and its height–time graph on the right share ONE height scale; dots first, curve after; then a, d, T, b and the equation. */
+  .ill-main { grid-template-columns: minmax(0, 1fr) clamp(290px, 30%, 420px); }
+  @media (max-width: 1100px) { .ill-main { grid-template-columns: minmax(0, 1fr) 32%; } .ill-tools .ill-btn { padding: 7px 11px; font-size: .92rem; } .ill-bar .ill-title { font-size: 1.3rem; } }
+  @media (max-width: 760px) { .ill-main { grid-template-columns: 1fr; } }
+  .ill-bar select.ill-select { padding-right: 36px; padding-left: 10px; }
+  .ill-bar { gap: 6px 10px; }
+  /* left column: the picture, then one fixed row for Play + time (its place is kept from the first step) */
+  .mo-col { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; }
+  .mo-row { display: flex; align-items: center; gap: 10px; min-height: 46px; }
+  .mo-row .grp { display: flex; align-items: center; gap: 10px; transition: opacity .35s ease; }
+  .mo-row .grp.time { flex: 1; min-width: 0; }
+  .mo-row .off { visibility: hidden; opacity: 0; pointer-events: none; }
+  .mo-row .grp.lock { opacity: .4; pointer-events: none; }
+  #play { min-width: 104px; padding: 8px 12px; }
+  #time { flex: 1; min-width: 60px; }
+  .mo-clock { font-weight: 800; font-variant-numeric: tabular-nums; min-width: 5.9em; text-align: right; white-space: nowrap; }
+  .mo-clock i { font-family: Georgia, serif; }
+  .mo-row .ill-chip { white-space: nowrap; min-height: 42px; }
+  .ill-at.tr { transform: none; left: auto; right: 1.4%; top: 12px; }
+  .pm { display: flex; gap: 6px; align-items: center; }
+  .pm button { width: 46px; height: 44px; border-radius: 12px; border: 2px solid var(--drag); background: var(--card); color: var(--drag); font: 800 26px/1 var(--font); cursor: pointer; touch-action: manipulation; padding: 0; }
+  .pm button:hover:not(:disabled) { background: var(--drag-fill); }
+  .pm button:disabled { opacity: .3; cursor: default; }
+  .pm button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .pm b { color: var(--drag); font-size: 1.2rem; min-width: 5.6em; text-align: center; font-variant-numeric: tabular-nums; }
+  .pm b i, .ill-work i { font-family: Georgia, "Times New Roman", serif; }
+  /* right column: one line per Next; the writing shrinks a little if the last step would not fit (same size on every step) */
+  .ill-work li { padding: 6px 11px; margin-bottom: 6px; }
+  .ill-work .mth { font-size: calc(clamp(15px, 1.35vw, 19px) * var(--wf, 1)); line-height: 1.5; }
+  .ill-work .lab { font-size: calc(.85rem * var(--wf, 1)); line-height: 1.35; }
+  .ill-work li, .ill-work .mth { animation: none; }
+  .ill-work .in { animation: ill-up .45s ease both; }
+  .ill-work .r1 { color: var(--r1); } .ill-work .r2 { color: var(--r2); } .ill-work .dg { color: var(--drag); } .ill-work .q { color: var(--muted); }
+  .wm-box { height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+  .wm-box * { animation: none !important; }
+  .fr { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font-size: .86em; line-height: 1.12; margin: 0 .1em; }
+  .fr > span:first-child { border-bottom: .1em solid currentColor; padding: 0 .2em .06em; }
+  .fr > span:last-child { padding: .06em .2em 0; }
+  .ill-work .mth + .mth { margin-top: .18em; }
+  .card .ill-formula .fr { font-size: .9em; }
+  .card p b { color: var(--ink); }
+  .g { transition: opacity .4s ease, visibility 0s; }
+  .g.no { opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s .3s; }
+  .water { fill: var(--r2-fill); } .s-water { stroke: var(--r2); stroke-opacity: .55; }
+  .core { stroke: #fff; stroke-width: calc(1.5px * var(--k)); }
+  .s-axis.rnd { stroke-linecap: round; stroke-linejoin: round; }
+  .d-helper { fill: var(--helper); } .f-none { fill: none; }
+  @media (max-width: 600px) { .mo-row { flex-wrap: wrap; } .mo-row .grp.time { flex: 1 1 100%; } #play { min-width: 88px; } .pm button { width: 40px; } .pm b { font-size: 1rem; min-width: 5em; } .ill-at.tr { top: 6px; } }
+  @media (prefers-reduced-motion: reduce) { .ill-work .in { animation: none; } .g, .g.no { transition: none; } }
+  .pm b { min-width: 7.4em; }
+  #unit { display: flex; gap: 4px; } #unit .ill-chip { padding: 6px 11px; }
+  .ill-work .late { animation-delay: .8s; }
+  .pts { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 0 1em; }
+  .pts .arr { color: var(--muted); }
+  .grid { stroke: var(--line); stroke-width: calc(1.2px * var(--k)); }
+  .d-seat { fill: var(--given-fill); stroke: var(--given); stroke-width: calc(1.6px * var(--k)); }
+  .sun { fill: var(--accent); } .hull { fill: var(--given); } .mass { fill: var(--r1); }
+  .s-spring { fill: none; stroke: var(--given); stroke-width: calc(3px * var(--k)); stroke-linejoin: round; }
+  .night { fill: var(--given); fill-opacity: .82; } .sunbar { fill: var(--accent); } .sunball { fill: var(--accent-soft); stroke: var(--given); stroke-width: 2px; } .moon { fill: var(--accent-soft); }
+  .ill-work .mth.big { font-size: calc(clamp(16px, 1.5vw, 21px) * var(--wf, 1)); }
+  @media (min-width: 761px) and (max-width: 1100px) { .tail { display: none; } }
+</style>
+</head>
+<body>
+<main class="ill-app">
+  <header class="ill-bar">
+    <a class="ill-back" href="./">← Math illustrations</a>
+    <h1 class="ill-title">Ferris wheel<span class="tail"> and periodic models</span></h1>
+    <select class="ill-select" id="act" aria-label="Activity"></select>
+    <div class="ill-tools">
+      <button class="ill-btn" id="ruleb">The rule</button>
+      <button class="ill-btn" id="newb">New numbers</button>
+      <button class="ill-btn" id="restart">Home</button>
+    </div>
+  </header>
+
+  <div class="ill-main">
+    <div class="mo-col">
+      <div class="ill-stagebox" id="box">
+        <div class="ill-stagewrap" id="wrap" style="--ar: 1000 / 640">
+          <svg id="pic" class="ill-stage" viewBox="0 0 1000 640" role="img" aria-label="A moving thing and its height-time graph"></svg>
+          <div class="ill-at tr off" id="pm"><div class="pm"><button id="pmm" aria-label="smaller">−</button><b id="pmv"></b><button id="pmp" aria-label="bigger">+</button></div></div>
+        </div>
+      </div>
+      <div class="mo-row">
+        <div class="grp time off" id="gTime"><button class="ill-btn" id="play">▶ Play</button><input type="range" class="is-drag" id="time" min="0" max="1" step="0.001" value="0" aria-label="Time"><span class="mo-clock" id="clock"></span></div>
+        <div class="off" id="unit" role="group" aria-label="Degrees or radians"><button class="ill-chip" data-u="deg" aria-pressed="true">degrees</button><button class="ill-chip" data-u="rad" aria-pressed="false">radians</button></div>
+      </div>
+    </div>
+    <aside class="ill-side" id="side" aria-label="Working"><ol class="ill-work" id="work" aria-live="polite"></ol><div class="wm-box" aria-hidden="true"><ol class="ill-work" id="workm"></ol></div></aside>
+    <div class="ill-pop" id="rule" hidden><div class="card"><button class="x" aria-label="Close">×</button><h2>The rule</h2><div id="ruletext"></div></div></div>
+  </div>
+
+  <nav class="ill-navbar">
+    <div class="ill-stepbox"><div class="ill-step" id="ill-step"></div><div class="ill-dots" id="ill-dots"></div></div>
+    <div class="ill-navbtns"><button class="ill-btn" id="ill-back">← Back</button><button class="ill-btn next" id="ill-next">Next →</button></div>
+  </nav>
+</main>
+
+<script src="kit/illus.js"></script>
+<script>
+{
+/* ================= ENGINE: steps · motion (Play / slider / freeze) · right column ================= */
+const $ = id => document.getElementById(id), svg = $('pic'), { el, clamp } = Illus;
+const M = s => String(s).replace(/-/g, '−');
+const sf = (v, n = 3) => { if (!v) return '0'; const e = Math.floor(Math.log10(Math.abs(v))), d = Math.max(0, n - 1 - e); return String(+v.toFixed(Math.min(8, d))); };
+const nice = v => Math.abs(v - +sf(v)) < 1e-9 * Math.max(1, Math.abs(v));         // 3 significant figures say it exactly
+const N = v => M(sf(v));                                                           // a number, 3 s.f.
+const E = v => (nice(v) ? '= ' : '≈ ') + N(v);                                     // "= 0.75" or "≈ 0.318"
+const F = (a, b) => `<span class="fr"><span>${a}</span><span>${b}</span></span>`;   // stacked fraction
+const I = s => `<i>${s}</i>`;
+const ddt = v => F(`d<i>${v}</i>`, 'd<i>t</i>');
+const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+let AI = 0, SI = 0, P = null, m0 = 0, t = 0, playing = false, raf = 0, L = {}, upd = () => {}, G = {}, shownTo = -1, marksOn = false, tween = false, FORCE = null, opt = {};
+const A = () => ACTS[AI];
+const cur = () => FORCE !== null ? FORCE : Illus.current ? Illus.current.step : 0;
+const at = id => A().steps.findIndex(s => s[0] === id);
+const has = id => { const i = at(id); return i > -1 && i <= cur(); };
+const only = id => at(id) === cur();
+const caps = () => A().steps.map(s => () => typeof s[1] === 'function' ? s[1](P, m0) : s[1]);
+
+/* ---------- motion: the only thing that runs each frame is upd(t) (sets attributes, never reads the layout) ---------- */
+const tEnd = () => A().T(P), tM = () => A().tOf(P, m0);
+const free = () => A().free ? A().free() : has('play') && !(has('freeze') && !has('run'));        // may the student move the time?
+const frozen = () => has('freeze') && !playing && Math.abs(t - tM()) < 1e-9;
+function put(v) { t = clamp(v, 0, tEnd()); upd(t); $('time').value = t; $('clock').innerHTML = A().clock ? A().clock(t) : `<i>t</i> = ${M(t.toFixed(A().td ?? 1))} ${A().ut || 's'}`; }
+function stop() { playing = false; cancelAnimationFrame(raf); btn(); }
+function btn() { const s = playing && !tween ? '❚❚ Pause' : '▶ Play'; if ($('play').textContent !== s) $('play').textContent = s; }
+function play(to = tEnd(), secs = null, done = null) {
+  cancelAnimationFrame(raf); const from = t, dur = (secs ?? (to - from) / (A().speed ? A().speed(P) : 1)) * 1000; let t0 = null;
+  if (still.matches || Math.abs(to - from) < 1e-12) { playing = false; btn(); put(to); if (done) done(); return; }
+  playing = true; tween = !!secs; btn();
+  const f = now => { if (t0 === null) t0 = now; const u = Math.min(1, (now - t0) / dur), e = secs ? u * u * (3 - 2 * u) : u;
+    if (u >= 1) { playing = false; btn(); put(to); if (done) done(); return; }
+    put(from + (to - from) * e); raf = requestAnimationFrame(f); };
+  raf = requestAnimationFrame(f);
+}
+$('play').onclick = () => { if (playing) { stop(); put(t); return; } if (t >= tEnd() - 1e-9) put(0); play(); };
+$('time').oninput = e => { stop(); put(+e.target.value); };
+$('time').onchange = e => e.target.blur();
+if ($('marks')) $('marks').onclick = () => { marksOn = !marksOn; $('marks').setAttribute('aria-pressed', marksOn); put(t); };
+
+/* ---------- picture helpers ---------- */
+function grp(parent = svg, cls = '') { return el('g', { class: ('g ' + cls).trim() }, parent); }
+const show = (g, on) => g.classList.toggle('no', !on);
+const set = (e, o) => { for (const k in o) e.setAttribute(k, o[k]); };
+const txt = (e, s) => { if (e.textContent !== s) e.textContent = s; };
+const lab = (g, x, y, s, cls) => Illus.label(g, x, y, s, cls);
+const widths = {};
+function wid(s, cls = '') { const key = s + '|' + cls + '|' + L.k; if (widths[key]) return widths[key]; const e = lab(svg, 0, -999, s, cls), w = e.getBBox().width; e.remove(); return widths[key] = w; }   // layout time only
+/* a speed arrow: one line + a head, moved by setting attributes. Its length is set by the caller (proportional to the rate) */
+function arrowEl(g, cls) { const a = { l: el('line', { class: cls }, g), h: el('path', { class: cls + ' s-solid', 'stroke-linejoin': 'round' }, g) };
+  a.to = (x1, y1, x2, y2) => { const d = Math.hypot(x2 - x1, y2 - y1), an = Math.atan2(y2 - y1, x2 - x1), s = Math.min(13 * L.k, d * .75), p = q => `${x2 - s * Math.cos(an + q)},${y2 - s * Math.sin(an + q)}`;
+    set(a.l, { x1, y1, x2, y2 }); set(a.h, { d: `M${p(.5)} L${x2},${y2} L${p(-.5)}` }); }; return a; }
+const ell = (cx, cy, rx, ry, half) => half === 'front' ? `M${cx - rx},${cy} A${rx},${ry} 0 0 0 ${cx + rx},${cy}` : half === 'back' ? `M${cx - rx},${cy} A${rx},${ry} 0 0 1 ${cx + rx},${cy}` : `M${cx - rx},${cy} A${rx},${ry} 0 1 0 ${cx + rx},${cy} A${rx},${ry} 0 1 0 ${cx - rx},${cy} Z`;
+
+/* ---------- right column ---------- */
+function workHtml() {
+  const s0 = cur(), fresh = id => s0 > shownTo && at(id) === s0 ? ' in' : '';
+  return A().lines(P, m0).map(([lb, rows]) => { const on = rows.filter(r => has(r[0])); if (!on.length) return '';
+    return `<li class="${on.length === 1 ? fresh(on[0][0]).trim() : ''}"><span class="lab">${lb}</span>${on.map(r => `<span class="mth${r[2] ? ' ' + r[2] : ''}${fresh(r[0])}">${r[1]}</span>`).join('')}</li>`; }).join('');
+}
+let fitKey = '';
+function fitWork() {
+  const side = $('side'), mm = $('workm');
+  if (innerWidth <= 760) { side.style.setProperty('--wf', 1); fitKey = ''; return; }
+  const keep = shownTo; FORCE = A().steps.length - 1; const h = workHtml(); FORCE = null; shownTo = keep;
+  const key = h + '|' + side.clientWidth + 'x' + side.clientHeight; if (key === fitKey) return; fitKey = key;
+  mm.innerHTML = h; let wf = 1; side.style.setProperty('--wf', wf);
+  const room = side.clientHeight - 30, wide = () => [...mm.querySelectorAll('li')].some(li => li.scrollWidth > li.clientWidth + 1);
+  while ((mm.offsetHeight > room || wide()) && wf > .62) { wf -= .02; side.style.setProperty('--wf', wf.toFixed(2)); }
+}
+function work() { fitWork(); const h = workHtml(); if ($('work').innerHTML !== h) $('work').innerHTML = h; shownTo = cur(); }
+
+/* ---------- build the scene (only when the size, the activity or the numbers change), then render a step ---------- */
+function build(k, scale) {
+  const box = $('box').getBoundingClientRect(), phone = innerWidth <= 600;
+  const H = phone ? (A().phoneH || 900) : Math.round(clamp(1000 * (box.height - 16) / (box.width - 16), 590, 800) / 10) * 10;
+  L = { k, scale, W: 1000, H, phone };
+  svg.setAttribute('viewBox', `0 0 1000 ${H}`); $('wrap').style.setProperty('--ar', `1000 / ${H}`);
+  svg.replaceChildren(); G = {}; upd = A().build(G) || (() => {});
+}
+function render(forward, arrived) {
+  const a = A(); if (arrived) { stop(); }
+  Object.keys(G).forEach(id => { if (a.vis && a.vis[id]) show(G[id], a.vis[id]()); else show(G[id], has(id)); });
+  if (a.hasTime !== false) {
+    $('gTime').classList.toggle('off', !(a.timeOn ? a.timeOn() : has('play'))); $('gTime').classList.toggle('lock', !free());
+    set($('time'), { min: 0, max: tEnd(), step: tEnd() / 1000 }); $('time').disabled = !free(); $('play').disabled = !free();
+  }
+  if ($('marks')) { $('marks').textContent = a.marks ? a.marks(P) : ''; $('marks').classList.toggle('off', !(a.marks && has('run'))); if (!has('run')) marksOn = false; $('marks').setAttribute('aria-pressed', marksOn); }
+  if (a.after) a.after();
+  pmRender();
+  if (arrived && a.arrive) a.arrive(forward); else put(t);
+  work(); if (Illus.current) $('ill-step').textContent = caps()[cur()]();
+}
+/* −/+ : one box, one number at a time: A().pms = { stepId: { html, i, n, set(i) } } */
+const PM = () => { const f = (A().pms || {})[A().steps[cur()][0]]; return f ? f(P) : null; };
+function pmRender() { const q = PM(); $('pm').classList.toggle('off', !q); if (!q) return; $('pmv').innerHTML = q.html; $('pmm').disabled = q.i <= 0; $('pmp').disabled = q.i >= q.n - 1; }
+$('pmm').onclick = () => { const q = PM(); if (q) { stop(); q.set(q.i - 1); } };
+$('pmp').onclick = () => { const q = PM(); if (q) { stop(); q.set(q.i + 1); } };
+let refit = () => {}, again = false;
+function rebuild() { build(L.k, L.scale); render(false, false); }
+
+/* ---------- menu, New numbers, Home, The rule, start ---------- */
+function setSet(i) { SI = i; P = Object.assign({}, A().sets[i]); m0 = P.m; }
+function card() { $('ruletext').innerHTML = A().card; }
+function setAct(i) { stop(); AI = i; $('act').value = i; setSet(0); marksOn = false; shownTo = -1; card(); build(L.k, L.scale); Illus.current.setSteps(caps(), 0); refit(); }
+function boot() {
+  $('act').innerHTML = ACTS.map((a, i) => `<option value="${i}">${a.menu}</option>`).join('');
+  $('act').onchange = e => setAct(+e.target.value);
+  $('newb').onclick = () => { stop(); let i; do i = Math.floor(Math.random() * A().sets.length); while (i === SI && A().sets.length > 1); setSet(i); build(L.k, L.scale); render(false, true); };
+  $('restart').onclick = () => { stop(); $('rule').hidden = true; setSet(0); marksOn = false; shownTo = -1; build(L.k, L.scale); Illus.current.go(0); };
+  Illus.pop($('ruleb'), $('rule'));
+  const Q = new URLSearchParams(location.hash.slice(1));                 // e.g. #act=2&set=1&step=8 (checks, handy links)
+  if (Q.has('act')) AI = clamp(+Q.get('act') - 1, 0, ACTS.length - 1);
+  $('act').value = AI; setSet(Q.has('set') ? clamp(+Q.get('set') - 1, 0, A().sets.length - 1) : 0); card();
+  refit = Illus.fitSvg(svg, { minPx: 14.3, onFit: ({ k, scale }) => { build(k, scale); if (Illus.current) render(false, false);
+    if (!again) for (let i = 0; i < 5 && Math.abs(svg.getBoundingClientRect().width / 1000 - svg.dataset.scale) > .001; i++) { again = true; refit(); again = false; } } });
+  Illus.stepper({ steps: caps(), start: Q.has('step') ? clamp(+Q.get('step'), 0, A().steps.length - 1) : 0, onStep: (s, p) => render(s > p, true) });
+  refit(); requestAnimationFrame(() => refit()); if (document.fonts) document.fonts.ready.then(() => { for (const q in widths) delete widths[q]; refit(); });
+}
+Illus.api = { get ACTS() { return ACTS; }, setAct, setSet: i => { stop(); setSet(i); build(L.k, L.scale); render(false, true); }, put: v => { stop(); put(v); }, marks: v => { marksOn = v; put(t); }, pm: i => { const q = PM(); if (q) q.set(i); }, pmn: () => { const q = PM(); return q ? q.n : 0; },
+  get ai() { return AI; }, get L() { return L.read; }, get k() { return L.k; }, get t() { return t; }, get T() { return tEnd(); }, get tM() { return tM(); }, get P() { return P; }, get m() { return m0; }, get playing() { return playing; }, read: () => A().read ? A().read() : null };
+
+/* ================= THE MODEL: h(t) = d + a·cos(2π(t − c)/T). Start: 0 bottom, 1 middle going up, 2 top, 3 middle going down; or the top at a given time (tp) ================= */
+let RAD = false;
+const topAt = p => p.tp !== undefined ? p.tp : [.5, .25, 0, .75][p.s] * p.T;
+const hh = (p, t) => p.d + p.a * Math.cos(2 * Math.PI * (t - topAt(p)) / p.T);
+const r1 = v => M(String(+v.toFixed(1))), r2 = v => M(String(+v.toFixed(2)));
+const TAU = 2 * Math.PI;
+function piStr(v) { for (const q of [1, 2, 3, 4, 5, 6, 8, 12]) { const n = v / Math.PI * q; if (Math.abs(n - Math.round(n)) < 1e-9) { const a = Math.round(n); return q === 1 ? (a === 1 ? 'π' : a + 'π') : F(a === 1 ? 'π' : a + 'π', q); } } return N(v); }
+const bStr = p => RAD ? piStr(TAU / p.T) : N(360 / p.T) + '°';
+const arg = p => p.tp !== undefined ? `${bStr(p)}(${I('t')} − ${N(p.tp)})` : `${bStr(p)}${I('t')}`;
+const form = p => p.tp !== undefined ? ['+', 'cos'] : [['−', 'cos'], ['+', 'sin'], ['+', 'cos'], ['−', 'sin']][p.s];
+const rhs = p => `${N(p.d)} ${form(p)[0]} ${N(p.a)}${form(p)[1]}(${arg(p)})`;
+/* h = q: the value of cos / sin, the two angles and the two times in one turn (from t = 0, or around the top for daylight) */
+function solve(p) { const [sg, fn] = form(p), c = (sg === '−' ? p.d - p.q : p.q - p.d) / p.a; let A_;
+  if (fn === 'cos') { const u = Math.acos(clamp(c, -1, 1)); A_ = p.tp !== undefined ? [-u, u] : [u, TAU - u]; } else { const u = Math.asin(clamp(c, -1, 1)); A_ = u >= 0 ? [u, Math.PI - u] : [Math.PI - u, TAU + u]; }
+  return { c, fn, ang: A_, t: A_.map(x => x / TAU * p.T + (p.tp !== undefined ? p.tp : 0)) }; }
+const angS = x => RAD ? r2(x) : r1(x * 180 / Math.PI) + '°';
+
+/* ---------- one frame for the four activities ---------- */
+const PERIODIC = {
+  phoneH: 860, hasTime: true, free: () => ['play', 'tryT', 'tryS', 'tryq'].includes(A().steps[cur()][0]), timeOn: () => has('play'), motion: ['play', 'tryT', 'tryS', 'tryq'],
+  T: p => p.tmax, tOf: (p, m) => 0, td: 1, dot: (p, i) => p.T * i / 8, nd: 9, tf: p => (topAt(p) + 3 / 8 * p.T) % p.T,
+  arrive(fwd) { const id = A().steps[cur()][0], D = A().dots(P), n = +id.slice(1);
+    if (cur() < at('p0')) return put(0);
+    if (/^p\d$/.test(id)) { if (fwd && n) { put(D[n - 1]); play(D[n], .8); } else put(D[n]); return; }
+    if (id === 'rest') { const e = D[D.length - 1]; if (fwd) { put(D[at('rest') - at('p0') - 1]); play(e, 2.2); } else put(e); return; }
+    if (id === 'curve') return put(D[D.length - 1]);
+    if (id === 'play') { put(0); if (fwd) play(); return; }
+    if (['tryT', 'tryS', 'tryq', 'sol'].includes(id)) return put(id === 'tryq' || id === 'sol' ? P.sol.t[0] < 0 ? P.sol.t[1] : P.sol.t[0] : 0);
+    put(A().tf(P)); }
+};
+const listOf = (key, list, html) => p => { const l = list(p), i = Math.max(0, l.findIndex(v => Math.abs(v - p[key]) < 1e-9)); return { html: html(p), i, n: l.length, set: j => { P[key] = l[clamp(j, 0, l.length - 1)]; fixQ(); build(L.k, L.scale); render(false, true); } }; };
+function fixQ() { if (!(P.q > P.d - P.a + 1e-9 && P.q < P.d + P.a - 1e-9)) P.q = +(P.d + P.a / 2).toFixed(1); P.sol = solve(P); }
+
+function model(o) {
+  const a = Object.assign({}, PERIODIC, o), U = o.u, TU = o.ut, rt = o.shift ? v => M(String(Math.round(v))) : r2;
+  a.sets = o.sets.map(s => { const p = Object.assign({ m: 0, tmax: o.tmax }, s); p.sol = solve(p); return p; });
+  const nd = o.first.length;                                    // dots shown one by one; the others come together in "rest"
+  a.dots = p => o.times(p);
+  a.steps = [...o.scene, ['axes', o.capAxes], ...o.first.map((c, i) => ['p' + i, c]), ['rest', o.capRest], ['curve', 'The curve through the dots'], ['play', o.capPlay],
+    ['qa', 'a = ?'], ['a', o.capA], ['qd', 'd = ?'], ['d', o.capD], ['qT', 'T = ?'], ['T', o.capT], ['b', 'b: the angle per ' + o.tu1], ...(o.shift ? [['shift', p => `The top is at day ${N(p.tp)}`]] : []), ['eq', 'The equation'],
+    ...(o.tries ? [['tryA', 'Change a (the radius)'], ['tryD', 'Change d (the centre)'], ['tryT', 'Change T (one turn)'], ['tryS', 'Change where it starts']] : []),
+    ['q', p => o.capQ(p)], ['solve', 'First find the angle'], ['sol', 'Two times in one ' + o.cyc], ['tryq', 'Your turn: another height']];
+  if (o.shift) a.steps[a.steps.length - 1][1] = 'Your turn: another day length';
+  a.lines = p => { const D = a.dots(p), s = p.sol, sh = (t, i) => `<span>${r1(t)} <span class="arr">→</span> ${r1(hh(p, t))}</span>`;
+    const ptsRows = [[`p0`, '']], rows = D.map((t, i) => [i < nd ? 'p' + i : 'rest', sh(t, i)]);
+    return [[`Dots: ${I('t')} (${TU}) → ${I('h')} (${U})`, [['p0', `<span class="pts">${rows.filter(q => has(q[0])).map(q => q[1].replace('<span>', `<span class="${cur() > shownTo && at(q[0]) === cur() ? 'in late' : ''}">`)).join('')}</span>`, 'keep']]],
+      ['Amplitude', [['qa', has('a') ? o.lineA(p) : `${I('a')} = ?`, 'dg']]], ['Midline', [['qd', has('d') ? o.lineD(p) : `${I('d')} = ?`, 'r2']]], ['Period', [['qT', has('T') ? `${I('T')} = ${o.lineT} = ${N(p.T)} ${TU}` : `${I('T')} = ?`]]],
+      [`Angle per ${o.tu1}`, [['b', `${I('b')} = ${F(RAD ? '2π' : '360°', I('T'))} = ${F(RAD ? '2π' : '360°', N(p.T))} ${RAD ? (piStr(TAU / p.T).includes('π') ? '=' : '≈') : nice(360 / p.T) ? '=' : '≈'} ${bStr(p)}`]]],
+      [o.why(p), [...(o.shift ? [['shift', `${I('t')} &nbsp;→&nbsp; ${I('t')} − ${N(p.tp)}`]] : []), ['eq', `${I('h')} = ${rhs(p)}`, 'r1 big']]],
+      [`When is ${I('h')} = ${N(p.q)} ${U}?`, [['q', `${N(p.q)} = ${rhs(p)}`], ['solve', `${s.fn}(${arg(p)}) ${E(s.c)}`], ['sol', `${arg(p)} ${!RAD && s.ang.every(x => Math.abs(x * 1800 / Math.PI - Math.round(x * 1800 / Math.PI)) < 1e-7) ? '=' : '≈'} ${angS(s.ang[0])} or ${angS(s.ang[1])}`], ['sol', `${s.t.every(x => Math.abs(x * 100 - Math.round(x * 100)) < 1e-7) ? I('t') + ' =' : I('t') + ' ≈'} ${rt(s.t[0])} or ${rt(s.t[1])} ${TU}`, 'r1']]]]; };
+  const qst = p => { const st = o.qs(p), l = []; for (let v = Math.ceil((p.d - p.a) / st + 1e-9) * st; v < p.d + p.a - 1e-9; v += st) if (v > p.d - p.a + 1e-9) l.push(+v.toFixed(4)); if (!l.some(v => Math.abs(v - p.q) < 1e-9)) { l.push(p.q); l.sort((x, y) => x - y); } return l; };
+  a.pms = { tryq: listOf('q', qst, p => `${I('h')} = ${N(p.q)} ${U}`) };
+  if (o.tries) Object.assign(a.pms, { tryA: listOf('a', p => [10, 15, 20, 25].filter(v => v < p.d), p => `${I('a')} = ${N(p.a)} m`), tryD: listOf('d', p => [15, 20, 22, 25, 30].filter(v => v > p.a), p => `${I('d')} = ${N(p.d)} m`),
+    tryT: listOf('T', () => [2, 3, 4, 5, 6, 8], p => `${I('T')} = ${N(p.T)} min`), tryS: listOf('s', () => [0, 1, 2, 3], p => ['start: bottom', 'start: middle ↑', 'start: top', 'start: middle ↓'][p.s]) });
+  const from = (x, y) => has(x) && !has(y), step = id => A().steps[cur()][0] === id, end = o.tries ? 'tryA' : 'q';
+  a.vis = { back: () => true, scene0: () => true, axes: () => has('axes'), link: () => has('axes') && !(has('q') && !has('sol')), dots: () => has('p0') && !has('tryA') && !has('q'), curve1: () => has('curve') && !has('play'), curve: () => has('play'), now: () => has('p0') && !(has('q') && !has('sol')),
+    a: () => from('a', end) || step('tryA'), d: () => from('d', end) || step('tryD'), mid: () => has('d') && !has('q'), T: () => from('T', end) || step('tryT'), q: () => has('q'), sol: () => has('sol') };
+  a.build = G => {
+    const k = L.k, p = P, ph = L.phone, top = (ph ? 248 : 72 + 22 * k), bot = 22 * k + 16 + 53 * k, nw = wid(o.ticks[o.ticks.length - 1] + '', 'sm'), lt = wid(o.tticks[o.tticks.length - 1] + '', 'sm') / 2, tx = Math.max(10 + (o.shift ? 4 : lt) + 5 * k, 8 + 13 * k), mr = ph ? 80 + tx : 14 + tx + Math.max(wid(`t (${TU})`, 'sm'), wid(`${o.qw} ${U}`, 'sm'));
+    const S = Math.min((L.H - top - bot) / o.hmax, o.sw / (o.hmax / 2)), sw = o.round ? 25 * S : 196, x0 = 16, cx = x0 + sw, tg = 6 + 10 * k, ax = cx + sw + 12 + 12 * k + nw + tg, ex = 1000 - mr, g0 = L.H - bot - Math.max(0, (L.H - top - bot - o.hmax * S) / 2), Sx = (ex - ax) / p.tmax;
+    const X = t => ax + t * Sx, Y = h => g0 - h * S, gap = ax - tg - nw - 8; L.read = { S, Sx, ax, g0, cx };
+    const C = { k, p, S, sw, cx, x0, g0, Y, ph, gap };
+    G.back = grp(); el('line', { x1: x0, y1: g0, x2: gap, y2: g0, class: 's-axis' }, G.back);
+    G.axes = grp(); for (const v of o.ticks) { if (v) el('line', { x1: ax, y1: Y(v), x2: ex, y2: Y(v), class: 'grid' }, G.axes); lab(G.axes, ax - tg, Y(v), N(v), 'sm t-muted end'); }
+    el('line', { x1: ax, y1: g0, x2: ex, y2: g0, class: 's-axis' }, G.axes);
+    el('line', { x1: ax, y1: g0, x2: ax, y2: Y(o.hmax) - 8, class: 's-axis' }, G.axes);
+    for (const v of (ph && o.tticksPh) || o.tticks) { if (v) el('line', { x1: X(v), y1: g0, x2: X(v), y2: g0 + 7 * k, class: 's-axis' }, G.axes); if (v) lab(G.axes, X(v), g0 + 20 * k, N(v), 'sm t-muted'); }
+    lab(G.axes, ax, Y(o.hmax) - 10 - 22 * k, ph ? 'h' : o.axh || `h (${U})`, 'sm t-given'); lab(G.axes, ex + tx, g0, ph ? 't' : `t (${TU})`, 'sm t-given start');
+    const us = o.drawScene(G, C);
+    const path = (a0, b0) => { const n = Math.max(60, Math.round((b0 - a0) / p.T * 72)), r = []; for (let i = 0; i <= n; i++) { const t = a0 + (b0 - a0) * i / n; r.push(`${X(t).toFixed(2)},${Y(hh(p, t)).toFixed(2)}`); } return 'M' + r.join('L'); };
+    const D = a.dots(p), dl = D[D.length - 1];
+    G.mid = grp(); const ms = o.midFrom(C); if (ms < gap) el('line', { x1: ms, y1: Y(p.d), x2: gap, y2: Y(p.d), class: 's-helper' }, G.mid); el('line', { x1: ax, y1: Y(p.d), x2: ex, y2: Y(p.d), class: 's-helper' }, G.mid);
+    G.q = grp(); const yq = Y(p.q); el('line', { x1: ax, y1: yq, x2: ex, y2: yq, class: 's-given s-thin' }, G.q); lab(G.q, ex + 8 + 13 * k, Math.min(yq, g0 - 24 * k), ph ? N(p.q) : `${N(p.q)} ${U}`, 'sm t-given start');
+    G.curve1 = grp(); el('path', { d: path(o.shift ? D[0] : 0, dl), class: 's-r1' }, G.curve1);
+    const df = el('defs', {}, svg), cp = el('clipPath', { id: 'ctrace' }, df), cr = el('rect', { x: ax - 10, y: 0, width: 10, height: L.H }, cp);
+    G.curve = grp(); const cv = el('path', { d: path(0, p.tmax), class: 's-r1' }, G.curve);
+    G.link = grp(); const l1 = el('line', { class: 's-helper' }, G.link), l2 = el('line', { class: 's-helper' }, G.link);
+    G.dots = grp(); const dots = D.map(t => el('circle', { cx: X(t), cy: Y(hh(p, t)), r: 6.5 * k, class: 'd-r1 core' }, G.dots));
+    G.now = grp(); const now = el('circle', { r: 8 * k, class: 'd-r1 core' }, G.now);
+    /* a and d on the scene (with their letters) and a again on the graph, at the first top */
+    const xb = o.bar(C), tk = 7 * k; G.a = grp(); el('path', { d: `M${xb - tk},${Y(p.d)} h${2 * tk} M${xb},${Y(p.d)} V${Y(p.d + p.a)} M${xb - tk},${Y(p.d + p.a)} h${2 * tk}`, class: 's-drag' }, G.a);
+    let tt = topAt(p) % p.T; if (X(tt) - ax < 16) tt += p.T; el('path', { d: `M${X(tt)},${Y(p.d)} V${Y(p.d + p.a)}`, class: 's-drag' }, G.a);
+    G.d = grp(); el('path', { d: `M${xb - tk},${g0} h${2 * tk} M${xb},${g0} V${Y(p.d)} M${xb - tk},${Y(p.d)} h${2 * tk}`, class: 's-r2' }, G.d);
+    o.names(G, C, xb);
+    G.T = grp(); const ty = g0 + 42 * k + 4, t0 = o.shift ? p.tp : 0; el('path', { d: `M${X(t0)},${ty - tk} v${2 * tk} M${X(t0)},${ty} H${X(t0 + p.T)} M${X(t0 + p.T)},${ty - tk} v${2 * tk}`, class: 's-given' }, G.T); const tS = `T = ${N(p.T)} ${TU}`; lab(G.T, X(t0 + p.T / 2), ty + 25 * k, wid(tS) < (X(p.tmax) - ax) ? tS : 'T', 't-given').setAttribute('x', clamp(X(t0 + p.T / 2), ax + wid(tS) / 2 + 4, 990 - wid(tS) / 2));
+    G.sol = grp(); const S2 = p.sol.t, push = Math.max(0, (wid(rt(S2[0]), 'sm') / 2 + wid(rt(S2[1]), 'sm') / 2 + 10 * k - (S2[1] - S2[0]) * Sx) / 2); for (let n = -1; n < 8; n++) S2.forEach((t, j) => { const x = t + n * p.T; if (x < -1e-9 || x > p.tmax + 1e-9) return; const z = 9 * k, main = n === 0; 
+      if (main) { el('line', { x1: X(x), y1: yq, x2: X(x), y2: g0, class: 's-helper' }, G.sol); lab(G.sol, X(x) + (j ? push : -push), g0 + 47 * k, rt(x), 'sm t-r1'); }
+      el('path', { d: `M${X(x)},${yq - z} l${z},${z} l${-z},${z} l${-z},${-z} Z`, class: 'd-drag core' }, G.sol); });
+    return t => { const h = hh(p, t), y = Y(h), id = A().steps[cur()][0], x = X(t), sx = us(t, h, y);
+      set(now, { cx: x, cy: y }); if (sx < gap) set(l1, { x1: sx, y1: y, x2: gap, y2: y }); set(l2, { x1: ax, y1: y, x2: x, y2: y });
+      const lim = has('rest') ? D.length : cur() - at('p0') + 1; dots.forEach((e, i) => e.setAttribute('display', i < lim && D[i] <= t + 1e-9 || has('curve') ? 'inline' : 'none'));
+      if (id === 'play') { cv.setAttribute('clip-path', 'url(#ctrace)'); cr.setAttribute('width', x - ax + 12); } else cv.removeAttribute('clip-path'); };
+  };
+  a.after = () => $('unit').classList.toggle('off', !has('b'));
+  a.read = () => { const n = (q, z) => +q.getAttribute(z), r = L.read, c = G.now.querySelector('circle'); return { t: (n(c, 'cx') - r.ax) / r.Sx, h: (r.g0 - n(c, 'cy')) / r.S, seat: o.seat ? o.seat(r) : null, sol: P.sol, crosses: [...G.sol.querySelectorAll('line')].map(l => [(n(l, 'x1') - r.ax) / r.Sx, (r.g0 - n(l, 'y1')) / r.S]), work: $('work').innerText }; };
+  return a;
+}
+const fits = (s, room) => wid(s) < room ? [s, ''] : wid(s, 'sm') < room ? [s, 'sm '] : wid(s[0]) < room ? [s[0], ''] : wid(s[0], 'sm') < room ? [s[0], 'sm '] : ['', ''];
+const barNames = (aS, dS) => (G, C, xb) => { const p = C.p; lab(G.a, xb + 14 * C.k, p.a * C.S < 44 * C.k ? C.Y(p.d + p.a) - 16 * C.k : C.Y(p.d + p.a / 2), C.ph ? 'a' : aS(p), 't-drag start'); lab(G.d, xb + 14 * C.k, C.Y((p.d - .7 * p.a) / 2), C.ph ? 'd' : dS(p), 't-r2 start'); };
+const half = { lineA: p => `${I('a')} = ${F('max − min', 2)} = ${F(`${N(p.d + p.a)} − ${N(p.d - p.a)}`, 2)} = ${N(p.a)}`, lineD: p => `${I('d')} = ${F('max + min', 2)} = ${F(`${N(p.d + p.a)} + ${N(p.d - p.a)}`, 2)} = ${N(p.d)}`, capA: 'a: half of top − bottom', capD: 'd: the middle height' };
+const CARD = x => `<div class="ill-formula">${I('h')} = ${I('d')} + ${I('a')} cos(${I('b')}${I('t')})</div><div class="ill-formula">${I('b')} = ${F('360°', I('T'))} &nbsp;or&nbsp; ${F('2π', I('T'))}</div><p><b>a</b> = half of top − bottom · <b>d</b> = the middle height · <b>T</b> = time for one ${x}.<br>Starts at the top: <b>+cos</b> · bottom: <b>−cos</b> · middle going up: <b>+sin</b> · middle going down: <b>−sin</b>.</p>`;
+
+const wheel = model({ id: 'wheel', menu: '1 · Ferris wheel', u: 'm', ut: 'min', tu1: 'minute', cyc: 'turn', round: true, tries: true, hmax: 55, sw: 225, tmax: 8, qw: '30.5', ticks: [0, 10, 20, 30, 40, 50], tticks: [0, 1, 2, 3, 4, 5, 6, 7, 8], qs: () => 5,
+  sets: [{ a: 20, d: 25, T: 4, s: 0, q: 30 }, { a: 20, d: 25, T: 6, s: 0, q: 35 }, { a: 15, d: 20, T: 5, s: 0, q: 25 }, { a: 25, d: 30, T: 8, s: 0, q: 40 }, { a: 15, d: 22, T: 3, s: 0, q: 22 }],
+  scene: [['wheel', 'A big wheel'], ['seat', 'One seat, at the bottom']], capAxes: 'Its height h over time t', first: ['Start: the first dot', '1/8 of a turn, next dot', '2/8 of a turn, next dot', '3/8 of a turn, next dot', 'Half a turn: the top'], capRest: 'The rest of the turn',
+  times: p => Array.from({ length: 9 }, (_, i) => p.T * i / 8), capPlay: 'Let it turn on', capA: 'a = the radius', capD: 'd = the height of the centre', capT: 'T = one full turn', lineA: p => `${I('a')} = radius = ${N(p.a)} m`, lineD: p => `${I('d')} = centre height = ${N(p.d)} m`, lineT: 'one turn',
+  why: p => ['Starts at the bottom: −cos', 'Starts in the middle, going up: +sin', 'Starts at the top: +cos', 'Starts in the middle, going down: −sin'][p.s], capQ: p => `When is the seat ${N(p.q)} m high?`, card: CARD('turn'),
+  midFrom: C => C.cx, bar: C => C.cx,
+  names(G, C, xb) { const { k, p, S } = C, w = (y) => Math.sqrt(Math.max(0, p.a * p.a - y * y)) * S - 26 * k; let [s, c] = fits(`a = ${N(p.a)} m`, w(p.a / 2 + 12 * k / S)); lab(G.a, xb - 13 * k, C.Y(p.d + p.a / 2), s, c + 't-drag end'); [s, c] = fits(`d = ${N(p.d)} m`, w(p.a / 2 + 12 * k / S)); lab(G.d, xb + 13 * k, C.Y(p.d - p.a / 2), s, c + 't-r2 start'); },
+  drawScene(G, C) { const { k, p, S, cx, Y } = C, R = p.a * S, cy = Y(p.d);
+    G.scene0 = grp(); el('path', { d: `M${cx},${cy} V${C.g0} M${cx - 34},${C.g0} h68`, class: 's-given' }, G.scene0); el('circle', { cx, cy, r: R, class: 's-given' }, G.scene0); el('circle', { cx, cy, r: 8 * k, class: 'd-given' }, G.scene0);
+    const others = Array.from({ length: 7 }, () => el('circle', { r: 7 * k, class: 'd-seat' }, G.scene0));
+    G.seat = grp(); const arm = el('line', { x1: cx, y1: cy, class: 's-r1' }, G.seat), st = el('circle', { r: 11 * k, class: 'd-r1 core' }, G.seat);
+    return t => { const th = TAU * (t - topAt(p)) / p.T, pos = q => [cx - R * Math.sin(q), cy - R * Math.cos(q)], [x, y] = pos(th); others.forEach((e, i) => { const [u, v] = pos(th + (i + 1) * TAU / 8); e.setAttribute('cx', u); e.setAttribute('cy', v); }); set(arm, { x2: x, y2: y }); set(st, { cx: x, cy: y }); return x + 13 * k; }; },
+  seat: r => (r.g0 - +G.seat.querySelector('circle').getAttribute('cy')) / r.S, speed: () => .8
+});
+wheel.tf = p => (topAt(p) + p.T - p.T / 8) % p.T;                         // arm at the upper right: the a and d letters stay clear
+
+const tides = model(Object.assign({ id: 'tides', menu: '2 · Tides in a harbour', u: 'm', ut: 'h', tu1: 'hour', cyc: 'tide', hmax: 8, sw: 999, tmax: 24, qw: '3.25', ticks: [0, 2, 4, 6, 8], tticks: [0, 4, 8, 12, 16, 20, 24], qs: () => .5,
+  sets: [{ a: 2, d: 4, T: 12.4, s: 2, q: 3 }, { a: 1.5, d: 3.5, T: 12.4, s: 2, q: 3 }, { a: 2.5, d: 4.5, T: 12.4, s: 0, q: 4 }, { a: 1, d: 3, T: 12.4, s: 0, q: 3.5 }, { a: 1.5, d: 2.5, T: 24, s: 2, q: 2 }],
+  scene: [['har', 'A harbour: the water goes up, down']], capAxes: 'Water height h over time t', first: ['Start: the first dot', 'A quarter later, next dot', 'Another quarter, next dot'], capRest: 'Until the same tide again', times: p => [0, 1, 2, 3, 4].map(i => p.T * i / 4),
+  capPlay: 'One whole day', capT: 'T = from top to top', lineT: 'one tide', why: p => p.s === 2 ? 'Starts at high tide: +cos' : 'Starts at low tide: −cos', capQ: p => `When is the water ${N(p.q)} m high?`, card: CARD('tide'),
+  midFrom: C => C.cx + .28 * C.sw, bar: C => C.cx + .28 * C.sw, names: barNames(p => `a = ${N(p.a)} m`, p => `d = ${N(p.d)} m`), seat: r => (r.g0 - +G.scene0.querySelector('rect').getAttribute('y')) / r.S, speed: () => 2.6,
+  drawScene(G, C) { const { k, sw, x0, g0, Y } = C, w = sw * 1.02; G.scene0 = grp(); const wt = el('rect', { x: x0, width: w, class: 'water' }, G.scene0), sl = el('line', { x1: x0, x2: x0 + w, class: 's-water s-thin' }, G.scene0); el('path', { d: `M${x0 + w},${g0} V${Y(7.4)} h${18}`, class: 's-given', 'stroke-linejoin': 'round' }, G.scene0);
+    const boat = el('g', {}, G.scene0), bx = x0 + w * .46; el('path', { d: `M${bx - 52},-12 h104 l-18,26 h-68 Z`, class: 'hull' }, boat); el('path', { d: `M${bx},-12 v-62 M${bx + 5},-70 l34,44 h-34 Z`, class: 's-axis rnd' }, boat);
+    return (t, h, y) => { set(wt, { y, height: g0 - y }); set(sl, { y1: y, y2: y }); boat.setAttribute('transform', `translate(0 ${y})`); return x0 + w + 2; }; } }, half));
+
+const spring = model(Object.assign({ id: 'spring', menu: '3 · Weight on a spring', u: 'cm', ut: 's', tu1: 'second', cyc: 'bounce', hmax: 60, sw: 999, tmax: 4, qw: '32.5', ticks: [0, 10, 20, 30, 40, 50, 60], tticks: [0, .5, 1, 1.5, 2, 2.5, 3, 3.5, 4], tticksPh: [0, 1, 2, 3, 4], qs: () => 2.5,
+  sets: [{ a: 10, d: 30, T: 2, s: 2, q: 35 }, { a: 8, d: 25, T: 1.6, s: 2, q: 29 }, { a: 12, d: 30, T: 3, s: 0, q: 36 }, { a: 10, d: 25, T: 2.5, s: 2, q: 20 }, { a: 15, d: 30, T: 4, s: 0, q: 37.5 }],
+  scene: [['sp', 'A weight on a spring']], capAxes: 'Its height h over time t', first: ['Let go: the first dot', 'A quarter later, next dot', 'Another quarter, next dot'], capRest: 'Back where it started', times: p => [0, 1, 2, 3, 4].map(i => p.T * i / 4),
+  capPlay: 'It bounces on', capT: 'T = one full bounce', lineT: 'one bounce', why: p => p.s === 2 ? 'Starts at the top: +cos' : 'Starts at the bottom: −cos', capQ: p => `When is it ${N(p.q)} cm high?`, card: CARD('bounce'),
+  midFrom: C => C.cx + .12 * C.sw, bar: C => C.cx + .12 * C.sw, names: barNames(p => `a = ${N(p.a)} cm`, p => `d = ${N(p.d)} cm`), seat: r => (r.g0 - (+G.scene0.querySelector('.mass').getAttribute('y') + +G.scene0.querySelector('.mass').getAttribute('height') / 2)) / r.S, speed: () => 1,
+  drawScene(G, C) { const { k, sw, x0, Y } = C, mx = x0 + sw * .55, top = Y(58), mh = 44, mw = 70; G.scene0 = grp(); el('path', { d: `M${mx - 80},${top} h160`, class: 's-given' }, G.scene0); const sp = el('path', { class: 's-spring' }, G.scene0), ms = el('rect', { x: mx - mw / 2, width: mw, height: mh, rx: 8, class: 'mass' }, G.scene0);
+    return (t, h, y) => { const b = y - mh / 2, n = 9, a0 = top + 12, b0 = b - 12; let d = `M${mx},${top} V${a0}`; for (let i = 0; i < n * 2; i++) d += ` L${mx + (i % 2 ? -22 : 22)},${a0 + (b0 - a0) * (i + .5) / (n * 2)}`; sp.setAttribute('d', d + ` L${mx},${b0} V${b}`); ms.setAttribute('y', b); return mx + mw / 2 + 4; }; } }, half));
+
+const daylight = model(Object.assign({ id: 'day', menu: '4 · Hours of daylight', td: 0, axh: 'h (hours)', u: 'h', ut: 'days', tu1: 'day', cyc: 'year', shift: true, hmax: 24, sw: 999, tmax: 730, qw: '14.5', ticks: [0, 6, 12, 18, 24], tticks: [0, 100, 200, 300, 400, 500, 600, 700], tticksPh: [0, 200, 400, 600], qs: p => p.a < 2 ? .5 : 1,
+  sets: [{ city: 'London', a: 4.4, d: 12.2, T: 365, tp: 172, q: 14 }, { city: 'Hanoi', a: 1.25, d: 12.15, T: 365, tp: 172, q: 13 }, { city: 'Paris', a: 4, d: 12.2, T: 365, tp: 172, q: 15 }, { city: 'Helsinki', a: 6.5, d: 12.4, T: 365, tp: 172, q: 16 }, { city: 'Sydney', a: 2.25, d: 12.15, T: 365, tp: 355, q: 13 }],
+  scene: [['col', p => `${p.city}: one day, 24 hours`]], capAxes: 'Hours of light h, day t', first: [p => `Day ${N(dayPts(p)[0])}: the first dot`, p => `Day ${N(dayPts(p)[1])}: next dot`, p => `Day ${N(dayPts(p)[2])}: next dot`], capRest: 'One year later, the same', times: p => dayPts(p),
+  capPlay: 'Two years', capT: 'T = one year', lineT: 'one year', why: p => `Top at day ${N(p.tp)}: cos, moved right`, capQ: p => `Which days have ${N(p.q)} h?`, midFrom: C => C.cx + .1 * C.sw, bar: C => C.cx + .1 * C.sw, names: barNames(p => `a = ${N(p.a)} h`, p => `d = ${N(p.d)} h`),
+  card: `<div class="ill-formula">${I('h')} = ${I('d')} + ${I('a')} cos(${I('b')}(${I('t')} − ${I('c')}))</div><div class="ill-formula">${I('b')} = ${F('360°', 365)} &nbsp;or&nbsp; ${F('2π', 365)}</div><p><b>c</b> = the day with the most light (the top of the curve). cos starts at its top, so we move it right by c.</p>`,
+  seat: r => (r.g0 - +G.scene0.querySelector('.sunbar').getAttribute('y')) / r.S, speed: () => 85,
+  drawScene(G, C) { const { k, sw, x0, g0, Y } = C, bx = x0 + sw * .28, bw = sw * .46; G.scene0 = grp(); el('rect', { x: bx, y: Y(24), width: bw, height: g0 - Y(24), class: 'night' }, G.scene0); const s = el('rect', { x: bx, width: bw, class: 'sunbar' }, G.scene0); el('rect', { x: bx, y: Y(24), width: bw, height: g0 - Y(24), class: 's-axis', fill: 'none' }, G.scene0);
+    el('circle', { cx: bx + bw / 2, cy: Y(2.6), r: 17, class: 'sunball' }, G.scene0); el('path', { d: `M${bx + bw / 2 + 6},${Y(21.6) - 16} a17,17 0 1 0 10,24 a14,14 0 0 1 -10,-24 Z`, class: 'moon' }, G.scene0);
+    return (t, h, y) => { set(s, { y, height: g0 - y }); return bx + bw + 4; }; } }, half));
+function dayPts() { return [81, 172, 263, 355, 446]; }                  // spring, June, autumn, December, spring again
+const ACTS = [wheel, tides, spring, daylight];
+const ub = [...$('unit').querySelectorAll('button')], setRad = v => { RAD = v; ub.forEach(b => b.setAttribute('aria-pressed', String((b.dataset.u === 'rad') === RAD))); fitKey = ''; work(); };
+ub.forEach(b => b.onclick = () => setRad(b.dataset.u === 'rad')); Illus.api.setRad = setRad;
+
+boot();
+}
+</script>
+</body>
+</html>

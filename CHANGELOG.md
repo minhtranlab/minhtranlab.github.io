@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-15
+- New illustration Ferris wheel and periodic models (#17): the wheel and its height–time graph share one height scale; dots one per Next, curve after; a = ?, d = ?, T = ?, b, the equation; −/+ on radius, centre, time per turn and start position; “when is it 30 m high?” with both times; also tides, spring, hours of daylight (London, Hanoi, Paris, Helsinki, Sydney); degrees / radians.
 - New illustration Related rates (#16): ladder on a wall, shadow under a lamp (two separate questions: ds/dt and the tip dT/dt), water into a cone, ripple, balloon. Play / Pause + time slider; Next freezes the scene at the moment in the question; the working builds on the right; the rate is an arrow (or the rolled-out edge) whose size is the rate; −/+ on the moment; dots after equal times (off by default).
 
 ## 2026-12-09
