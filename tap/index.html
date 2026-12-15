@@ -171,7 +171,7 @@ function dayLabel(s) { if (!s) return ''; const [y,m,d] = s.split('-').map(Numbe
 function shortDay(s) { if (!s) return ''; const p = s.split('-'); return +p[2] + '/' + +p[1]; }
 
 const IMGBASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
-const IMG = {"floor_press":"Dumbbell_Floor_Press","row_1tay":"One-Arm_Dumbbell_Row","row_2tay":"Bent_Over_Two-Dumbbell_Row_With_Palms_In","shoulder_press":"Dumbbell_Shoulder_Press","pushup_ghe":"Incline_Push-Up","rear_delt_ngoi":"Seated_Bent-Over_Rear_Delt_Raise","band_pull_apart":"Band_Pull_Apart","dead_bug":"Dead_Bug","side_plank":"Side_Bridge","plank":"Plank","goblet_squat":"Goblet_Squat","squat_2ta":"Dumbbell_Squat","rdl":"Stiff-Legged_Dumbbell_Deadlift","rdl_1chan":"Kettlebell_One-Legged_Deadlift","glute_bridge":"Butt_Lift_Bridge","glute_bridge_1chan":"Single_Leg_Glute_Bridge","split_squat":"Split_Squats","reverse_lunge":"Dumbbell_Rear_Lunge","calf_raise":"Calf_Raise_On_A_Dumbbell","gian_co_thang":"Side_Neck_Stretch","gian_nguc_day":"Chest_And_Front_Of_Shoulder_Stretch","tu_the_em_be":"Childs_Pose","gian_gap_hong":"Kneeling_Hip_Flexor","gian_dui_sau":"Hamstring_Stretch","gian_bap_chan":"Calf_Stretch_Hands_Against_Wall","meo_bo":"Cat_Stretch","foam_bap_chan":"Calves-SMR","foam_dui":"Quadriceps-SMR","bong_mong":"Piriformis-SMR","foam_lung_tren":"Rhomboids-SMR","gian_mong":"IT_Band_and_Glute_Stretch"};
+const IMG = {"floor_press":"Dumbbell_Floor_Press","row_1tay":"One-Arm_Dumbbell_Row","row_2tay":"Bent_Over_Two-Dumbbell_Row_With_Palms_In","shoulder_press":"Dumbbell_Shoulder_Press","pushup_ghe":"Incline_Push-Up","rear_delt_ngoi":"Seated_Bent-Over_Rear_Delt_Raise","band_pull_apart":"Band_Pull_Apart","dead_bug":"Dead_Bug","side_plank":"Side_Bridge","plank":"Plank","goblet_squat":"Goblet_Squat","squat_2ta":"Dumbbell_Squat","rdl":"Stiff-Legged_Dumbbell_Deadlift","rdl_1chan":"Kettlebell_One-Legged_Deadlift","glute_bridge":"Butt_Lift_Bridge","glute_bridge_1chan":"Single_Leg_Glute_Bridge","split_squat":"Dumbbell_Lunges","reverse_lunge":"Dumbbell_Rear_Lunge","calf_raise":"Standing_Dumbbell_Calf_Raise","gian_co_thang":"Side_Neck_Stretch","gian_nguc_day":"Chest_And_Front_Of_Shoulder_Stretch","tu_the_em_be":"Childs_Pose","gian_gap_hong":"Kneeling_Hip_Flexor","gian_dui_sau":"Hamstring_Stretch","gian_bap_chan":"Calf_Stretch_Hands_Against_Wall","meo_bo":"Cat_Stretch","foam_bap_chan":"Calves-SMR","foam_dui":"Quadriceps-SMR","bong_mong":"Piriformis-SMR","foam_lung_tren":"Rhomboids-SMR","gian_mong":"IT_Band_and_Glute_Stretch"};
 const imgs = id => IMG[id] ? [IMGBASE + IMG[id] + '/0.jpg', IMGBASE + IMG[id] + '/1.jpg'] : null;
 const PRE = [];
 function preload(ids) { ids.forEach(id => (imgs(id) || []).forEach(u => { if (PRE.some(i => i.src === u)) return; const i = new Image(); i.decoding = 'async'; i.src = u; PRE.push(i); })); }
@@ -329,10 +329,20 @@ function vToday() {
 }
 
 /* ---------------- Lịch ---------------- */
+async function fetchCal() {
+  for (let i = 0; i < 3; i++) {
+    try { CAL = await call('calendar', {}); store.set('tap_cal', CAL); return true; }
+    catch (e) { await new Promise(r => setTimeout(r, 1500)); }
+  }
+  return false;
+}
 async function openCal() {
+  if (!CAL) CAL = store.get('tap_cal', null);
   V = 'cal'; render(); window.scrollTo(0, 0);
-  try { CAL = await call('calendar', {}); } catch (e) { toast('Không tải được lịch'); }
-  if (V === 'cal') { render(); const n = document.querySelector('.dy.now'); if (n) n.scrollIntoView({block: 'center'}); }
+  const n0 = document.querySelector('.dy.now'); if (n0) n0.scrollIntoView({block: 'center'});
+  const ok = await fetchCal();
+  if (!ok && !CAL) toast('Chưa tải được lịch, mạng đang chậm. Thử lại sau ít phút.');
+  if (V === 'cal' && ok) { render(); const n = document.querySelector('.dy.now'); if (n) n.scrollIntoView({block: 'center'}); }
 }
 function dayStatus(d) {
   const past = d.ngay < CAL.today, today = d.ngay === CAL.today;
@@ -453,31 +463,44 @@ function saveSet() {
   const target = nsNext ? (nsNext.kd ? 'Khởi động' : 'Set ' + nsNext.set_so) : ne.ten;
   const restSec = ns.kd ? 45 : it.nghi_giay;
   openWork(ni);
-  startRest(restSec, target, nsNext ? (W.kg ? W.kg + ' kg × ' : '') + W.rep : (nit.so_set + ' set · ' + kgText(nit.kg, ne)));
+  startRest(restSec, target, nsNext ? (W.kg ? W.kg + ' kg × ' : '') + W.rep : (nit.so_set + ' set · ' + kgText(nit.kg, ne)), nit.ex_id);
 }
 
 /* ---------------- Đồng hồ nghỉ ---------------- */
 let RT = null;
-function startRest(sec, title, detail) {
-  const ov = $('ov'); RT = {end: Date.now() + sec * 1000, total: sec, title, detail, rang: false};
-  ov.className = 'ov'; ov.hidden = false; drawRest(); clearInterval(RT.h); RT.h = setInterval(drawRest, 250);
+function startRest(sec, title, detail, exId) {
+  const ov = $('ov'); clearInterval(RT && RT.h);
+  RT = {end: Date.now() + sec * 1000, total: sec, title, detail, ex: exId, rang: false};
+  ov.className = 'ov'; ov.hidden = false;
+  const e = ex(exId), r = 110, c = 2 * Math.PI * r;
+  ov.innerHTML = `<div class="wrap" style="padding-bottom:20px">
+    <div class="lbl" id="rt_lbl" style="text-align:center;margin-top:16px">Nghỉ</div>
+    <div class="ring" style="width:min(56vw,210px);margin:8px auto 14px"><svg viewBox="0 0 250 250"><circle cx="125" cy="125" r="${r}" fill="none" stroke="#eee" stroke-width="14"/>
+      <circle id="rt_ring" cx="125" cy="125" r="${r}" fill="none" stroke="var(--red)" stroke-width="14" stroke-dasharray="${c}" stroke-dashoffset="0" transform="rotate(-90 125 125)"/></svg>
+      <div class="t"><span id="rt_t">0:00</span><small id="rt_tot"></small></div></div>
+    <div class="next"><div class="lbl" style="margin:0">Tiếp theo</div><b>${esc(title)}</b><span>${esc(detail)}</span></div>
+    ${picsHtml(exId)}
+    <div class="two" style="margin-top:8px"><button class="btn ghost" data-info="${esc(exId)}" style="min-height:48px;font-size:16px">ⓘ Cách làm</button>
+    ${e.video_url ? `<a class="btn ghost" href="${esc(e.video_url)}" target="_blank" rel="noopener" style="min-height:48px;font-size:16px;text-decoration:none">▶ Video</a>` : ''}</div>
+  </div>
+  <div style="padding:10px 16px calc(14px + env(safe-area-inset-bottom))"><div style="max-width:520px;margin:auto" class="two" id="rt_btns"></div></div>`;
+  drawRest(); RT.h = setInterval(drawRest, 250);
 }
 function drawRest() {
   if (!RT) return;
-  const left = Math.max(0, Math.ceil((RT.end - Date.now()) / 1000)), r = 110, c = 2 * Math.PI * r, frac = RT.total ? left / RT.total : 0;
-  const mm = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+  const left = Math.max(0, Math.ceil((RT.end - Date.now()) / 1000)), c = 2 * Math.PI * 110, frac = RT.total ? left / RT.total : 0;
   const ov = $('ov');
+  $('rt_t').textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+  $('rt_tot').textContent = '/ ' + Math.floor(RT.total / 60) + ':' + String(RT.total % 60).padStart(2, '0');
+  $('rt_ring').setAttribute('stroke-dashoffset', c * (1 - frac));
+  const state = left ? 'run' : 'end';
+  if (RT.state !== state) {
+    RT.state = state;
+    $('rt_lbl').textContent = left ? 'Nghỉ' : 'Vào set';
+    $('rt_btns').innerHTML = left ? '<button class="btn ghost" data-act="r+15">+15 giây</button><button class="btn" data-act="rskip">Bỏ qua</button>'
+      : '<button class="btn ghost" data-act="rskip" style="border-color:#fff;background:transparent;color:#fff">Vào set</button>';
+  }
   if (left === 0 && !RT.rang) { RT.rang = true; ov.classList.add('end'); beep(3); setTimeout(() => speak('Hết giờ nghỉ. ' + RT.title), 900); }
-  ov.innerHTML = `<div class="wrap" style="padding-bottom:20px">
-    <div class="lbl" style="text-align:center;margin-top:20px">${left ? 'Nghỉ' : 'Vào set'}</div>
-    <div class="ring"><svg viewBox="0 0 250 250"><circle cx="125" cy="125" r="${r}" fill="none" stroke="#eee" stroke-width="14"/>
-      <circle cx="125" cy="125" r="${r}" fill="none" stroke="${left ? 'var(--red)' : '#fff'}" stroke-width="14" stroke-linecap="butt" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - frac)}" transform="rotate(-90 125 125)"/></svg>
-      <div class="t">${mm}<small>/ ${Math.floor(RT.total / 60)}:${String(RT.total % 60).padStart(2, '0')}</small></div></div>
-    <div class="next"><div class="lbl" style="margin:0">Tiếp theo</div><b>${esc(RT.title)}</b><span>${esc(RT.detail)}</span></div>
-  </div>
-  <div style="padding:10px 16px calc(14px + env(safe-area-inset-bottom))"><div style="max-width:520px;margin:auto" class="two">
-    ${left ? `<button class="btn ghost" data-act="r+15">+15 giây</button><button class="btn" data-act="rskip">Bỏ qua</button>` : `<button class="btn ghost" data-act="rskip" style="border-color:#fff;background:transparent;color:#fff">Vào set</button>`}
-  </div></div>`;
 }
 function endRest() { if (!RT) return; clearInterval(RT.h); RT = null; $('ov').hidden = true; $('ov').className = 'ov'; }
 
@@ -717,7 +740,7 @@ document.addEventListener('click', async ev => {
     case 'info': return openInfo(B.session.items[W.i].ex_id);
     case 'pics': { const id = B.session.items[W.i].ex_id; return sheet('<h2>' + esc(ex(id).ten) + '</h2>' + picsHtml(id) + '<div class="credit">Ảnh: Free Exercise DB. Ảnh chụp ở phòng gym, dụng cụ có thể khác, tư thế giống.</div>'); }
     case 'sayinfo': return speak(infoText(ex(d.id)));
-    case 'r+15': RT.end += 15000; RT.total += 15; return drawRest();
+    case 'r+15': RT.end += 15000; RT.total += 15; RT.state = ''; $('ov').classList.remove('end'); RT.rang = false; return drawRest();
     case 'rskip': return endRest();
     case 'ekg-': case 'ekg+': { const L = B.kgList, i = Math.max(0, L.indexOf(ED.kg)); ED.kg = L[Math.max(0, Math.min(L.length - 1, i + (d.act === 'ekg+' ? 1 : -1)))]; return drawEdit(); }
     case 'erep-': case 'erep+': { const st = ex(ED.ex_id).kieu === 'giay' ? 5 : 1; ED.rep = Math.max(0, ED.rep + (d.act === 'erep+' ? st : -st)); return drawEdit(); }
@@ -757,6 +780,7 @@ async function load() {
     store.set('tap_boot', B);
     preload(B.session.items.map(it => it.ex_id));
     setTimeout(() => preload(Object.values(B.routines).flatMap(r => r.items.map(x => x.ex_id))), 3000);
+    setTimeout(fetchCal, 1500);
     V = 'today'; render();
   } catch (e) {
     if (!KEY || e.auth) return askKey(e.auth);
