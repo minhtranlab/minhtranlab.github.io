@@ -56,6 +56,17 @@
   .d-helper { fill: var(--helper); } .f-none { fill: none; }
   @media (max-width: 600px) { .mo-row { flex-wrap: wrap; } .mo-row .grp.time { flex: 1 1 100%; } #play { min-width: 88px; } .pm button { width: 40px; } .pm b { font-size: 1rem; min-width: 5em; } .ill-at.tr { top: 6px; } }
   @media (prefers-reduced-motion: reduce) { .ill-work .in { animation: none; } .g, .g.no { transition: none; } }
+  /* problem statement (#20): prose lines at the top of the right column, one per Next */
+  .ill-work .mth.st { font-family: inherit; font-weight: 500; font-size: max(12px, calc(clamp(13.5px, 1.15vw, 16px) * (.35 + .65 * var(--wf, 1)))); line-height: 1.32; }
+  .ill-work .mth.st b { color: var(--given); font-weight: 800; white-space: nowrap; }
+  /* Your numbers card (#20) */
+  #yours .card { width: min(420px, 92vw); }
+  #yform .yf { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0 0 10px; font-weight: 700; }
+  #yform input, #yform select { width: 9.5em; min-height: 40px; font: inherit; font-size: 1.05rem; padding: 4px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; }
+  #yform .yerr { min-height: 1.4em; margin: 4px 0 10px; color: var(--accent); font-weight: 700; }
+  #yform button { width: 100%; }
+  .ill-tools #yourb.off { display: none; }
+  @media (max-width: 1440px) { .ill-bar:has(#yourb:not(.off)) .ill-title .tail { display: none; } }
   .pm b { min-width: 6em; }
   .ill-bar select#mode { font-weight: 800; }
   .s-edge { stroke: var(--given); stroke-width: calc(3px * var(--k)); stroke-linejoin: round; stroke-linecap: round; }
@@ -76,6 +87,7 @@
     <select class="ill-select" id="mode" aria-label="Surface area or volume"><option value="0">Surface area</option><option value="1">Volume</option></select>
     <div class="ill-tools">
       <button class="ill-btn" id="ruleb">The rule</button>
+      <button class="ill-btn off" id="yourb">Your numbers</button>
       <button class="ill-btn" id="newb">New numbers</button>
       <button class="ill-btn" id="restart">Home</button>
     </div>
@@ -92,6 +104,7 @@
 
     </div>
     <aside class="ill-side" id="side" aria-label="Working"><ol class="ill-work" id="work" aria-live="polite"></ol><div class="wm-box" aria-hidden="true"><ol class="ill-work" id="workm"></ol></div></aside>
+    <div class="ill-pop" id="yours" hidden><div class="card"><button class="x" aria-label="Close" type="button">×</button><h2>Your numbers</h2><form id="yform" novalidate></form></div></div>
     <div class="ill-pop" id="rule" hidden><div class="card"><button class="x" aria-label="Close">×</button><h2>The rule</h2><div id="ruletext"></div></div></div>
   </div>
 
@@ -173,7 +186,7 @@ function fitWork() {
   const key = h + '|' + side.clientWidth + 'x' + side.clientHeight; if (key === fitKey) return; fitKey = key;
   mm.innerHTML = h; let wf = 1; side.style.setProperty('--wf', wf);
   const room = side.clientHeight - 30, wide = () => [...mm.querySelectorAll('li')].some(li => li.scrollWidth > li.clientWidth + 1);
-  while ((mm.offsetHeight > room || wide()) && wf > .62) { wf -= .02; side.style.setProperty('--wf', wf.toFixed(2)); }
+  while ((mm.offsetHeight > room || wide()) && wf > .56) { wf -= .02; side.style.setProperty('--wf', wf.toFixed(2)); }
 }
 function work() { fitWork(); const h = workHtml(); if ($('work').innerHTML !== h) $('work').innerHTML = h; shownTo = cur(); }
 
@@ -211,15 +224,25 @@ function rebuild() { build(L.k, L.scale); render(false, false); }
 /* ---------- menu, New numbers, Home, The rule, start ---------- */
 function setSet(i) { SI = i; P = Object.assign({}, A().sets[i]); m0 = P.m; }
 function card() { $('ruletext').innerHTML = A().card; }
-function setAct(i) { stop(); AI = i; MENU.sync(i); setSet(0); marksOn = false; shownTo = -1; card(); build(L.k, L.scale); Illus.current.setSteps(caps(), 0); refit(); }
+/* "Your numbers" (Minh 16/12/2026): A().yours = { fields: [{ key, label, get(P), opts?: [[value, text]] }], apply(values) → a new set, or a message }.
+   The button shows only where the activity has it; Go starts the activity again from step 1 with those numbers (the scale is worked out once, so nothing moves inside the activity). */
+function yoursBtn() { $('yourb').classList.toggle('off', !A().yours); $('yours').hidden = true; }
+function yoursForm() { const y = A().yours; if (!y) return; const v = x => +(+x).toFixed(4);
+  $('yform').innerHTML = y.fields.map(f => `<label class="yf"><span>${f.label}</span>${f.opts ? `<select name="${f.key}" class="ill-select">${f.opts.map(o => `<option value="${o[0]}"${o[0] == f.get(P) ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>` : `<input name="${f.key}" type="number" inputmode="decimal" step="any" value="${v(f.get(P))}">`}</label>`).join('') + '<p class="yerr" id="yerr" aria-live="polite"></p><button class="ill-btn next" type="submit">Go →</button>'; }
+function yoursGo(e) { e.preventDefault(); const y = A().yours, vals = {};
+  for (const f of y.fields) { const x = parseFloat($('yform').elements[f.key].value); if (!isFinite(x)) { $('yerr').textContent = 'Type a number in every box.'; return; } vals[f.key] = x; }
+  const r = y.apply(vals); if (typeof r === 'string') { $('yerr').textContent = r; return; }
+  stop(); $('yours').hidden = true; P = r; m0 = P.m || 0; marksOn = false; shownTo = -1; fitKey = ''; build(L.k, L.scale); Illus.current.go(0); render(false, true); }
+function setAct(i) { stop(); AI = i; MENU.sync(i); setSet(0); marksOn = false; shownTo = -1; card(); yoursBtn(); build(L.k, L.scale); Illus.current.setSteps(caps(), 0); refit(); }
 function boot() {
   MENU.fill();
   $('newb').onclick = () => { stop(); let i; do i = Math.floor(Math.random() * A().sets.length); while (i === SI && A().sets.length > 1); setSet(i); build(L.k, L.scale); render(false, true); };
   $('restart').onclick = () => { stop(); $('rule').hidden = true; setSet(0); marksOn = false; shownTo = -1; build(L.k, L.scale); Illus.current.go(0); };
   Illus.pop($('ruleb'), $('rule'));
+  $('yourb').addEventListener('click', yoursForm); Illus.pop($('yourb'), $('yours')); $('yform').onsubmit = yoursGo;
   const Q = new URLSearchParams(location.hash.slice(1));                 // e.g. #act=2&set=1&step=8 (checks, handy links)
   if (Q.has('act')) AI = clamp(+Q.get('act') - 1, 0, ACTS.length - 1);
-  MENU.sync(AI); setSet(Q.has('set') ? clamp(+Q.get('set') - 1, 0, A().sets.length - 1) : 0); card();
+  MENU.sync(AI); setSet(Q.has('set') ? clamp(+Q.get('set') - 1, 0, A().sets.length - 1) : 0); card(); yoursBtn();
   refit = Illus.fitSvg(svg, { minPx: 14.3, onFit: ({ k, scale }) => { build(k, scale); if (Illus.current) render(false, false);
     if (!again) for (let i = 0; i < 5 && Math.abs(svg.getBoundingClientRect().width / 1000 - svg.dataset.scale) > .001; i++) { again = true; refit(); again = false; } } });
   Illus.stepper({ steps: caps(), start: Q.has('step') ? clamp(+Q.get('step'), 0, A().steps.length - 1) : 0, onStep: (s, p) => render(s > p, true) });
@@ -274,11 +297,15 @@ const combos = ls => Object.entries(ls).reduce((r, [k, l]) => r.flatMap(p => l.m
 function act(o) {
   const a = Object.assign({ hasTime: false, free: () => false, phoneH: 860, T: () => o.moves.length, tOf: () => 0 }, o); a.motion = o.moves; a.range = id => { const i = o.moves.indexOf(id); return [i, i + 1]; }; a.sets = o.sets.map(s => Object.assign({ m: 0 }, s));
   a.pms = {}; for (const k in o.lists) { a.steps.push(['try_' + k, `Your turn: change ${k}`]);
-    a.pms['try_' + k] = p => { const l = o.lists[k].filter(v => !o.ok || o.ok(Object.assign({}, p, { [k]: v }))), i = Math.max(0, l.findIndex(v => v === p[k])); return { html: `${I(k)} = ${N(p[k])} cm`, i, n: l.length, set: j => { P[k] = l[clamp(j, 0, l.length - 1)]; build(L.k, L.scale); render(false, false); } }; }; }
+    a.pms['try_' + k] = p => { const l = (p.yours ? [...new Set([...o.lists[k], p[k]])].sort((x, y) => x - y) : o.lists[k]).filter(v => p.yours ? yoursOk(Object.assign({}, p, { [k]: v })) : !o.ok || o.ok(Object.assign({}, p, { [k]: v }))), i = Math.max(0, l.findIndex(v => v === p[k])); return { html: `${I(k)} = ${N(p[k])} cm`, i, n: l.length, set: j => { P[k] = l[clamp(j, 0, l.length - 1)]; build(L.k, L.scale); render(false, false); } }; }; }
   a.arrive = fwd => { const id = a.steps[cur()][0], n = o.moves.filter(has).length; if (fwd && o.moves.includes(id)) { put(n - 1); play(n, (o.secs || {})[id] || 1.1); } else put(n); };
   return a;
 }
-const box = (o, ext) => { const c = combos(o.lists).filter(p => !o.ok || o.ok(p)).map(ext); return [0, 1, 2, 3].map(i => Math.max(...c.map(e => e[i]))); };      // the biggest left, right, up, down of all −/+ values → one fixed scale
+/* the sizes the scale must fit: every −/+ combination, or (numbers typed with "Your numbers") those numbers and each −/+ step away from them */
+const yoursOk = p => Object.keys(p).every(k => typeof p[k] !== 'number' || k === 'm' || p[k] > 0) && !(p.R !== undefined && p.r !== undefined && !(p.R > p.r));
+function pset(o) { if (!(P && P.yours)) return combos(o.lists).filter(p => !o.ok || o.ok(p)); const r = [P];
+  for (const k in o.lists) for (const v of new Set([...o.lists[k], P[k]])) { const q = Object.assign({}, P, { [k]: v }); if (yoursOk(q)) r.push(q); } return r; }
+const box = (o, ext) => { const c = pset(o).map(ext); return [0, 1, 2, 3].map(i => Math.max(...c.map(e => e[i]))); };      // the biggest left, right, up, down of all −/+ values → one fixed scale
 function frame(o, ext, ax, ay, pad = [30, 30, 30, 30]) { const [l, r, u, d] = box(o, ext), k = L.k, W = 1000 - pad[0] - pad[1], Hh = L.H - pad[2] - pad[3], S = Math.min(W / (l + r), Hh / (u + d)); return viewer(pad[0] + (W - (l + r) * S) / 2 + l * S, pad[2] + (Hh - (u + d) * S) / 2 + u * S, S, ax, ay); }
 const start = (name, dims) => [['solid', name], ['dims', dims]];
 const bar = (g, x, y0, y1, cls) => { const b = 7 * L.k; el('path', { d: `M${x - b},${y0} h${2 * b} M${x},${y0} V${y1} M${x - b},${y1} h${2 * b}`, class: cls }, g); };
@@ -482,13 +509,13 @@ const SH = {   // flat shapes: size in cm [w, h] and drawing around a centre
 const GAP = 1.7, Rr = (k, v) => `${I(k)} = ${N(v)}`;
 const tri3 = (g, v, pts, s, dx, dy) => { const [A_, O, B] = pts.map(q => v(...q)), k = L.k; el('path', { d: D([A_, O, B]), class: 'f-drag' }, g); el('path', { d: D([A_, O, B], 1), class: 's-axis' }, g); el('path', { d: D([A_, B], 1), class: 's-drag' }, g); lab(g, (A_[0] + B[0]) / 2 + 14 * k, (A_[1] + B[1]) / 2 + dy * k, s, 't-drag start'); };
 function compound(o) {      // o.draw(gB, gT, v, p, reg) : reg(id, el) registers a face; reg('glue', el) the faces that are stuck together
-  const mk = mode => { const SA = mode === 0, fs = SA ? o.faces : o.parts, spl = o.split !== false, sp = SETSIZE(o);
+  const mk = mode => { const SA = mode === 0, fs = SA ? o.faces : o.parts, spl = o.split !== false, sp0 = SETSIZE(o);
     const a = act({ id: o.id + (SA ? 'A' : 'V'), solid: o.solid, mode, sets: o.sets, lists: o.lists, ok: o.ok, card: SA ? o.cardA : o.cardV, moves: spl ? ['split'] : [], secs: { split: 1.2 },
       steps: [...start(o.name, o.dcap), ...(SA && o.slant ? [['l', o.lcap || 'Slant height l']] : []), ['q', SA ? 'Surface area = ?' : 'Volume = ?'], ...(o.whole ? [['whole', o.wcap]] : []), ...(spl ? [['split', 'Pull them apart']] : []), ...(SA && spl ? [['glue', 'Glued: not outside']] : []), ...fs.map(f => [f.id, f.cap]), ['sum', SA ? 'Add the outside' : o.minus ? 'Take away the ' + o.minus : 'Add the volumes']],
       lines: p => { const vs = fs.map(f => f.v(p)), T = vs.reduce((x, y, i) => x + (fs[i].neg ? -y : y), 0), n = o.pi ? pN : N, u = SA ? 'cm²' : 'cm³';
         return [[o.title, [['dims', o.dline(p)], ...(SA && o.slant ? o.slant(p) : [])]], [SA ? TOT : VOL, [['q', '= ?', 'r1']]], ...(o.whole ? [[o.wtitle, o.whole(p, SA)]] : []), ...(SA && spl ? [['Where they are glued', [['glue', `<s>${o.gl(p)}</s> &nbsp;twice: inside`]]]] : []), [SA ? 'The outside' : o.minus ? 'The two volumes' : 'The two parts', fs.flatMap(f => [].concat(f.line(p)).map(x => [f.id, x]))],
           [SA ? 'Add them all' : o.minus ? 'Subtract' : 'Add', [['sum', vs.map((x, i) => (i ? (fs[i].neg ? ' − ' : ' + ') : '') + n(x)).join('')], ['sum', o.pi ? piA(T, u) : `${eq(T)} ${N(T)} ${u}`, 'r1 tot']]]]; },
-      build(G) { const p = P, k = L.k, [wl, wr, up, dn] = sp.ext, rows = SA ? sp.rows : [], fw = rows.length ? Math.max(...rows.map(r => r.w)) : 0, fh = rows.reduce((x, r) => x + r.h, 0), pad0 = L.phone ? 34 + (o.padP || 46) * k : padL(o.padP ? 'x ≈ 2.67 cm' : 'H = 6 cm'), top = (L.phone ? 175 : 72 * k) + (o.topLab || 0) * k, bot = 20 + 26 * k, mid = SA ? (L.phone ? 16 + (o.mid || 0) * .55 * k : 30 + (o.mid || 0) * k) : 0, right = SA ? 22 : L.phone ? 150 * k : 230, av = L.H - top - bot, gy = 16;
+      build(G) { const sp = P.yours ? SETSIZE(o) : sp0, p = P, k = L.k, [wl, wr, up, dn] = sp.ext, rows = SA ? sp.rows : [], fw = rows.length ? Math.max(...rows.map(r => r.w)) : 0, fh = rows.reduce((x, r) => x + r.h, 0), pad0 = L.phone ? 34 + (o.padP || 46) * k : padL(o.padP ? 'x ≈ 2.67 cm' : 'H = 6 cm'), top = (L.phone ? 175 : 72 * k) + (o.topLab || 0) * k, bot = 20 + 26 * k, mid = SA ? (L.phone ? 16 + (o.mid || 0) * .55 * k : 30 + (o.mid || 0) * k) : 0, right = SA ? 22 : L.phone ? 150 * k : 230, av = L.H - top - bot, gy = 16;
         const S = Math.min((1000 - pad0 - right - mid) / (wl + wr + fw), av / (up + dn), rows.length ? (av - gy * (rows.length - 1) + bot - 26) / fh : 1e9), pad = SA ? pad0 : pad0 + Math.max(0, (1000 - pad0 - right - (wl + wr) * S) / 2), v = viewer(pad + wl * S, top + (av - (up + dn) * S) / 2 + up * S, S, o.ax ?? 0, o.ay ?? EL); L.read = { v, S, flats: [] };
         const F_ = {}, reg = (id, e) => { (F_[id] = F_[id] || []).push([e, e.getAttribute('class')]); return e; }; G.B = grp(); G.T = grp(); const B = { f: G.B, l: grp(G.B), d: grp(G.B) }, T = { f: G.T, l: grp(G.T), d: grp(G.T) }; o.draw(B, T, v, p, reg, SA); [B, T].forEach(q => { q.f.appendChild(q.l); q.f.appendChild(q.d); });
         if (SA) { const x0 = v.ox + wr * S + mid, x1 = 1000 - right, all = o.flat(p); let y = top + Math.max(0, (av + bot - 26 - fh * S - gy * (rows.length - 1)) / 2); fs.forEach(f => G['F' + f.id] = grp());
@@ -500,7 +527,7 @@ function compound(o) {      // o.draw(gB, gT, v, p, reg) : reg(id, el) registers
     a.vis = { B: () => true, T: () => true }; fs.forEach(f => a.vis['F' + f.id] = () => has(f.id)); return a; };
   return [mk(0), mk(1)];
 }
-function SETSIZE(o) { const ps = combos(o.lists).filter(p => !o.ok || o.ok(p)), e = ps.map(o.ext), ext = [0, 1, 2, 3].map(i => Math.max(...e.map(x => x[i]))), n = Math.max(...o.flat(ps[0]).map(s => s.row)) + 1, rows = [];
+function SETSIZE(o) { const ps = pset(o), e = ps.map(o.ext), ext = [0, 1, 2, 3].map(i => Math.max(...e.map(x => x[i]))), n = Math.max(...o.flat(ps[0]).map(s => s.row)) + 1, rows = [];
   for (let r = 0; r < n; r++) { const L_ = ps.map(p => o.flat(p).filter(s => s.row === r).map(s => SH[s.k].z(s))); const ws = L_[0].map((_, i) => Math.max(...L_.map(q => q[i][0]))); rows.push({ ws, w: ws.reduce((a, b) => a + b, 0), h: Math.max(...L_.flat().map(q => q[1])) }); } return { ext, rows }; }
 const rBase = (q, v, p, key, R, y) => { rLine(q.d, v, 0, 0, y, R); const b = v(0, y, -R); lab(q.d, b[0] + (key === 'R' || key === 'r' ? R * v.S * .35 : 0), b[1] + 20 * L.k, dim(key, p), 't-given'); };
 const PA = (g, d, c) => el('path', { d, class: c }, g), tt = p => p.r * p.r;
@@ -579,6 +606,35 @@ let ACTS = [cuboidA, cuboidV, prismA, prismV, cylA, cylV, pyrA, pyrV, coneA, con
 /* two menus: the solid and Surface area | Volume. The solid stays when the second one changes */
 const SOL = [...new Set(ACTS.map(a => a.solid))];
 MENU = { fill() { $('act').innerHTML = SOL.map((s, i) => `<option value="${i}">${s}</option>`).join(''); const go = () => setAct(ACTS.findIndex(a => a.solid === SOL[+$('act').value] && a.mode === +$('mode').value)); $('act').onchange = go; $('mode').onchange = go; }, sync(i) { $('act').value = SOL.indexOf(ACTS[i].solid); $('mode').value = ACTS[i].mode; } };
+/* ================= #20 (Minh 16/12/2026): every activity opens with an exam-style question, one line per Next:
+   line 1 with the solid ('solid'), line 2 with its sizes, each letter said in words ('dims'), line 3 = what to find ('q', moved to straight after 'dims').
+   Wording in the style of Cambridge IGCSE 0580; the cone follows 0580/42/F/M/20 Q4 (numbers changed), the grain container 0580/42/O/N/21 Q7(a). ================= */
+const iv = (k, v, u = 'cm') => `<i>${k}</i> = <b>${N(v)} ${u}</b>`;
+const STMT = {
+  cuboid: { w: 'cuboid', l1: () => 'The diagram shows a solid cuboid.', l2: p => `Its length is ${iv('a', p.a)}, its width is ${iv('b', p.b)} and its height is ${iv('c', p.c)}.`, n: { a: 'length', b: 'width', c: 'height' } },
+  prism: { w: 'prism', l1: () => 'The diagram shows a solid triangular prism. Its cross-section is a right-angled triangle.', l2: p => `The triangle has base ${iv('b', p.b)} and height ${iv('h', p.h)}. The length of the prism is ${iv('L', p.L)}.`, n: { b: 'base', h: 'height', L: 'length' } },
+  cyl: { w: 'cylinder', l1: () => 'The diagram shows a solid cylinder.', l2: p => `It has radius ${iv('r', p.r)} and height ${iv('h', p.h)}.`, n: { r: 'radius', h: 'height' } },
+  pyr: { w: 'pyramid', l1: () => 'The diagram shows a solid pyramid with a square base. The vertex is vertically above the centre of the base.', l2: p => `The sides of the base are ${iv('a', p.a)} and the height of the pyramid is ${iv('h', p.h)}.`, n: { a: 'base side', h: 'height' } },
+  cone: { w: 'cone', l1: () => 'The diagram shows a solid metal cone.', l2: p => `It has radius ${iv('r', p.r)} and height ${iv('h', p.h)}.`, n: { r: 'radius', h: 'height' } },
+  sphere: { w: 'sphere', l1: () => 'The diagram shows a solid sphere.', l2: p => `It has radius ${iv('r', p.r)}.`, n: { r: 'radius' } },
+  hemisphere: { w: 'hemisphere', l1: () => 'The diagram shows a solid hemisphere.', l2: p => `It has radius ${iv('r', p.r)}.`, n: { r: 'radius' } },
+  pencil: { w: 'solid', l1: () => 'The diagram shows a solid made from a cylinder with a cone on top.', l2: p => `Both have radius ${iv('r', p.r)}. The cylinder has height ${iv('h', p.h)} and the cone has height ${iv('H', p.H)}.`, n: { r: 'radius', h: 'cylinder height', H: 'cone height' } },
+  silo: { w: 'container', l1: () => 'A container for storing grain is made from a cylinder and a hemisphere.', l2: p => `Both have radius ${iv('r', p.r)}. The height of the cylinder is ${iv('h', p.h)}.`, n: { r: 'radius', h: 'cylinder height' } },
+  ice: { w: 'solid', l1: () => 'The diagram shows a solid made from a cone and a hemisphere.', l2: p => `Both have radius ${iv('r', p.r)}. The height of the cone is ${iv('h', p.h)}.`, n: { r: 'radius', h: 'cone height' } },
+  house: { w: 'model', l1: () => 'A model house is a cuboid with a triangular prism on top for the roof.', l2: p => `The cuboid has width ${iv('a', p.a)}, depth ${iv('b', p.b)} and height ${iv('c', p.c)}. The top of the roof is ${iv('t', p.t)} above the walls.`, n: { a: 'width', b: 'depth', c: 'height', t: 'roof height' } },
+  frustum: { w: 'frustum', l1: () => 'The diagram shows a frustum. It is a cone with a smaller cone cut off the top.', l2: p => `The bottom has radius ${iv('R', p.R)}, the top has radius ${iv('r', p.r)} and the height is ${iv('h', p.h)}.`, n: { R: 'bottom radius', r: 'top radius', h: 'height' } },
+  pipe: { w: 'pipe', l1: () => 'The diagram shows a pipe. It is a hollow cylinder.', l2: p => `The outer radius is ${iv('R', p.R)}, the inner radius is ${iv('r', p.r)} and the length is ${iv('h', p.h)}.`, n: { R: 'outer radius', r: 'inner radius', h: 'length' } }
+};
+ACTS.forEach(a => { const st = STMT[a.id.replace(/[AV]$/, '')]; if (!st) return; const SA = a.mode === 0;
+  const iq = a.steps.findIndex(s => s[0] === 'q'), id = a.steps.findIndex(s => s[0] === 'dims'), q = a.steps.splice(iq, 1)[0]; a.steps.splice(id + 1, 0, q);
+  a.steps[0] = ['solid', 'Read the question']; a.steps[id] = ['dims', 'Its sizes']; q[1] = 'What we must find';
+  if (a.lines.call(a, a.sets[0], 0)[0][1].slice(1).some(r => r[0] === 'dims')) a.steps.splice(id + 2, 0, ['pre', 'Work this out first']);   // the prism's sloping side: its own Next, after the question
+  const lines = a.lines; a.lines = (p, m) => { const L0 = lines.call(a, p, m), first = L0[0][1].slice(1).map(r => r[0] === 'dims' ? ['pre', ...r.slice(1)] : r);   // the old first box without its sizes line (now in the question)
+    return [['Question', [['solid', st.l1(p), 'st'], ['dims', st.l2(p), 'st'], ['q', `Calculate the ${SA ? 'total surface area' : 'volume'} of the ${st.w}.`, 'st']]], L0[1], ...(first.length ? [[first.some(r => r[0] === 'pre') ? 'The sloping side c' : /^house/.test(a.id) ? 'The sloping roof s' : 'The slant height l', first]] : []), ...L0.slice(2)]; };
+  a.yours = { fields: Object.keys(a.lists).map(k => ({ key: k, label: `${k} = ${st.n[k]} (cm)`, get: p => p[k] })),
+    apply(v) { for (const k in v) if (!(v[k] > 0)) return 'Every size must be more than 0.'; for (const k in v) if (v[k] > 1000) return 'Please keep the sizes at 1000 cm or less.';
+      if (v.R !== undefined && v.r !== undefined && !(v.R > v.r)) return 'R must be bigger than r.'; return Object.assign({}, a.sets[0], v, { m: 0, yours: true }); } };
+});
 
 boot();
 }
