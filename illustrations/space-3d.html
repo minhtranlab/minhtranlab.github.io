@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D space</title>
+<meta name="description" content="Points, vectors, lines, planes and solids in 3-D. Turn the picture with buttons or a finger. Ten lessons open with an exam question and add one line per Next; in Build you type a point, a vector, a plane or a solid and it appears, tap it to measure it, and copy a link to the whole scene.">
+<link rel="stylesheet" href="kit/illus.css">
+<style>
+  /* 3D space (#23): plain SVG, own projection. Every frame: project → find a free place for every label → set attributes (no layout reads). */
+  .ill-main { grid-template-columns: minmax(0, 1fr) clamp(290px, 31%, 430px); }
+  .ill-bar { gap: 6px 10px; }
+  .ill-bar select.ill-select { padding-right: 34px; padding-left: 10px; }
+  .ill-bar #act { width: 14.5em; } .ill-bar #ready { width: 11.6em; }
+  .ill-tools .ill-btn { padding: 8px 12px; }
+  .off { display: none !important; }
+  .s3-col { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; }
+  .s3-row { display: flex; align-items: center; gap: 6px; min-height: 44px; min-width: 0; }
+  body.ill-pen-on .s3-row { position: relative; z-index: 5; }      /* the turn buttons work while the pen is on */
+  .s3-row .ill-chip { white-space: nowrap; min-height: 42px; padding: 6px 12px; }
+  .s3-row .sp { width: 6px; flex: none; }
+  .s3-row .ill-chip.tn { font: 700 1.6rem/1 system-ui, sans-serif; padding: 2px 11px 5px; }
+  .s3-row .hid { visibility: hidden; }
+  #pic { touch-action: none; cursor: grab; } #pic.held { cursor: grabbing; }
+  #pic text { dominant-baseline: alphabetic; pointer-events: none; }
+  .ill-at.tr { transform: none; left: auto; right: 1.4%; top: 12px; }
+  .pm { display: flex; gap: 6px; align-items: center; }
+  .pm button { width: 46px; height: 44px; border-radius: 12px; border: 2px solid var(--drag); background: var(--card); color: var(--drag); font: 800 26px/1 var(--font); cursor: pointer; touch-action: manipulation; padding: 0; }
+  .pm button:hover:not(:disabled) { background: var(--drag-fill); } .pm button:disabled { opacity: .3; cursor: default; }
+  .pm button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .pm b { color: var(--drag); font-size: 1.2rem; min-width: 5em; text-align: center; font-variant-numeric: tabular-nums; }
+  /* drawing */
+  .ed { stroke: var(--given); stroke-width: calc(3px * var(--k)); stroke-linecap: round; stroke-linejoin: round; fill: none; }
+  .ed.hid { stroke: var(--helper); stroke-width: calc(2px * var(--k)); stroke-dasharray: calc(6px * var(--k)) calc(6px * var(--k)); stroke-linecap: butt; }
+  .ax { stroke: var(--helper); stroke-width: calc(2px * var(--k)); fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .tk { stroke: var(--helper); stroke-width: calc(1.6px * var(--k)); fill: none; }
+  .gd { stroke: var(--line); stroke-width: calc(1.3px * var(--k)); fill: none; }
+  .thin { stroke-width: calc(2.4px * var(--k)); }
+  .halo { stroke: var(--accent); stroke-opacity: .55; stroke-width: calc(13px * var(--k)); stroke-linecap: round; stroke-linejoin: round; fill: none; }
+  .d-halo { fill: var(--accent); fill-opacity: .55; } .d-helper { fill: var(--helper); }
+  .a-given { fill: var(--given); } .a-r1 { fill: var(--r1); } .a-r2 { fill: var(--r2); } .a-drag { fill: var(--drag); } .a-helper { fill: var(--helper); }
+  .t-helper { fill: var(--muted); }
+  .s-given, .s-r1, .s-r2, .s-drag { stroke-linejoin: round; }
+  /* right column */
+  .ill-work li { padding: 6px 11px; margin-bottom: 6px; }
+  .ill-work .mth { font-size: calc(clamp(15px, 1.35vw, 19px) * var(--wf, 1)); line-height: 1.45; }
+  .ill-work .lab { font-size: calc(.85rem * var(--wf, 1)); line-height: 1.35; }
+  .ill-work li, .ill-work .mth { animation: none; } .ill-work .in { animation: ill-up .45s ease both; }
+  .ill-work .mth + .mth { margin-top: .16em; }
+  .ill-work .mth.st { font-weight: 500; font-size: max(12.5px, calc(clamp(14px, 1.2vw, 16.5px) * (.35 + .65 * var(--wf, 1)))); line-height: 1.34; }
+  .ill-work .mth.st b { font-weight: 800; white-space: nowrap; }
+  .ill-work i, .card i, .pm i, .b-meas i { font-family: Georgia, "Times New Roman", serif; }
+  .r1 { color: var(--r1); } .r2 { color: var(--r2); } .dg { color: var(--drag); } .q { color: var(--muted); }
+  .wm-box { height: 0; overflow: hidden; visibility: hidden; pointer-events: none; } .wm-box * { animation: none !important; }
+  .fr { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font-size: .84em; line-height: 1.12; margin: 0 .1em; }
+  .fr > span:first-child { border-bottom: .1em solid currentColor; padding: 0 .2em .06em; } .fr > span:last-child { padding: .06em .2em 0; }
+  .cv { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font-size: .8em; line-height: 1.1; padding: .05em .34em; margin: .08em .08em; border: solid currentColor; border-width: 0 .1em; border-radius: .55em / 1.3em; font-variant-numeric: tabular-nums; }
+  .cv .hi { background: var(--accent-soft); border-radius: .3em; padding: 0 .2em; }
+  .va { position: relative; display: inline-block; line-height: 1.05; padding-top: .16em; white-space: nowrap; }
+  .va::before { content: ""; position: absolute; left: .05em; right: .05em; top: .08em; border-top: .075em solid currentColor; }
+  .va::after { content: ""; position: absolute; right: .05em; top: -.02em; width: .2em; height: .2em; border: solid currentColor; border-width: .075em .075em 0 0; transform: rotate(45deg); }
+  .nw { white-space: nowrap; }
+  .card .ill-formula { font-size: clamp(18px, 1.9vw, 25px); } .card p b { color: var(--ink); }
+  /* Your numbers */
+  #yours .card { width: min(460px, 94vw); }
+  #yform .yf { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; font-weight: 700; text-align: left; }
+  #yform .yv { display: flex; gap: 6px; }
+  #yform input { width: 4.6em; min-height: 42px; font: inherit; font-size: 1.05rem; padding: 4px 8px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); text-align: center; }
+  #yform .yerr { min-height: 2.8em; margin: 4px 0 8px; color: var(--no); font-weight: 700; } #yform button { width: 100%; }
+  input:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }
+  /* Build */
+  body.build .ill-navbtns, body.build .ill-dots { visibility: hidden; }
+  body.build #side { overflow: hidden; display: grid; grid-template-rows: auto auto auto minmax(88px, 1fr) minmax(0, 1.15fr); gap: 6px; padding: 10px; }
+  body:not(.build) .b-only, body.build .l-only { display: none !important; }
+  .b-ex { display: flex; flex-wrap: wrap; gap: 4px; }
+  .b-ex button { font: 700 .82rem/1.2 var(--font); color: var(--ink); background: var(--page); border: 1px solid var(--line); border-radius: 8px; padding: 5px 7px; min-height: 30px; cursor: pointer; }
+  .b-ex button:hover { background: var(--accent-soft); }
+  .b-in { display: flex; gap: 6px; }
+  .b-in input { flex: 1; min-width: 0; min-height: 46px; font: 700 1.1rem var(--font); color: var(--ink); background: var(--card); padding: 6px 12px; border: 2px solid var(--given); border-radius: 10px; }
+  .b-in .ill-btn { min-width: 0; padding: 8px 16px; }
+  .b-err { min-height: 2.6em; line-height: 1.3; font-size: .9rem; font-weight: 700; color: var(--muted); overflow: hidden; } .b-err.no { color: var(--no); }
+  .b-list, .b-meas { overflow: auto; min-height: 0; background: var(--page); border-radius: 12px; padding: 6px; }
+  .b-list ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .b-list li.wide { grid-column: 1 / -1; }
+  .b-list li { display: flex; align-items: center; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 9px; min-width: 0; }
+  .b-list li.sel { border-color: var(--ink); background: var(--accent-soft); } .b-list li.bad .b-t { color: var(--muted); font-style: italic; }
+  .b-list .b-t { flex: 1; min-width: 0; text-align: left; border: 0; background: none; font: 700 1rem/1.25 var(--font); color: var(--ink); padding: 7px 2px 7px 9px; min-height: 40px; cursor: pointer; overflow-wrap: anywhere; }
+  .b-list .b-x { border: 0; background: none; font: 800 20px/1 var(--font); color: var(--muted); width: 36px; height: 40px; flex: none; cursor: pointer; } .b-list .b-x:hover { color: var(--no); }
+  .b-empty { color: var(--muted); font-weight: 600; font-size: .95rem; padding: 6px 8px; margin: 0; }
+  .b-meas .lab { display: block; font-size: .85rem; font-weight: 700; color: var(--muted); margin-top: 4px; }
+  .b-meas .mth { display: block; font-size: clamp(14.5px, 1.2vw, 17px); font-weight: 800; line-height: 1.4; font-variant-numeric: tabular-nums; }
+  .b-meas .bx { background: var(--card); border-radius: 10px; padding: 4px 10px 6px; margin-bottom: 5px; } .b-meas .ans { color: var(--drag); }
+  .s3-toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 6; background: var(--ink); color: var(--card); font-weight: 700; border-radius: 999px; padding: 8px 18px; opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; white-space: nowrap; max-width: 94%; }
+  .s3-toast.on { opacity: 1; visibility: visible; transition: opacity .2s; } .s3-toast button { font: inherit; color: var(--accent); background: none; border: 0; text-decoration: underline; cursor: pointer; min-height: 32px; }
+  .b-help { text-align: left; border-collapse: collapse; } .b-help td { padding: 4px 10px 4px 0; vertical-align: top; } .b-help td:first-child { font-weight: 800; white-space: nowrap; }
+  #linkbox input { width: 100%; min-height: 44px; font: inherit; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: 10px; color: var(--ink); }
+  @media (max-width: 1240px) { .ill-tools { gap: 6px; } .ill-tools .ill-btn { padding: 7px 9px; font-size: .9rem; } .ill-bar .ill-title { font-size: 1.25rem; } .ill-bar .ill-back { font-size: 13px; } .ill-bar select.ill-select { font-size: .92rem; } .s3-row { gap: 5px; } .s3-row .ill-chip { padding: 6px 9px; font-size: .9rem; } .s3-row .sp { width: 2px; } }
+  @media (max-width: 1100px) { .ill-main { grid-template-columns: minmax(0, 1fr) 33%; } .ill-bar { gap: 6px 7px; } .ill-bar #act { width: 14em; } .ill-tools { gap: 5px; } .ill-tools .ill-btn { padding: 6px 7px; font-size: .86rem; } .s3-row .ill-chip { padding: 6px 8px; font-size: .86rem; } }
+  @media (max-width: 760px) { .ill-main { grid-template-columns: 1fr; } .s3-row { flex-wrap: wrap; } #pic { touch-action: pan-y; } .ill-at.tr { top: 6px; } .pm button { width: 42px; } .pm b { font-size: 1rem; min-width: 4.4em; }
+    .ill-bar #act { width: 100%; } .ill-bar #ready { width: auto; flex: 1; } .ill-tools { margin-left: 0; } body.build #side { display: block; overflow: visible; } body.build #side > * { margin-bottom: 8px; } .s3-toast { white-space: normal; width: max-content; } }
+  @media (prefers-reduced-motion: reduce) { .ill-work .in { animation: none; } .s3-toast { transition: none; } }
+</style>
+</head>
+<body>
+<main class="ill-app">
+  <header class="ill-bar">
+    <a class="ill-back" href="./">← Math illustrations</a>
+    <h1 class="ill-title">3D space</h1>
+    <select class="ill-select" id="act" aria-label="Lesson"></select>
+    <select class="ill-select b-only" id="ready" aria-label="Ready scenes"></select>
+    <div class="ill-tools">
+      <button class="ill-btn" id="ruleb">The rule</button>
+      <button class="ill-btn l-only" id="yourb">Your numbers</button>
+      <button class="ill-btn l-only" id="newb">New numbers</button>
+      <button class="ill-btn b-only" id="linkb">Copy link</button>
+      <button class="ill-btn" id="restart">Home</button>
+    </div>
+  </header>
+
+  <div class="ill-main">
+    <div class="s3-col">
+      <div class="ill-stagebox" id="box">
+        <div class="ill-stagewrap" id="wrap" style="--ar: 1000 / 640">
+          <svg id="pic" class="ill-stage" viewBox="0 0 1000 640" role="img" aria-label="3-D picture: drag to turn it"></svg>
+          <div class="ill-at tr" id="pm" style="visibility:hidden"><div class="pm"><button id="pmm" aria-label="less">−</button><b id="pmv"></b><button id="pmp" aria-label="more">+</button></div></div>
+        </div>
+      </div>
+      <div class="s3-row" id="views" role="group" aria-label="Turn the picture">
+        <button class="ill-chip" data-v="front" title="Look along y: you see x and z">Front</button><button class="ill-chip" data-v="side" title="Look along x: you see y and z">Side</button><button class="ill-chip" data-v="top" title="Look down: you see x and y">Top</button><button class="ill-chip" data-v="home">3D</button>
+        <i class="sp"></i><button class="ill-chip tn" id="tl" aria-label="Turn 15° left" title="Turn 15°">⟲</button><button class="ill-chip tn" id="tr" aria-label="Turn 15° right" title="Turn 15°">⟳</button>
+        <i class="sp"></i><button class="ill-chip" id="spin" aria-pressed="false">Spin</button><button class="ill-chip" id="persp" aria-pressed="false">Perspective</button>
+        <button class="ill-chip b-only" id="axes" aria-pressed="true">Axes</button><button class="ill-chip b-only" id="coords" aria-pressed="false" title="Show the coordinates of every point">(x, y, z)</button>
+        <button class="ill-chip l-only hid" id="extra" aria-pressed="false"></button>
+      </div>
+    </div>
+    <aside class="ill-side" id="side" aria-label="Working">
+      <ol class="ill-work l-only" id="work" aria-live="polite"></ol><div class="wm-box l-only" aria-hidden="true"><ol class="ill-work" id="workm"></ol></div>
+      <div class="b-ex b-only" id="bex" aria-label="Examples: tap one to put it in the box"></div>
+      <form class="b-in b-only" id="bform" autocomplete="off"><input id="bin" type="text" aria-label="Type one object" placeholder="A = (1, 2, 3)" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="ill-btn primary">Add</button></form>
+      <div class="b-err b-only" id="berr" aria-live="polite"></div>
+      <div class="b-list b-only" id="blist"></div>
+      <div class="b-meas b-only" id="bmeas" aria-live="polite"></div>
+    </aside>
+    <div class="s3-toast" id="toast" role="status"></div>
+    <div class="ill-pop" id="yours" hidden><div class="card"><button class="x" aria-label="Close" type="button">×</button><h2>Your numbers</h2><form id="yform" novalidate autocomplete="off"></form></div></div>
+    <div class="ill-pop" id="linkbox" hidden><div class="card"><button class="x" aria-label="Close" type="button">×</button><h2>Link to this scene</h2><p>Copy it and open it in class: the scene comes back.</p><input id="linkv" readonly aria-label="Link"></div></div>
+    <div class="ill-pop" id="rule" hidden><div class="card"><button class="x" aria-label="Close">×</button><h2 id="ruleh">The rule</h2><div id="ruletext"></div></div></div>
+  </div>
+
+  <nav class="ill-navbar">
+    <div class="ill-stepbox"><div class="ill-step" id="ill-step"></div><div class="ill-dots" id="ill-dots"></div></div>
+    <div class="ill-navbtns"><button class="ill-btn" id="ill-back">← Back</button><button class="ill-btn next" id="ill-next">Next →</button></div>
+  </nav>
+</main>
+
+<script src="kit/illus.js"></script>
+<script>
+{
+/* ================= numbers and writing ================= */
+const $ = id => document.getElementById(id), svg = $('pic'), { el, clamp } = Illus;
+const M = s => String(s).replace(/-/g, '−'), PI = Math.PI, RAD = PI / 180;
+const sf = (v, n = 3) => { if (!v || Math.abs(v) < 1e-12) return '0'; const e = Math.floor(Math.log10(Math.abs(v))), d = Math.max(0, n - 1 - e); return String(+v.toFixed(Math.min(8, d))); };
+const whole = v => Math.abs(v - Math.round(v)) < 1e-9, tidy = v => { const r = Math.round(v * 1e4) / 1e4; return r === 0 ? 0 : r; };
+const isT = v => Math.abs(v - tidy(v)) < 1e-9 * Math.max(1, Math.abs(v));          // at most 4 decimals say it exactly
+const T = v => M(tidy(v));                                                          // an exact number as it is
+const N = v => M(sf(v, Math.abs(v) >= 1000 ? 5 : 3));                               // a rounded answer, 3 s.f.
+const R = v => isT(v) ? T(v) : N(v);
+const E = v => (isT(v) ? '= ' : '≈ ') + R(v);
+const F = (a, b) => `<span class="fr"><span>${a}</span><span>${b}</span></span>`, I = s => `<i>${s}</i>`, B = s => `<b>${s}</b>`;
+const rat = v => { if (isT(v)) return null; for (let d = 2; d < 41; d++) if (Math.abs(v * d - Math.round(v * d)) < 1e-9 * d) return [Math.round(v * d), d]; return null; };
+const Qh = v => { const q = rat(v); return q ? (q[0] < 0 ? '−' : '') + F(Math.abs(q[0]), q[1]) : R(v); };      // 5/3 as a stacked fraction
+const Qt = v => { const q = rat(v); return q ? M(q[0]) + '/' + q[1] : R(v); };
+const br = v => v < 0 ? `(${T(v)})` : T(v);                                         // (−2)
+const trip = (p, f = R) => `(${p.map(f).join(', ')})`, cv = (p, f = R, hi = []) => `<span class="cv">${p.map((v, i) => `<span${hi.includes(i) ? ' class="hi"' : ''}>${typeof v === 'string' ? v : f(v)}</span>`).join('')}</span>`;
+const va = s => `<span class="va">${s}</span>`, nw = s => `<span class="nw">${s}</span>`, rt = s => `√(${s})`;
+const root = q => { const r = Math.sqrt(q); return isT(q) ? (isT(r) ? `√${T(q)} = ${T(r)}` : `√${T(q)} ≈ ${N(r)}`) : `√${N(q)} ≈ ${N(r)}`; };     // √13 ≈ 3.61
+const rootS = q => isT(Math.sqrt(q)) ? T(Math.sqrt(q)) : isT(q) ? `√${T(q)}` : N(Math.sqrt(q));
+const deg = v => (whole(v) ? M(Math.round(v)) : M(v.toFixed(1))) + '°';
+const sum = a => a.map((v, i) => i ? (v < 0 ? ' − ' : ' + ') + T(Math.abs(v)) : T(v)).join('');
+const lin = (co, names, k) => { let s = ''; co.forEach((c, i) => { if (Math.abs(c) < 1e-12) return; const a = Math.abs(c), n = names[i]; s += (s ? (c < 0 ? ' − ' : ' + ') : c < 0 ? '−' : '') + (Math.abs(a - 1) < 1e-12 ? '' : R(a)) + n; }); if (k !== undefined && (Math.abs(k) > 1e-12 || !s)) s += s ? (k < 0 ? ' − ' : ' + ') + R(Math.abs(k)) : R(k); return s; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ================= 3-D maths ================= */
+const G3 = {
+  add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul: (a, k) => [a[0] * k, a[1] * k, a[2] * k],
+  dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  len: a => Math.hypot(a[0], a[1], a[2]), unit: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, lerp: (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t],
+  ang: (a, b) => Math.atan2(G3.len(G3.cross(a, b)), G3.dot(a, b)) / RAD
+};
+const { add, sub, mul, dot, cross, len, unit, lerp, ang } = G3, O3 = [0, 0, 0];
+/* two unit directions inside a plane with normal n: the first one is horizontal */
+const inPlane = n => { let e = cross([0, 0, 1], n); if (len(e) < 1e-6 * len(n)) e = [1, 0, 0]; e = unit(e); return [e, unit(cross(n, e))]; };
+const patch = (n, c, h) => { const [e, f] = inPlane(n); return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => add(c, add(mul(e, i * h), mul(f, j * h)))); };
+const foot = (p, n, d) => sub(p, mul(n, (dot(n, p) - d) / dot(n, n)));              // nearest point of the plane n·r = d
+
+/* ================= camera ================= */
+const VIEW = { front: [-90, 0], side: [0, 0], top: [-90, 90], home: [-62, 20] };
+/* a good 3-D view for these numbers: every wish is [direction, how much it should face us 0…1, weight] */
+function goodView(ws) { let best = null, v = -1e9; for (let a = -140; a <= -25; a += 3) for (let e = 14; e <= 34; e += 4) { const c = [Math.cos(e * RAD) * Math.cos(a * RAD), Math.cos(e * RAD) * Math.sin(a * RAD), Math.sin(e * RAD)]; let s = -Math.abs(a + 62) / 170 - Math.abs(e - 20) / 120; for (const [n, t, w] of ws) s -= w * Math.abs(Math.abs(dot(unit(n), c)) - t); if (s > v) { v = s; best = [a, e]; } } return best; }
+let az = -62, elv = 20, persp = false, spin = false, L = { k: 1, scale: 1, W: 1000, H: 640 };
+let cR, cU, cC, S = 60, CX = 500, CY = 320, ctr = [0, 0, 0], rho = 5, DD = 22;       // S = picture units for 1 unit of length
+function camera() { const a = az * RAD, e = elv * RAD, ca = Math.cos(a), sa = Math.sin(a), ce = Math.cos(e), se = Math.sin(e); cR = [-sa, ca, 0]; cU = [-se * ca, -se * sa, ce]; cC = [ce * ca, ce * sa, se]; }
+function fitBox() { const pad = 30 * L.k + 12; DD = 4.5 * rho; S = (Math.min(L.W, L.H) / 2 - pad) / rho * (persp ? .97 : 1); CX = L.W / 2; CY = L.H / 2; }
+function pr(p) { const x = p[0] - ctr[0], y = p[1] - ctr[1], z = p[2] - ctr[2], f = S * (persp ? DD / (DD - (x * cC[0] + y * cC[1] + z * cC[2])) : 1);
+  return [CX + f * (x * cR[0] + y * cR[1] + z * cR[2]), CY - f * (x * cU[0] + y * cU[1] + z * cU[2])]; }
+const toward = p => persp ? sub(add(ctr, mul(cC, DD)), p) : cC;                       // from p towards the eye
+
+/* ================= the picture: a list of things in space → SVG. Elements are kept and reused; only attributes change ================= */
+const LAY = {}; ['gd', 'fill', 'line', 'dot', 'lab'].forEach(n => LAY[n] = { g: el('g', { class: n === 'gd' ? 'no-check' : '' }, svg), it: [], n: 0, tag: n === 'dot' ? 'circle' : n === 'lab' ? 'text' : 'path' });
+function out(layer, at, text) { const y = LAY[layer]; let q = y.it[y.n]; if (!q) { q = { e: el(y.tag, {}, y.g), c: {} }; y.it.push(q); } y.n++; const c = q.c; if (c.off) { q.e.removeAttribute('display'); c.off = false; }
+  for (const a in at) if (c[a] !== at[a]) { c[a] = at[a]; q.e.setAttribute(a, at[a]); } if (text !== undefined && c.txt !== text) { c.txt = text; q.e.textContent = text; } return q; }
+function closeLayers() { for (const n in LAY) { const y = LAY[n]; for (let i = y.n; i < y.it.length; i++) { const q = y.it[i]; if (!q.c.off) { q.c.off = true; q.e.setAttribute('display', 'none'); } } y.n = 0; } }
+const STY = { given: ['s-given', 4.5], r1: ['s-r1', 4.5], r2: ['s-r2', 4.5], drag: ['s-drag', 4.5], helper: ['s-helper', 2], edge: ['ed', 3], hid: ['ed hid', 2], ax: ['ax', 2], tk: ['tk', 1.6], halo: ['halo', 13],
+  given2: ['s-given thin', 2.4], r12: ['s-r1 thin', 2.4], r22: ['s-r2 thin', 2.4], drag2: ['s-drag thin', 2.4] };
+const HUE = { given: 'given', given2: 'given', r1: 'r1', r12: 'r1', r2: 'r2', r22: 'r2', drag: 'drag', drag2: 'drag', helper: 'helper', ax: 'helper', edge: 'given' };
+const f1 = v => v.toFixed(1), DP = (q, shut) => { let d = 'M'; for (let i = 0; i < q.length; i++) d += (i ? 'L' : '') + f1(q[i][0]) + ',' + f1(q[i][1]); return d + (shut ? 'Z' : ''); };
+
+/* what a label may not touch, in picture units (this frame) */
+const HARD = { a: new Float64Array(6000), n: 0 }, SOFT = { a: new Float64Array(6000), n: 0 }, DOTS = [], TEXTS = [];
+let WALL = HARD;
+function wall(p, q, r) { const o = WALL, a = o.a; let i = o.n * 5; if (i + 5 > a.length) return; a[i++] = p[0]; a[i++] = p[1]; a[i++] = q[0]; a[i++] = q[1]; a[i] = r; o.n++; }
+const walls = (pts, r, shut) => { for (let i = 1; i < pts.length; i++) wall(pts[i - 1], pts[i], r); if (shut && pts.length > 2) wall(pts[pts.length - 1], pts[0], r); };
+function hits(o, x0, y0, x1, y1) {                    // does the box touch any stroke?
+  const a = o.a; for (let i = 0, m = o.n * 5; i < m; i += 5) { const r = a[i + 4], ax = a[i], ay = a[i + 1], bx = a[i + 2], by = a[i + 3], l = x0 - r, t = y0 - r, R_ = x1 + r, b = y1 + r;
+    if ((ax < l && bx < l) || (ax > R_ && bx > R_) || (ay < t && by < t) || (ay > b && by > b)) continue;
+    const dx = bx - ax, dy = by - ay; let u = 0, v = 1, ok = true;
+    if (dx) { let p = (l - ax) / dx, q = (R_ - ax) / dx; if (p > q) { const w = p; p = q; q = w; } if (p > u) u = p; if (q < v) v = q; if (u > v) ok = false; }
+    if (ok && dy) { let p = (t - ay) / dy, q = (b - ay) / dy; if (p > q) { const w = p; p = q; q = w; } if (p > u) u = p; if (q < v) v = q; if (u > v) ok = false; }
+    if (ok) return true; } return false; }
+function across(ax, ay, bx, by) {                     // does something lie between the label and the thing it names?
+  const a = HARD.a, dx = bx - ax, dy = by - ay; for (let i = 0, m = HARD.n * 5; i < m; i += 5) { const px = a[i], py = a[i + 1], ex = a[i + 2] - px, ey = a[i + 3] - py, q = dx * ey - dy * ex; if (Math.abs(q) < 1e-6) continue; const t = ((px - ax) * ey - (py - ay) * ex) / q, v = ((px - ax) * dy - (py - ay) * dx) / q; if (v > 0 && v < 1 && t < 1 && t * Math.hypot(dx, dy) > 4 * L.k) return true; } return false; }
+const ctx = document.createElement('canvas').getContext('2d'); let sizes = {};
+function size(s, sm, it) { const key = s + '|' + sm + it + L.k; if (sizes[key]) return sizes[key]; const fs = (sm ? 18 : 24) * L.k; ctx.font = `${it ? 'italic ' : ''}800 ${fs}px Nunito, system-ui, sans-serif`; const m = ctx.measureText(s); return sizes[key] = { w: m.width, a: m.actualBoundingBoxAscent, d: m.actualBoundingBoxDescent }; }
+
+/* ---------- labels: the nearest free place, with a liking for where the label already is ---------- */
+const LS = new Map(), GAPS = [0, 9, 20, 34, 52, 74, 100]; let frameNo = 0, sliding = false, lost = [];
+function place(l, jump) {
+  const z = size(l.s, l.sm, l.it), pad = 2.7 / L.scale, k = L.k, hw = z.w / 2 + pad + (l.it ? 3 * k : 0), hh = (z.a + z.d) / 2 + pad + (l.it ? 5 * k : 0), st = LS.get(l.key), far = l.tick ? 2 : GAPS.length;
+  let best = 1e9, bx = 0, by = 0, bi = -1;
+  for (let ri = 0; ri < far && ri * .9 - .9 < best; ri++) for (let ai = 0; ai < l.at.length; ai++) for (let g = 0; g < (l.tick ? 3 : 16); g++) {
+    const h = (g + 1) >> 1, an = l.pref + (l.tick ? (g & 1 ? .4 : -.2 * g) : (g & 1 ? h : -h) * PI / 8); let dev = l.tick ? g * .1 : h / 8; if (l.two && !l.tick) dev = Math.min(dev, 1.06 - dev);
+    const id = ri * 1000 + ai * 100 + g, cost = ri * .9 + dev * (l.two ? 4.2 : 2.4) + l.at[ai][2] - (st && st.i === id ? .9 : 0); if (cost >= best) continue;
+    const c = Math.cos(an), s = Math.sin(an), q = (l.r || 0) + (GAPS[ri] + 3) * k + Math.abs(c) * hw + Math.abs(s) * hh, x = l.at[ai][0] + c * q, y = l.at[ai][1] + s * q, x0 = x - hw, x1 = x + hw, y0 = y - hh, y1 = y + hh;
+    if (x0 < 5 || x1 > L.W - 5 || y0 < 5 || y1 > L.H - 5 || (pmOn && x1 > L.W - 228 / L.scale && y0 < 64 / L.scale)) continue;
+    if (hits(HARD, x0, y0, x1, y1)) continue;
+    let bad = false; for (const d of DOTS) { const ex = Math.max(x0 - d[0], 0, d[0] - x1), ey = Math.max(y0 - d[1], 0, d[1] - y1); if (ex * ex + ey * ey < d[2] * d[2]) { bad = true; break; } } if (bad) continue;
+    for (const t of TEXTS) if (x0 < t[2] && t[0] < x1 && y0 < t[3] && t[1] < y1) { bad = true; break; } if (bad) continue;
+    let c2 = cost + (hits(SOFT, x0, y0, x1, y1) ? 1.1 : 0); if (c2 < best && !l.tick && across(l.at[ai][0], l.at[ai][1], x, y)) c2 += 2.2; if (c2 < best) { best = c2; bx = x; by = y; bi = id; }
+  }
+  if (bi < 0) { if (st) st.i = -1; if (l.alt) { l.s = l.alt; l.alt = null; return place(l, jump); } if (!l.tick) lost.push(l.s); return; }
+  TEXTS.push([bx - hw, by - hh, bx + hw, by + hh]);
+  let X = bx, Y = by; if (st && st.i !== -1 && st.f >= frameNo - 2 && !jump) { const e = .34, ex = bx - st.x, ey = by - st.y; if (Math.abs(ex) + Math.abs(ey) > .6) { X = st.x + ex * e; Y = st.y + ey * e; sliding = true; } }
+  if (st) { st.i = bi; st.x = X; st.y = Y; st.f = frameNo; } else LS.set(l.key, { i: bi, x: X, y: Y, f: frameNo });
+  out('lab', { x: f1(X), y: f1(Y + (z.a - z.d) / 2), class: 'lbl' + (l.sm ? ' sm' : '') + (l.it ? ' it' : '') + ' ' + (l.c || ''), opacity: l.o === undefined || l.o >= 1 ? '1' : l.o.toFixed(2) }, l.s);
+}
+
+/* ---------- solids ---------- */
+const CUBF = [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]], PYR = {}, edgeMemo = new Map();
+const pyrF = n => PYR[n] || (PYR[n] = [Array.from({ length: n }, (_, i) => i), ...Array.from({ length: n }, (_, i) => [i, (i + 1) % n, n])]);
+const cubV = (a, b) => [[a[0], a[1], a[2]], [b[0], a[1], a[2]], [b[0], b[1], a[2]], [a[0], b[1], a[2]], [a[0], a[1], b[2]], [b[0], a[1], b[2]], [b[0], b[1], b[2]], [a[0], b[1], b[2]]];
+function edges(FA) { if (edgeMemo.has(FA)) return edgeMemo.get(FA); const m = {}; FA.forEach((f, i) => f.forEach((a, j) => { const b = f[(j + 1) % f.length], key = Math.min(a, b) + '_' + Math.max(a, b); (m[key] = m[key] || [Math.min(a, b), Math.max(a, b)]).push(i); })); const r = Object.values(m); edgeMemo.set(FA, r); return r; }
+function facing(V, FA) { const c = mul(V.reduce(add, O3), 1 / V.length); return FA.map(f => { let n = cross(sub(V[f[1]], V[f[0]]), sub(V[f[2]], V[f[0]])); if (dot(n, sub(V[f[0]], c)) < 0) n = mul(n, -1); return dot(n, toward(V[f[0]])) > 1e-9 * len(n); }); }
+function clipIn(a, b, poly) {                          // the part of the 2-D segment a→b inside a convex polygon: [t0, t1] or null
+  let ar = 0; poly.forEach((p, i) => { const q = poly[(i + 1) % poly.length]; ar += p[0] * q[1] - q[0] * p[1]; }); if (Math.abs(ar) < 30) return null; const sg = Math.sign(ar); let t0 = 0, t1 = 1;
+  for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length], ex = q[0] - p[0], ey = q[1] - p[1], s = w => sg * (ex * (w[1] - p[1]) - ey * (w[0] - p[0])), sa = s(a), sb = s(b); if (sa < 0 && sb < 0) return null; if (sa * sb < 0) { const t = sa / (sa - sb); if (sa < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t); } }
+  return t0 < t1 ? [t0, t1] : null; }
+
+/* ---------- one thing → strokes, fills, dots; labels are collected and placed at the end ---------- */
+const op = o => o === undefined || o >= 1 ? '1' : o.toFixed(2);
+let LABS = [], SHAPE = [], dry = false, pmOn = false, ctr2 = [500, 320];
+function line(q, y, o, shut, d) { const [c, w] = STY[y]; walls(q, w * L.k / 2, shut); if (!dry) out('line', { d: d || DP(q, shut), class: c, opacity: op(o) }); }
+const AXN = ['x', 'y', 'z'];
+const DRAW = {
+  s(p) { const q = [pr(p.a), pr(p.b)]; line(q, p.y, p.o); return q; },
+  a(p) { const a = pr(p.a), b = pr(p.b), dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < 1.5) { if (!dry) out('dot', { cx: f1(b[0]), cy: f1(b[1]), r: f1(5 * L.k), class: 'a-' + HUE[p.y], opacity: op(p.o) }); DOTS.push([b[0], b[1], 5 * L.k]); return [a, b]; }
+    const an = Math.atan2(dy, dx), s = Math.min((p.h || 15) * L.k, l * .6), w = t => [b[0] - s * Math.cos(an + t), b[1] - s * Math.sin(an + t)], u = w(.42), v = w(-.42), r = STY[p.y][1] * L.k / 2; wall(a, b, r); wall(u, b, r); wall(v, b, r);
+    if (!dry) out('line', { d: DP([a, b]) + DP([u, b, v]), class: STY[p.y][0], opacity: op(p.o) }); return [a, b]; },
+  f(p) { const q = p.p.map(pr); walls(q, 0, true); if (!dry) out('fill', { d: DP(q, true), class: 'a-' + p.c, 'fill-opacity': ((p.al || .13) * (p.o === undefined ? 1 : Math.min(1, p.o))).toFixed(3) }); return q; },
+  c(p) { const q = p.p.map(pr); line(q, p.y, p.o, p.shut); return q; },
+  d(p) { const q = pr(p.p), r = (p.r || 7) * L.k * (p.o === undefined ? 1 : Math.min(1, p.o)); DOTS.push([q[0], q[1], r]); if (!dry) out('dot', { cx: f1(q[0]), cy: f1(q[1]), r: f1(r), class: (p.c === 'halo' ? 'd-' : 'a-') + p.c, opacity: '1' }); return [q]; },
+  k(p) { const q = p.V.map(pr), vis = facing(p.V, p.F), es = edges(p.F); let a = '', h = ''; const r = L.k;
+    if (!dry && p.c) p.F.forEach((f, i) => { if (vis[i]) out('fill', { d: DP(f.map(j => q[j]), true), class: 'a-' + p.c, 'fill-opacity': ((p.al || .06) * (p.o === undefined ? 1 : p.o)).toFixed(3) }); });
+    for (const e of es) { const on = vis[e[2]] || vis[e[3]]; wall(q[e[0]], q[e[1]], (on ? 1.5 : 1) * r); const d = DP([q[e[0]], q[e[1]]]); if (on) a += d; else h += d; }
+    if (!dry) { if (h) out('line', { d: h, class: STY.hid[0], opacity: op(p.o) }); if (a) out('line', { d: a, class: STY[p.y || 'edge'][0], opacity: op(p.o) }); } return q; },
+  b(p) { const c = pr(p.p), R_ = p.r * S * (persp ? DD / Math.sqrt(Math.max(1, (DD - dot(sub(p.p, ctr), cC)) ** 2 - p.r * p.r)) : 1), q = []; for (let i = 0; i < 48; i++) q.push([c[0] + R_ * Math.cos(i * PI / 24), c[1] + R_ * Math.sin(i * PI / 24)]);
+    if (!dry) out('fill', { d: DP(q, true), class: 'a-given', 'fill-opacity': '.07' }); line(q, 'edge', p.o, true);
+    const eye = toward(p.p), front = [], back = [], a0 = Math.atan2(eye[1], eye[0]); for (let i = 0; i <= 24; i++) { const t = a0 - PI / 2 + i * PI / 24; front.push(pr(add(p.p, [p.r * Math.cos(t), p.r * Math.sin(t), 0]))); back.push(pr(add(p.p, [p.r * Math.cos(t + PI), p.r * Math.sin(t + PI), 0]))); }
+    const up = elv > 85; line(up ? [...front, ...back] : back, 'hid', p.o); if (!up) line(front, 'given2', p.o); return q; },
+  x(p) {                                                // a line through a plane: the part behind the plane is dashed
+    const a = pr(p.a), b = pr(p.b), c = pr(p.P), sd = dot(p.n, toward(p.P)), fa = dot(p.n, sub(p.a, p.P)) * sd < 0, e = fa ? a : b, end = fa ? p.a : p.b, w = Math.abs(sd) < 1e-9 ? null : dot(p.n, sub(end, p.P)) * sd < 0 ? clipIn(c, e, p.patch.map(pr)) : null, o = fa ? b : a;
+    if (!w) { line([a, b], p.y, p.o); return [a, b]; } const m = [c[0] + (e[0] - c[0]) * w[1], c[1] + (e[1] - c[1]) * w[1]]; line([o, c], p.y, p.o); line([c, m], 'helper', p.o); if (Math.hypot(e[0] - m[0], e[1] - m[1]) > 2) line([m, e], p.y, p.o); return [a, b]; },
+  r(p) { const s = Math.min(15 * L.k / S, .35 * Math.min(len(p.d1), len(p.d2))), a = mul(unit(p.d1), s), b = mul(unit(p.d2), s), q = [add(p.v, a), add(p.v, add(a, b)), add(p.v, b)].map(pr); line(q, p.y || 'given2', p.o); return q; },
+  q(p) { const l1 = len(p.d1), l2 = len(p.d2); if (l1 < 1e-9 || l2 < 1e-9) return []; const r = Math.min((p.R || 58) * L.k / S, .5 * l1, .5 * l2), a = unit(p.d1), t = ang(p.d1, p.d2) * RAD; let w = sub(unit(p.d2), mul(a, Math.cos(t))); if (len(w) < 1e-6) w = inPlane(a)[0]; w = unit(w); const pts = [], n = 14;
+    const at = u => add(p.v, add(mul(a, r * Math.cos(u)), mul(w, r * Math.sin(u)))); for (let i = 0; i <= n; i++) pts.push(pr(at(t * i / n * Math.min(1, p.o === undefined ? 1 : p.o)))); line(pts, p.y || 'drag', p.o);
+    if (p.s) { const m = pr(at(t / 2)), v = pr(p.v); LABS.push({ s: p.s, at: [[m[0], m[1], 0]], pref: Math.atan2(m[1] - v[1], m[0] - v[0]), c: p.c || 't-' + HUE[p.y || 'drag'], o: p.o, key: p.key || 'ang', pr: 1, r: 2 * L.k }); } return pts; },
+  l(p) { if (p.o !== undefined && p.o <= .04) return; const k = { s: p.s, c: p.c, o: p.o, sm: p.sm, it: p.it, alt: p.alt, key: p.key || p.s, pr: p.pr || 0, r: p.r || 0 };
+    if (p.ab) { const a = pr(p.ab[0]), b = pr(p.ab[1]), dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < 9 * L.k) return; k.at = [.5, .4, .6, .28, .72, .85].map((t, i) => [a[0] + dx * t, a[1] + dy * t, i * .35]); k.two = true; k.r = 3 * L.k;
+      let an = Math.atan2(dx, -dy); const m = k.at[0]; if (Math.cos(an) * (m[0] - ctr2[0]) + Math.sin(an) * (m[1] - ctr2[1]) < 0) an += PI; k.pref = p.side ? an + PI : an; }
+    else { const q = pr(p.p); k.at = [[q[0], q[1], 0]]; k.r = p.r !== undefined ? p.r * L.k : 7 * L.k; if (p.dir) { const e = pr(add(p.p, p.dir)); k.pref = Math.atan2(e[1] - q[1], e[0] - q[0]); } else k.pref = Math.hypot(q[0] - ctr2[0], q[1] - ctr2[1]) < 4 ? -PI / 2 : Math.atan2(q[1] - ctr2[1], q[0] - ctr2[0]); }
+    if (!dry) LABS.push(k); }
+};
+/* axes: the numbers stand on the side away from the picture and leave when there is no room */
+const stepFor = () => { for (let e = -3; e < 9; e++) for (const m of [1, 2, 5]) { const v = m * 10 ** e; if (v * S >= 46 * L.k && (v >= 1 || rho < 1.6)) return v; } return 1; };
+function drawAxes(A) {
+  const st = A.st = stepFor(), o = pr(O3); let g = '';
+  if (elv > 2 || elv < -2 || persp) { const X0 = Math.ceil(A.lo[0] / st - 1e-9), X1 = Math.floor(A.hi[0] / st + 1e-9), Y0 = Math.ceil(A.lo[1] / st - 1e-9), Y1 = Math.floor(A.hi[1] / st + 1e-9);
+    for (let i = X0; i <= X1; i++) g += DP([pr([i * st, Y0 * st, 0]), pr([i * st, Y1 * st, 0])]); for (let j = Y0; j <= Y1; j++) g += DP([pr([X0 * st, j * st, 0]), pr([X1 * st, j * st, 0])]); }
+  if (g) out('gd', { d: g, class: 'gd' });
+  for (let i = 0; i < 3; i++) { const e = [0, 0, 0], a = e.slice(), b = e.slice(); a[i] = A.lo[i]; b[i] = A.hi[i]; const q = DRAW.a({ a, b, y: 'ax', h: 11 }), dx = q[1][0] - q[0][0], dy = q[1][1] - q[0][1], l = Math.hypot(dx, dy), per = l / (A.hi[i] - A.lo[i]) * st; if (l < 26 * L.k) continue;
+    const ux = dx / l, uy = dy / l, nx = -uy, ny = ux; let d = '', sg = (nx * (o[0] - ctr2[0]) + ny * (o[1] - ctr2[1])) >= 0 ? 1 : -1; const m = [1, 2, 5, 10].find(v => v * per >= 30 * L.k);
+    LABS.push({ s: AXN[i], at: [[q[1][0], q[1][1], 0]], pref: Math.atan2(dy, dx), c: 't-muted', it: true, key: 'axis' + i, pr: 2, r: 3 * L.k });
+    if (per < 9 * L.k) continue;
+    for (let v = Math.ceil(A.lo[i] / st - 1e-9); v * st < A.hi[i] - .25 * st; v++) { if (!v) continue; const p = [0, 0, 0]; p[i] = v * st; const c = pr(p), h = 4.5 * L.k, u = [c[0] - nx * h, c[1] - ny * h], w = [c[0] + nx * h, c[1] + ny * h]; wall(u, w, .8 * L.k); d += DP([u, w]);
+      if (m && v % m === 0) LABS.push({ s: T(v * st), at: [[c[0], c[1], 0]], pref: Math.atan2(ny * sg, nx * sg), c: 't-muted', sm: true, tick: true, key: 't' + i + '_' + v, pr: -1, r: 4 * L.k }); }
+    if (d) out('line', { d, class: STY.tk[0], opacity: '1' }); }
+  if (A.O !== false) LABS.push({ s: 'O', at: [[o[0], o[1], 0]], pref: Math.atan2(o[1] - ctr2[1], o[0] - ctr2[0]) || PI * .75, c: 't-muted', key: 'O', pr: 1, r: 4 * L.k });
+}
+
+/* ---------- one frame ---------- */
+let PR = [], LATER = [], AXIS = null, hitList = [];
+function paint(jump) {
+  camera(); frameNo++; sliding = false; lost = []; LABS = []; DOTS.length = 0; TEXTS.length = 0; HARD.n = SOFT.n = 0; hitList = []; ctr2 = pr(ctr);
+  WALL = SOFT; dry = true; for (const p of LATER) if (p.t !== 'l' && p.t !== 'd' && DRAW[p.t]) DRAW[p.t](p); DOTS.length = 0; LABS = []; dry = false; WALL = HARD;
+  if (AXIS) drawAxes(AXIS);
+  for (const p of PR) { const q = DRAW[p.t](p); if (p.id !== undefined) hitList.push([p, q]); }
+  LABS.sort((a, b) => b.pr - a.pr); for (const l of LABS) place(l, jump);
+  closeLayers();
+}
+/* builder used by the scenes: every u (0 → 1) is how far that step has come */
+const kit = () => { const p = [], on = u => u === undefined || u > 0, f = u => Math.min(1, u * 2.5); return { p,
+  seg(a, b, y, u = 1, grow = true) { if (on(u) && len(sub(a, b)) > 1e-9) p.push({ t: 's', a, b: grow ? lerp(a, b, u) : b, y, o: f(u) }); },
+  arr(a, b, y, u = 1) { if (on(u) && len(sub(a, b)) > 1e-9) p.push({ t: 'a', a, b: lerp(a, b, u), y, o: f(u) }); },
+  fill(q, c, u = 1, al) { if (on(u)) p.push({ t: 'f', p: q, c, o: u, al }); },
+  loop(q, y, u = 1) { if (on(u)) p.push({ t: 'c', p: q, y, o: u, shut: true }); },
+  dot(q, c, u = 1, r) { if (on(u)) p.push({ t: 'd', p: q, c, o: u, r }); },
+  lab(s, q, c, u = 1, more) { if (on(u)) p.push(Object.assign({ t: 'l', s, p: q, c, o: u }, more)); },
+  mid(s, a, b, c, u = 1, more) { if (on(u) && len(sub(a, b)) > 1e-9) p.push(Object.assign({ t: 'l', s, ab: [a, b], c, o: u }, more)); },
+  right(v, d1, d2, u = 1, y) { if (on(u) && len(d1) > 1e-9 && len(d2) > 1e-9) p.push({ t: 'r', v, d1, d2, o: u, y }); },
+  arc(v, d1, d2, s, y, u = 1, more) { if (on(u)) p.push(Object.assign({ t: 'q', v, d1, d2, s, y, o: u }, more)); },
+  solid(V, FA, u = 1, c = 'given', more) { if (on(u)) p.push(Object.assign({ t: 'k', V, F: FA, c, o: u }, more)); },
+  put(o) { p.push(o); } }; };
+
+/* ================= motion: one requestAnimationFrame loop for turning, spinning and the step that is arriving ================= */
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+let raf = 0, turn = null, stepT = null, held = false, last = 0, dirty = true, remake = () => {};
+const ease = u => u * u * (3 - 2 * u), wake = () => { if (!raf) { last = 0; raf = requestAnimationFrame(tick); } };
+function tick(now) {
+  raf = 0; const dt = last ? Math.min(50, now - last) : 16; last = now; let more = false;
+  if (turn) { if (turn.t0 === null) turn.t0 = now; const u = Math.min(1, (now - turn.t0) / turn.ms), e = ease(u); az = turn.a0 + (turn.a1 - turn.a0) * e; elv = turn.e0 + (turn.e1 - turn.e0) * e; if (u >= 1) { turn = null; } more = true; }
+  else if (spin && !held) { az += dt * .018; if (az > 180) az -= 360; more = true; }
+  if (stepT) { if (stepT.t0 === null) stepT.t0 = now; stepT.u = Math.min(1, (now - stepT.t0) / stepT.ms); dirty = true; if (stepT.u >= 1) stepT = null; more = true; }
+  if (dirty) { dirty = false; remake(); }
+  paint(false); chips();
+  if (more || sliding || held) raf = requestAnimationFrame(tick);
+}
+const now = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } dirty = false; remake(); paint(true); chips(); if (spin || turn || stepT) wake(); };
+const norm = a => ((a + 180) % 360 + 360) % 360 - 180;
+function goView(a, e, ms = 750) { penOff(); const d = norm(a - az); if (still.matches || (Math.abs(d) < .01 && Math.abs(e - elv) < .01)) { turn = null; az = norm(a); elv = e; now(); return; } turn = { a0: az, a1: az + d, e0: elv, e1: e, ms, t0: null }; wake(); }
+function setView(a, e) { turn = null; az = norm(a); elv = clamp(e, -89.9, 90); now(); }
+let chipKey = '';
+function chips() { const t = turn ? [turn.a1, turn.e1] : [az, elv], k = Object.keys(VIEW).find(n => Math.abs(norm(VIEW[n][0] - t[0])) < .5 && Math.abs(VIEW[n][1] - t[1]) < .5) || '-'; if (k === chipKey) return; chipKey = k; for (const b of document.querySelectorAll('[data-v]')) b.classList.toggle('on', b.dataset.v === k); }
+function setSpin(v) { spin = v; $('spin').setAttribute('aria-pressed', v); if (v) { penOff(); wake(); } }
+/* the pen writes on the screen, not in space: ink on the picture goes when the picture turns (ink in the right column stays) */
+function penOff() { const P_ = window.IllusPen && IllusPen.state; if (!P_ || !P_.strokes.some(s => s.a !== 'sd')) return; P_.strokes = P_.strokes.filter(s => s.a === 'sd'); P_.hist = []; P_.redo = []; P_.sel = []; P_.live = null; IllusPen.redraw(); toast('The view turned: pen marks on the picture are cleared'); }
+let toastT = 0;
+function toast(s, act, fn) { const t = $('toast'); t.textContent = s; if (act) { const b = document.createElement('button'); b.type = 'button'; b.textContent = act; b.onclick = () => { t.classList.remove('on'); fn(); }; t.append(' ', b); } t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), act ? 7000 : 2600); }
+
+/* turning with the mouse, a finger or the Pencil; a short tap picks (Build) */
+let tap = () => {}, P0 = null;
+svg.addEventListener('pointerdown', e => { if (e.button || P0) return; P0 = { x: e.clientX, y: e.clientY, a: az, e: elv, id: e.pointerId, go: false }; });
+svg.addEventListener('pointermove', e => { if (!P0 || e.pointerId !== P0.id) return; const dx = e.clientX - P0.x, dy = e.clientY - P0.y; if (!P0.go) { if (Math.hypot(dx, dy) < 6) return; P0.go = true; held = true; turn = null; svg.classList.add('held'); try { svg.setPointerCapture(e.pointerId); } catch (_) {} penOff(); } az = norm(P0.a - dx * .45); elv = clamp(P0.e + dy * .45, -89.9, 90); wake(); });
+const drop = e => { if (!P0 || e.pointerId !== P0.id) return; const g = P0.go; P0 = null; held = false; svg.classList.remove('held'); if (g) wake(); else if (e.type === 'pointerup') { const m = svg.getScreenCTM(); tap((e.clientX - m.e) / m.a, (e.clientY - m.f) / m.d); } };
+svg.addEventListener('pointerup', drop); svg.addEventListener('pointercancel', drop);
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { if (spin) setSpin(false); goView(...VIEW[b.dataset.v]); });
+const by = d => () => { if (spin) setSpin(false); const a = turn ? turn.a1 : az, e = turn ? turn.e1 : elv; goView(a + d, e, 300); };
+$('tl').onclick = by(15); $('tr').onclick = by(-15);
+$('spin').onclick = () => { turn = null; setSpin(!spin); if (!spin) now(); };
+function setPersp(v) { if (v !== persp) penOff(); persp = v; $('persp').setAttribute('aria-pressed', v); fitBox(); now(); }
+$('persp').onclick = () => setPersp(!persp);
+/* ================= LESSONS. A lesson: sets · steps(P) [id, caption, view?] · rows(P) (right column) · box(P) (what the picture must hold) · scene(P, u, b) ================= */
+const st = 'st', SRC = 'Exam style', TRI = 'a right-angled triangle';
+const sq = a => a.map(v => `${br(v)}²`).join(' + '), sqn = a => a.map(v => T(v * v)).join(' + '), prods = (a, b) => a.map((v, i) => `${br(v)}×${br(b[i])}`).join(' + ');
+const q2 = a => dot(a, a), pt = (n, p) => `${I(n)}${nw(trip(p, T))}`, vec3 = p => isFinite(p[0]) && isFinite(p[1]) && isFinite(p[2]);
+const big = ps => Math.max(...ps.flat().map(Math.abs)), tooBig = ps => ps.flat().some(v => Math.abs(v) > 1000) ? 'Use numbers between −1000 and 1000.' : '';
+const pmT = (o, list, i, set) => ({ html: o, i, n: list.length, set });
+const V2 = (a, b, t) => [a, b, t];
+
+/* 1 ---------- coordinates */
+const L1 = { menu: '1 · Coordinates', sets: [{ A: [2, 3, 4] }, { A: [4, -2, 3] }, { A: [-3, 2, 5] }], view: [-62, 20],
+  steps: P => [['ax', 'Three axes: x to the right, y into the picture, z up'], ['s1', 'The question: plot the point A'], ['q', 'Start at O. Where is A?'], ['x', `First move: ${T(P.A[0])} along x`], ['y', `Second move: ${T(P.A[1])} along y`], ['z', `Third move: ${T(P.A[2])} along z`], ['a', 'This is the point A'],
+    ...(P.A.every(v => v) ? [['box', 'The three moves are the edges of a box']] : []), ['top', 'Look from the top: you see x and y', VIEW.top], ['front', 'Look from the front: you see x and z', VIEW.front], ['back', 'Back to 3-D: A again', [-62, 20]]],
+  rows: P => { const [x, y, z] = P.A; return [[`Question · ${P.src || SRC}`, [['s1', `The point <i>A</i> has coordinates ${B(trip(P.A, T))}.`, st], ['s1', 'Plot <i>A</i> on the axes.', st]]], ['Let', [['s1', 'O = the origin, the point (0, 0, 0)', st]]],
+    ['Where is A?', [['q', '<span class="q">Start at O and walk. ?</span>'], ['x', `<span class="r2">x = ${T(x)}</span>: ${walk(x, 'right', 'left')}`], ['y', `<span class="r1">y = ${T(y)}</span>: ${walk(y, 'into the picture', 'towards you')}`], ['z', `<span class="dg">z = ${T(z)}</span>: ${walk(z, 'up', 'down')}`], ['a', `${I('A')} = (<span class="r2">${T(x)}</span>, <span class="r1">${T(y)}</span>, <span class="dg">${T(z)}</span>)`]]],
+    ['Check from two sides', [['top', `From the top: x = ${T(x)}, y = ${T(y)}`], ['front', `From the front: x = ${T(x)}, z = ${T(z)}`]]]]; },
+  box: P => [P.A, O3], scene(P, u, b) { const [x, y, z] = P.A, X = [x, 0, 0], Y = [x, y, 0];
+    if (P.A.every(v => v)) { const w = cubV(O3, P.A); [[1, 5], [3, 2], [0, 3], [0, 4], [3, 7], [4, 5], [5, 6], [6, 7], [7, 4]].forEach(([i, j]) => b.seg(w[i], w[j], 'helper', u('box'))); }
+    b.arr(O3, X, 'r2', u('x')); b.mid(T(x), O3, X, 't-r2', u('x'), { key: 'mx' }); b.arr(X, Y, 'r1', u('y')); b.mid(T(y), X, Y, 't-r1', u('y'), { key: 'my' }); b.arr(Y, P.A, 'drag', u('z')); b.mid(T(z), Y, P.A, 't-drag', u('z'), { key: 'mz' });
+    b.dot(P.A, 'given', u('a'), 8); b.lab('A ' + trip(P.A, T), P.A, 't-given', u('a'), { pr: 2, key: 'A', alt: 'A' }); },
+  card: '<div class="ill-formula">A = (<i>x</i>, <i>y</i>, <i>z</i>)</div><p><b>x</b> = how far right, <b>y</b> = how far into the picture, <b>z</b> = how far up. A minus sign means the other way.</p>',
+  yours: { fields: [['A', 'Point <i>A</i>', 'v']], apply: v => ({ A: v.A }) } };
+const walk = (v, p, n) => v ? `${T(Math.abs(v))} ${v > 0 ? p : n}` : 'do not move';
+
+/* 2 ---------- vectors: components and length */
+const L2 = { menu: '2 · Vectors', sets: [{ A: [0, 0, 0], B: [2, 3, 6], na: 'O', nb: 'A' }, { A: [2, 1, 5], B: [4, -1, 1], na: 'A', nb: 'B', src: 'from 9709/32 Nov 2020 Q8(a)' }, { A: [0, 0, 0], B: [4, -4, 2], na: 'O', nb: 'A' }], view: [-62, 20],
+  steps: P => [['ax', 'Three axes and the origin O'], ...(P.na === 'O' ? [['s1', `The vector from O to A`], ['s2', 'The question: how long is it?']] : [['s1', 'The point A'], ['s1b', 'The point B'], ['s2', 'The question: how long is AB?'], ['sub', 'The vector from A to B: end minus start']]), ['q', 'Length = ?'], ['cx', 'Along x'], ['cy', 'Along y'], ['cz', 'Along z'], ['t1', `On the floor: ${TRI}`], ['t2', `Standing up: ${TRI}`], ['res', 'The length'], ['form', 'In one line: 3-D Pythagoras']],
+  rows: P => { const d = sub(P.B, P.A), n = P.na + P.nb, f = d[0] * d[0] + d[1] * d[1], L2_ = q2(d), o = P.na === 'O';
+    return [[`Question · ${P.src || SRC}`, o ? [['s1', `The point <i>A</i> has position vector ${va('OA')} = ${cv(d, T)}.`, st], ['s2', `Find the length of ${va('OA')}.`, st]] : [['s1', `${va('OA')} = ${cv(P.A, T)}`, st], ['s1b', `${va('OB')} = ${cv(P.B, T)}`, st], ['s2', `Find the length of ${va('AB')}.`, st]]],
+      ['Let', [['s2', `${va('OA')} = the arrow from the origin O to <i>A</i>`, st], ['s2', `|${va(n)}| = the length of the arrow`, st]]],
+      ...(o ? [] : [['The vector', [['sub', `${va('AB')} = ${cv(P.B, T)} − ${cv(P.A, T)} = ${cv(d, T)}`]]]]),
+      ['Length', [['q', `|${va(n)}| = <span class="q">?</span>`], ['cx', `<span class="r2">along x: ${T(d[0])}</span>`], ['cy', `<span class="r1">along y: ${T(d[1])}</span>`], ['cz', `<span class="dg">along z: ${T(d[2])}</span>`], ['t1', `<i>d</i> = the length of its shadow on the ${o ? 'floor' : 'level of <i>A</i>'}`, st], ['t1', `<i>d</i>² = ${br(d[0])}² + ${br(d[1])}² = ${T(f)}`], ['t2', `|${va(n)}|² = <i>d</i>² + ${br(d[2])}² = ${T(f)} + ${T(d[2] * d[2])} = ${T(L2_)}`], ['res', `|${va(n)}| = ${root(L2_)}`], ['form', nw(`|${va(n)}| = √(${sq(d)})`) + ' ' + nw(E(Math.sqrt(L2_)))]]]]; },
+  box: P => [P.A, P.B, [P.B[0], P.A[1], P.A[2]], [P.B[0], P.B[1], P.A[2]], O3], scene(P, u, b) { const { A, B: Q } = P, c1 = [Q[0], A[1], A[2]], c2 = [Q[0], Q[1], A[2]], d = sub(Q, A), o = P.na === 'O', f = d[0] * d[0] + d[1] * d[1], m = u(o ? 's1' : 'sub');
+    b.fill([A, c1, c2], 'r2', u('t1') * .999, .2); b.fill([A, c2, Q], 'drag', u('t2') * .999, .2);
+    b.arr(A, c1, 'r22', u('cx')); b.mid(T(d[0]), A, c1, 't-r2', u('cx'), { key: 'cx' }); b.arr(c1, c2, 'r12', u('cy')); b.mid(T(d[1]), c1, c2, 't-r1', u('cy'), { key: 'cy' }); b.arr(c2, Q, 'drag2', u('cz')); b.mid(T(d[2]), c2, Q, 't-drag', u('cz'), { key: 'cz' });
+    b.seg(A, c2, 'given2', u('t1')); b.mid(`d = ${rootS(f)}`, A, c2, 't-given', u('t1'), { key: 'd', pr: 1 }); b.right(c1, sub(A, c1), sub(c2, c1), u('t1')); b.right(c2, sub(A, c2), sub(Q, c2), u('t2'));
+    b.arr(A, Q, 'given', m); b.dot(A, 'given', o ? 0 : u('s1')); b.dot(Q, 'given', u(o ? 's1' : 's1b')); if (!o) b.lab('A', A, 't-given', u('s1'), { pr: 2 }); b.lab(P.nb, Q, 't-given', u(o ? 's1' : 's1b'), { pr: 2 });
+    if (u('q')) b.mid(u('res') ? rootS(q2(d)) + (isT(len(d)) ? '' : ' ≈ ' + N(len(d))) : '?', A, Q, 't-given', u('res') || u('q'), { key: 'len', pr: 1 }); },
+  card: '<div class="ill-formula">|<i>v</i>| = √(<i>x</i>² + <i>y</i>² + <i>z</i>²)</div><p>Pythagoras twice: first on the floor (x and y), then standing up (that diagonal and z).</p><p>From <i>A</i> to <i>B</i>: <span class="va">AB</span> = <span class="va">OB</span> − <span class="va">OA</span>, end minus start.</p>',
+  yours: { fields: [['A', 'From <i>A</i>', 'v'], ['B', 'To <i>B</i>', 'v']], apply: v => len(sub(v.A, v.B)) < 1e-9 ? 'A and B are the same point. Change one of them.' : len(v.A) < 1e-9 ? { A: v.A, B: v.B, na: 'O', nb: 'A' } : { A: v.A, B: v.B, na: 'A', nb: 'B' } } };
+
+/* 3 ---------- dot product → angle */
+const L3 = { menu: '3 · Dot product', sets: [{ a: [3, -1, 2], b: [1, 2, -3], src: '9709/32 March 2023 Q10(a)', ask: 'Find the obtuse angle between the vectors' }, { a: [1, 2, 2], b: [2, 1, 2] }, { a: [1, 5, 6], b: [-1, 2, 3], src: 'from 9709/33 June 2022 Q9(a)', ask: 'Find in degrees the acute angle between' }, { a: [2, 1, -2], b: [1, 2, 2] }], view: P => goodView([[cross(P.a, P.b), .8, 1], [P.a, .2, .4], [P.b, .2, .4]]),
+  steps: P => [['ax', 'Three axes and the origin O'], ['s1', 'The first vector, from O to A'], ['s2', 'The second vector, from O to B'], ['s3', 'The question: the angle between them'], ['q', 'θ = ?'], ['rule', 'The dot product knows the angle'], ['dot', 'Multiply row by row, then add'], ['la', 'The length of OA'], ['lb', 'The length of OB'], ['cos', 'Divide: cos θ'], ['ans', 'The angle'], ['say', 'What the sign tells you']],
+  rows: P => { const { a, b } = P, D_ = dot(a, b), c = D_ / len(a) / len(b), w = [...a, ...b].every(whole); return [[`Question · ${P.src || SRC}`, [['s1', `With respect to the origin O, ${va('OA')} = ${cv(a, T)}`, st], ['s2', `and ${va('OB')} = ${cv(b, T)}.`, st], ['s3', `${P.ask || 'Find the angle between the vectors'} ${va('OA')} and ${va('OB')}.`, st]]], ['Let', [['q', '<i>θ</i> = the angle between the two arrows at O', st]]],
+    ['Angle', [['q', '<i>θ</i> = <span class="q">?</span>'], ['rule', `${va('OA')} · ${va('OB')} = |${va('OA')}| × |${va('OB')}| × cos <i>θ</i>`], ['dot', `${va('OA')} · ${va('OB')} = ${nw(prods(a, b))} = ${T(D_)}`], ['la', `|${va('OA')}| = √(${sqn(a)}) = ${rootS(q2(a))}`], ['lb', `|${va('OB')}| = √(${sqn(b)}) = ${rootS(q2(b))}`], ['cos', `cos <i>θ</i> = ${F(T(D_), `${rootS(q2(a))} × ${rootS(q2(b))}`)} ${E(Math.abs(c) < 1e-12 ? 0 : c)}`], ['ans', `<span class="r1"><i>θ</i> = ${deg(ang(a, b))}</span>`], ['say', Math.abs(D_) < 1e-9 ? 'Dot product 0: the arrows are perpendicular' : D_ < 0 ? `${T(D_)} is negative: more than 90°` : `${T(D_)} is positive: less than 90°`]]]]; },
+  box: P => [P.a, P.b, O3], extra: { from: 'ans', name: 'Shadow', title: 'Show the shadow of OB on OA' }, scene(P, u, b) { const { a, b: w } = P, k = dot(a, w) / q2(a), h = mul(a, k), sh = u('ans') && P.extra;
+    b.fill([O3, a, w], 'given', u('q') * .5, .12); if (sh) { if (k < 0 || k > 1) b.seg(k < 0 ? O3 : a, h, 'helper'); b.seg(w, h, 'helper'); b.right(h, sub(w, h), Math.abs(k) < 1e-9 ? a : mul(h, -1)); b.seg(O3, h, 'drag'); b.mid(N(k * len(a)), O3, h, 't-drag', 1, { key: 'sh' }); }
+    b.arr(O3, a, 'given', u('s1')); b.lab('A', a, 't-given', u('s1'), { pr: 2 }); b.arr(O3, w, 'r2', u('s2')); b.lab('B', w, 't-r2', u('s2'), { pr: 2 });
+    if (u('q')) b.arc(O3, a, w, u('ans') ? deg(ang(a, w)) : 'θ', 'r12', u('q'));
+    b.mid(rootS(q2(a)), O3, a, 't-given', u('la'), { key: 'la' }); b.mid(rootS(q2(w)), O3, w, 't-r2', u('lb'), { key: 'lb' }); },
+  card: '<div class="ill-formula"><span class="va">a</span> · <span class="va">b</span> = <i>x</i>₁<i>x</i>₂ + <i>y</i>₁<i>y</i>₂ + <i>z</i>₁<i>z</i>₂</div><div class="ill-formula">cos <i>θ</i> = <span class="fr"><span><span class="va">a</span> · <span class="va">b</span></span><span>|<span class="va">a</span>| × |<span class="va">b</span>|</span></span></div><p><b>Positive</b>: less than 90°. <b>0</b>: exactly 90°. <b>Negative</b>: more than 90°.</p>',
+  yours: { fields: [['a', '<i>A</i>', 'v'], ['b', '<i>B</i>', 'v']], apply: v => len(v.a) < 1e-9 || len(v.b) < 1e-9 ? 'A vector of length 0 has no direction. Change it.' : { a: v.a, b: v.b } } };
+
+/* 4 ---------- cross product */
+const L4 = { menu: '4 · Cross product', sets: [{ A: O3, a: [2, 0, 2], b: [0, 2, 1], n: ['O', 'A', 'B'] }, { A: [1, -4, 0], a: [-4, -2, 2], b: [2, 4, 2], n: ['A', 'B', 'D'], src: 'from IB AA HL May 2025 P1 TZ3 Q11(c)' }, { A: O3, a: [3, 0, 0], b: [1, 2, 0], n: ['O', 'A', 'B'] }], view: P => goodView([[cross(P.a, P.b), .5, 1.4], [P.a, .2, .4], [P.b, .2, .4]]),
+  steps: P => [['ax', 'Three axes and the origin O'], ['s1', 'The first vector'], ['s2', 'The second vector'], ['s3', 'Question (a): perpendicular to both'], ['s4', 'Question (b): the area of the parallelogram'], ['q', 'Cross product = ?'], ['cx', 'Top number: cover the top row'], ['cy', 'Middle number: cover the middle row, start at the bottom'], ['cz', 'Bottom number: cover the bottom row'], ['vec', 'The new vector stands at 90° to both'], ['chk', 'Check with the dot product: 0 and 0'], ['len', 'Its length …'], ['area', '… is the area of the parallelogram']],
+  rows: P => { const { a, b } = P, [o, p, q] = P.n, n1 = va(o + p), n2 = va(o + q), c = cross(a, b), x = n1 + ' × ' + n2, k = shrink(P), m = (i, j) => `${br(a[i])}×${br(b[j])} − ${br(a[j])}×${br(b[i])}`, gone = i => [0, 1, 2].filter(j => j !== i);
+    return [[`Question · ${P.src || SRC}`, [['s1', `${n1} = ${cv(a, T)}`, st], ['s2', `${n2} = ${cv(b, T)}`, st], ['s3', `(a) Find a vector perpendicular to ${n1} and ${n2}.`, st], ['s4', `(b) Find the area of the parallelogram with sides ${o + p} and ${o + q}.`, st]]],
+      ['(a) Cross product', [['q', `${x} = <span class="q">?</span>`], ['cx', `<span class="r2">top</span> = ${nw(m(1, 2))} = ${T(c[0])}`], ['cy', `<span class="r2">middle</span> = ${nw(m(2, 0))} = ${T(c[1])}`], ['cz', `<span class="r2">bottom</span> = ${nw(m(0, 1))} = ${T(c[2])}`], ['vec', `<span class="r1">${x} = ${cv(c, T)}</span>${k < 1 ? ` <span class="q nw">(drawn ${k === .5 ? 'half' : '1/' + 1 / k} as long)</span>` : ''}`], ['chk', `${nw(trip(c))} · ${n1} = ${nw(sum(a.map((v, i) => tidy(v * c[i]))) + ' = ' + T(dot(a, c)))}`], ['chk', `${nw(trip(c))} · ${n2} = ${nw(sum(b.map((v, i) => tidy(v * c[i]))) + ' = ' + T(dot(b, c)))}`]]],
+      ['(b) Area', [['len', `|${x}| = √(${sqn(c)}) ${E(len(c))}`], ['area', `<span class="r1">Area ${E(len(c))} square units</span>`]]]]; },
+  box: P => { const c = add(P.A, mul(cross(P.a, P.b), shrink(P))); return [O3, P.A, add(P.A, P.a), add(P.A, P.b), add(P.A, add(P.a, P.b)), c]; }, scene(P, u, b) { const { A, a, b: w } = P, c = cross(a, w), p = add(A, a), q = add(A, w), r = add(p, w), k = shrink(P), e = add(A, mul(c, k)), [o, n1, n2] = P.n;
+    b.fill([A, p, r, q], 'r1', u('area'), .3); b.fill([A, p, r, q], 'helper', u('s4') * (1 - u('area')), .1); b.seg(p, r, 'helper', u('s4')); b.seg(q, r, 'helper', u('s4'));
+    b.arr(A, e, 'r1', u('vec')); b.right(A, a, c, u('chk'), 'r12'); b.right(A, w, c, u('chk'), 'r12');
+    b.arr(A, p, 'given', u('s1')); b.arr(A, q, 'r2', u('s2')); b.lab(n1, p, 't-given', u('s1'), { pr: 2 }); b.lab(n2, q, 't-r2', u('s2'), { pr: 2 }); if (o !== 'O') { b.dot(A, 'given', u('s1')); b.lab(o, A, 't-given', u('s1'), { pr: 2 }); }
+    if (u('s4')) b.lab(u('area') ? 'Area ' + R(len(c)) : '?', add(A, mul(add(a, w), .5)), u('area') ? 't-r1' : 't-muted', u('area') || u('s4'), { key: 'area', r: -28, pr: 1, alt: u('area') ? R(len(c)) : null }); b.mid(R(len(c)), A, e, 't-r1', u('len'), { key: 'len' }); },
+  card: '<div class="ill-formula"><span class="va">a</span> × <span class="va">b</span> = <span class="cv"><span><i>a</i>₂<i>b</i>₃ − <i>a</i>₃<i>b</i>₂</span><span><i>a</i>₃<i>b</i>₁ − <i>a</i>₁<i>b</i>₃</span><span><i>a</i>₁<i>b</i>₂ − <i>a</i>₂<i>b</i>₁</span></span></div><p>It is perpendicular to both. Its length = the area of the parallelogram. Half of it = the area of the triangle.</p>',
+  yours: { fields: [['a', 'First vector', 'v'], ['b', 'Second vector', 'v']], apply: v => len(cross(v.a, v.b)) < 1e-9 ? 'These two are parallel (or one is 0): no parallelogram. Change one number.' : { A: O3, a: v.a, b: v.b, n: ['O', 'A', 'B'] } } };
+function shrink(P) { let k = 1; const c = len(cross(P.a, P.b)), m = 1.75 * Math.max(len(P.a), len(P.b)); while (c * k > m) k /= 2; return k; }
+
+/* 5a ---------- line */
+const LT = [-1, -.5, 0, .5, 1, 1.5, 2];
+const L5a = { menu: '5a · Line: equation', sets: [{ A: [2, 1, 1], B: [1, -2, 2], src: '9709/32 March 2022 Q10(a)' }, { A: [1, 0, 2], B: [2, 2, 3] }, { A: [0, 3, 1], B: [2, 2, 2] }], view: P => goodView([[sub(P.B, P.A), .15, 1]]),
+  steps: P => [['ax', 'Three axes and the origin O'], ['s1', 'The point A'], ['s2', 'The point B'], ['s3', 'The question: an equation for the line'], ['d', 'The direction: from A to B'], ['t0', 't = 0: we stand at A'], ['t1', 't = 1: one whole arrow, we are at B'], ['t2', 't = 2: two arrows'], ['tm', 't = −1: one arrow backwards'], ['line', 'Every number t gives a point: the whole line'], ['try', 'Your turn: change t']],
+  rows: P => { const d = sub(P.B, P.A), at = t => add(P.A, mul(d, t)), i = P.i === undefined ? 3 : P.i, t = LT[i]; return [[`Question · ${P.src || SRC}`, [['s1', `The points <i>A</i> ${nw(trip(P.A, T))}`, st], ['s2', `and <i>B</i> ${nw(trip(P.B, T))} are given.`, st], ['s3', 'Find a vector equation for the line through <i>A</i> and <i>B</i>.', st]]], ['The line', [['d', '<i>d</i> = the direction arrow of the line', st], ['d', `<span class="r2"><i>d</i> = ${va('AB')} = ${cv(P.B, T)} − ${cv(P.A, T)} = ${cv(d, T)}</span>`], ['t0', '<i>t</i> = how many arrows we go from <i>A</i>', st], ['t0', `<i>t</i> = 0: ${nw(trip(at(0), T))}`], ['t1', `<i>t</i> = 1: ${nw(trip(at(1), T))}`], ['t2', `<i>t</i> = 2: ${nw(trip(at(2), T))}`], ['tm', `<i>t</i> = −1: ${nw(trip(at(-1), T))}`], ['line', '<i>r</i> = the position vector of the point we reach', st], ['line', `<span class="r1"><i>r</i> = ${cv(P.A, T)} + <i>t</i> ${cv(d, T)}</span>`], ['try', `<span class="dg"><i>t</i> = ${T(t)}: ${nw(trip(at(t), T))}</span>`]]]]; },
+  box: P => { const d = sub(P.B, P.A); return [O3, add(P.A, mul(d, -1.4)), add(P.A, mul(d, 2.4))]; }, pm: { step: 'try', get: P => ({ html: `<i>t</i> = ${T(LT[P.i === undefined ? 3 : P.i])}`, i: P.i === undefined ? 3 : P.i, n: LT.length, set: j => { P.i = j; } }) },
+  scene(P, u, b) { const d = sub(P.B, P.A), at = t => add(P.A, mul(d, t)), s = at(-1.4), e = at(2.4), g = u('line'); if (g) { b.seg(at(.5), lerp(at(.5), s, g), 'r1'); b.seg(at(.5), lerp(at(.5), e, g), 'r1'); }
+    b.arr(P.A, P.B, 'r2', u('d')); b.mid('d', P.A, P.B, 't-r2', u('d')); if (!g) { b.arr(P.B, at(2), 'r22', u('t2')); b.arr(P.A, at(-1), 'r22', u('tm')); }
+    b.dot(P.A, 'given', u('s1')); b.lab('A', P.A, 't-given', u('s1'), { pr: 2 }); b.dot(P.B, 'given', u('s2')); b.lab('B', P.B, 't-given', u('s2'), { pr: 2 }); b.dot(at(2), 'r1', u('t2')); b.dot(at(-1), 'r1', u('tm'));
+    const on = !u('line'); if (on) { b.lab('t = 2', at(2), 't-r1', u('t2'), { key: 't2' }); b.lab('t = −1', at(-1), 't-r1', u('tm'), { key: 'tm' }); } if (u('try')) { const t = LT[P.i === undefined ? 3 : P.i]; b.dot(at(t), 'drag', u('try'), 10); b.lab('t = ' + T(t), at(t), 't-drag', u('try'), { key: 'try', pr: 1, r: 10 }); } },
+  card: '<div class="ill-formula"><i>r</i> = <i>a</i> + <i>t</i> <i>d</i></div><p><b><i>a</i></b> = a point on the line, <b><i>d</i></b> = its direction, <b><i>t</i></b> = any number (exams also write λ or μ).</p><p>Other points and longer arrows give other correct equations of the same line.</p>',
+  yours: { fields: [['A', 'Point <i>A</i>', 'v'], ['B', 'Point <i>B</i>', 'v']], apply: v => len(sub(v.A, v.B)) < 1e-9 ? 'A and B are the same point. Change one of them.' : { A: v.A, B: v.B } } };
+
+/* 5b ---------- plane */
+const SMALL = [0, 1, 2, 3, 4].flatMap(a => a ? [a, -a] : [0]);
+function onPlane(P) {                                   // four other points of the plane, whole numbers when there are some
+  if (P.R) return P.R; const { A, n } = P, d = dot(n, A), [e, f] = inPlane(n), want = [35, 125, 215, 305], got = []; let c = [];
+  if ([...A, ...n].every(whole)) for (const i of SMALL) for (const j of SMALL) for (const k of SMALL) { const v = [i, j, k], l = len(v); if (l > 1.3 && l < 4.6 && Math.abs(dot(v, n)) < 1e-9) c.push([v, Math.atan2(dot(v, f), dot(v, e)) / RAD, l]); }
+  for (const w of want) { const s = c.map(q => [Math.abs(norm(q[1] - w)) + 9 * Math.abs(q[2] - 2.6), q]).sort((x, y) => x[0] - y[0])[0]; let v = s && s[0] < 70 ? s[1][0] : null; if (!v) { const h = Math.max(1, .5 * len(A)); v = add(mul(e, h * Math.cos(w * RAD)), mul(f, h * Math.sin(w * RAD))); } const r = add(A, v); if (!got.some(g => len(sub(g, r)) < 1e-9)) got.push(r); }
+  return P.R = got; }
+const planeSize = P => Math.max(...onPlane(P).map(r => len(sub(r, P.A)))) * 1.12;
+const coNames = ['<i>x</i>', '<i>y</i>', '<i>z</i>'];
+const L5b = { menu: '5b · Plane: equation', sets: [{ A: [1, 2, 3], n: [1, 1, 1] }, { A: [1, -4, 0], n: [-1, 1, -1], src: 'from IB AA HL May 2025 P1 TZ3 Q11(d)' }, { A: [2, 1, 1], n: [1, 2, 2] }], view: P => goodView([[P.n, .5, 1.4]]),
+  steps: P => [['ax', 'Three axes and the origin O'], ['s1', 'A point of the plane'], ['s2', 'An arrow n that stands at 90° on the plane'], ['s3', 'The question: the equation of the plane'], ['pl', 'The plane through A'], ['R', 'Take any other point R of the plane'], ['perp', 'AR lies in the plane, so n · AR = 0'], ['ex', 'Write the dot product row by row'], ['eq', 'Tidy up: the equation of the plane'], ['chk', 'Check with A'], ['try', 'Your turn: move R']],
+  rows: P => { const { A, n } = P, d = dot(n, A), r = onPlane(P)[P.i || 0], ok = n.map((v, i) => Math.abs(v) < 1e-12 ? '' : `${Math.abs(v - 1) < 1e-12 ? '' : Math.abs(v + 1) < 1e-12 ? '−' : T(v)}${A[i] ? `(${coNames[i]}${(A[i] < 0 ? ' + ' : ' − ') + T(Math.abs(A[i]))})` : coNames[i]}`).filter(Boolean).join(' + ').replace(/\+ −/g, '− '), eq = lin(n, coNames) + ' = ' + T(d);
+    return [[`Question · ${P.src || SRC}`, [['s1', `A plane passes through the point <i>A</i> ${nw(trip(A, T))}.`, st], ['s2', `It is perpendicular to the vector <i>n</i> = ${cv(n, T)}.`, st], ['s3', 'Find the equation of the plane.', st]]], ['Let', [['s3', '<i>n</i> = the normal: the arrow that stands at 90° on the plane', st]]],
+      ['The equation', [['s3', '<span class="q">? <i>x</i> + ? <i>y</i> + ? <i>z</i> = ?</span>'], ['R', '<i>R</i> (<i>x</i>, <i>y</i>, <i>z</i>) = any point of the plane', st], ['perp', `<i>n</i> · ${va('AR')} = 0`], ['ex', nw(ok + ' = 0')], ['eq', `<span class="r1">${nw(eq)}</span>`], ['chk', `<i>A</i>: ${nw(n.map((v, i) => `${br(v)}×${br(A[i])}`).join(' + '))} = ${T(d)} ✓`], ['try', `<span class="dg"><i>R</i> ${nw(trip(r))}</span>`], ['try', `<span class="dg">${nw(sum(n.map((v, i) => tidy(v * r[i]))))} = ${R(dot(n, r))} ✓</span>`]]]]; },
+  box: P => [O3, ...patch(P.n, P.A, planeSize(P)), add(P.A, mul(unit(P.n), nLen(P)))], pm: { step: 'try', get: P => ({ html: '<i>R</i> ' + ((P.i || 0) + 1), i: P.i || 0, n: onPlane(P).length, set: j => { P.i = j; } }) },
+  scene(P, u, b) { const { A, n } = P, q = patch(n, A, planeSize(P)), r = onPlane(P)[P.i || 0], e = add(A, mul(unit(n), nLen(P))); b.fill(q, 'r1', u('pl'), .18); b.loop(q, 'r12', u('pl'));
+    b.arr(A, r, 'drag', u('R')); b.right(A, n, sub(r, A), u('perp')); b.arr(A, e, 'r2', u('s2')); b.mid('n', A, e, 't-r2', u('s2'), { pr: 1 }); b.dot(A, 'given', u('s1')); b.lab('A', A, 't-given', u('s1'), { pr: 2 }); b.dot(r, 'drag', u('R')); b.lab('R', r, 't-drag', u('R'), { pr: 2 });
+    if (u('eq')) b.lab(M(lin(n, AXN) + ' = ' + T(dot(n, A))), q[0], 't-r1', u('eq'), { key: 'eq', r: 4, sm: true }); },
+  card: '<div class="ill-formula"><i>n</i> · <i>r</i> = <i>n</i> · <i>a</i></div><div class="ill-formula"><i>n</i>₁<i>x</i> + <i>n</i>₂<i>y</i> + <i>n</i>₃<i>z</i> = <i>d</i></div><p>The numbers in front of x, y, z are the <b>normal</b>. Put one point of the plane in to find <b><i>d</i></b>.</p>',
+  yours: { fields: [['A', 'Point <i>A</i>', 'v'], ['n', 'Normal <i>n</i>', 'v']], apply: v => len(v.n) < 1e-9 ? 'The normal cannot be (0, 0, 0). Change it.' : { A: v.A, n: v.n } } };
+const nLen = P => Math.min(Math.max(len(P.n), 1.6), planeSize(P) * 1.1);
+
+/* 5c, 5d ---------- line and plane */
+const LP = [{ a: [1, 3, -2], d: [1, -2, 3], n: [2, 1, -3], k: 5, src: '9709/32 Nov 2019 Q10' }, { a: [1, 1, 5], d: [1, 0, -2], n: [1, 1, 1], k: 6 }, { a: [0, 1, 1], d: [1, 1, 1], n: [1, 2, 2], k: 9 }];
+const lpOf = P => { const nd = dot(P.n, P.d), na = dot(P.n, P.a), t = (P.k - na) / nd, p = add(P.a, mul(P.d, t)), ld = len(P.d), r = Math.max(2.4, Math.abs(t) * ld * .9, .35 * len(p)), e = r * 1.15 / ld; return { nd, na, t, p, r, t0: Math.min(0, t) - (t < 0 ? e : e * .35), t1: Math.max(0, t) + (t < 0 ? e * .35 : e) }; };
+const lineH = (P, s = 'λ') => `<i>r</i> = ${cv(P.a, T)} + ${I(s)} ${cv(P.d, T)}`, planeH = P => nw(lin(P.n, coNames) + ' = ' + T(P.k));
+const lpBox = P => { const q = lpOf(P); return [O3, ...patch(P.n, q.p, q.r), add(P.a, mul(P.d, q.t0)), add(P.a, mul(P.d, q.t1)), add(q.p, mul(unit(P.n), q.r * .9))]; };
+const lpYours = { fields: [['a', 'Line: a point', 'v'], ['d', 'Line: direction', 'v'], ['n', 'Plane: numbers of x, y, z', 'v'], ['k', 'Plane: = ', 'n']], apply: v => len(v.d) < 1e-9 ? 'The direction cannot be (0, 0, 0).' : len(v.n) < 1e-9 ? 'The plane needs at least one number in front of x, y or z.' : Math.abs(dot(v.n, v.d)) < 1e-9 ? 'This line is parallel to the plane: they do not meet in one point. Change one number.' : Math.abs(lpOf(v).t) > 200 ? 'They meet very far away. Change one number.' : { a: v.a, d: v.d, n: v.n, k: v.k } };
+const ptLine = (a, d, s = 'λ') => Math.abs(d) < 1e-12 ? T(a) : (a ? T(a) + (d < 0 ? ' − ' : ' + ') : d < 0 ? '−' : '') + (Math.abs(Math.abs(d) - 1) < 1e-12 ? '' : T(Math.abs(d))) + I(s);
+const L5c = { menu: '5c · Line meets plane', sets: LP.map(q => Object.assign({}, q, q.src ? { src: q.src + '(i)' } : {})), view: P => goodView([[P.n, .42, 1.4], [P.d, .15, .6], [cross(P.n, P.d), .75, .8]]),
+  steps: P => [['ax', 'Three axes and the origin O'], ['s1', 'The line l'], ['s2', 'The plane p'], ['s3', 'The question: where do they meet?'], ['q', 'P = ?'], ['xyz', 'Any point of the line, written with λ'], ['sub', 'Put it into the plane'], ['tidy', 'Collect the numbers and the λ'], ['lam', 'This λ takes us to the plane'], ['ans', 'The point where they meet']],
+  rows: P => { const q = lpOf(P), pl = P.n.map((v, i) => Math.abs(v) < 1e-12 ? '' : `${Math.abs(v - 1) < 1e-12 ? '' : Math.abs(v + 1) < 1e-12 ? '−' : T(v)}(${ptLine(P.a[i], P.d[i])})`).filter(Boolean).join(' + ').replace(/\+ −/g, '− ');
+    return [[`Question · ${P.src || SRC}`, [['s1', `The line <i>l</i> has equation ${lineH(P)}.`, st], ['s1', '(<i>λ</i> = how many direction arrows we go along the line)', st], ['s2', `The plane <i>p</i> has equation ${B(planeH(P))}.`, st], ['s3', 'Find the position vector of the point of intersection of <i>l</i> and <i>p</i>.', st]]], ['Let', [['q', '<i>P</i> = the point where the line meets the plane', st]]],
+      ['Where they meet', [['q', '<i>P</i> = <span class="q">(?, ?, ?)</span>'], ['xyz', nw(`<i>x</i> = ${ptLine(P.a[0], P.d[0])}`) + ', ' + nw(`<i>y</i> = ${ptLine(P.a[1], P.d[1])}`) + ', ' + nw(`<i>z</i> = ${ptLine(P.a[2], P.d[2])}`)], ['sub', `${pl} = ${T(P.k)}`], ['tidy', nw(`${ptLine(tidy(q.na), tidy(q.nd))} = ${T(P.k)}`)], ['lam', `<span class="dg"><i>λ</i> = ${Qh(q.t)}</span>`], ['ans', `<span class="r1">${va('OP')} = ${cv(q.p, Qh)}</span>`]]]]; },
+  box: lpBox, scene(P, u, b) { const q = lpOf(P), W = patch(P.n, q.p, q.r), a = add(P.a, mul(P.d, q.t0)), e = add(P.a, mul(P.d, q.t1)), pl = u('s2'); b.fill(W, 'r2', pl, .16); b.loop(W, 'r22', pl);
+    if (pl) b.put({ t: 'x', a, b: e, P: q.p, n: P.n, patch: W, y: 'given' }); else b.seg(a, e, 'given', u('s1')); b.mid('l', a, e, 't-given', u('s1'), { key: 'l', it: true }); b.lab('p', W[2], 't-r2', pl, { key: 'p', it: true, r: 4 });
+    if (u('q') && !u('ans')) b.lab(u('lam') ? 'λ = ' + Qt(q.t) : u('xyz') ? 'λ = 0' : '?', u('xyz') ? add(P.a, mul(P.d, q.t * ease(u('lam')))) : q.p, u('xyz') ? 't-drag' : 't-muted', u('q'), { key: 'P', pr: 1, r: 11 }); if (u('xyz') && !u('ans')) b.dot(add(P.a, mul(P.d, q.t * ease(u('lam')))), 'drag', 1, 10);
+    b.dot(q.p, 'r1', u('ans'), 10); if (u('ans')) b.lab('P ' + trip(q.p, Qt), q.p, 't-r1', u('ans'), { key: 'P', pr: 2, r: 10, alt: 'P' }); },
+  ms: { lam: 1300 }, card: '<p><b>1</b> Write x, y, z of the line with λ.</p><p><b>2</b> Put them into the plane: one equation with one unknown.</p><p><b>3</b> Solve for λ, then put λ back into the line.</p><p>If λ disappears, the line is parallel to the plane (no meeting point) or lies in it.</p>', yours: lpYours };
+const L5d = { menu: '5d · Line–plane angle', sets: LP.map(q => Object.assign({}, q, q.src ? { src: q.src + '(ii)' } : {})), view: P => goodView([[P.n, .42, 1.4], [P.d, .15, .6], [cross(P.n, P.d), .75, .8]]),
+  steps: P => [['ax', 'Three axes and the origin O'], ['s1', 'The line l'], ['s2', 'The plane p'], ['s3', 'The question: the angle between them'], ['sh', 'Where is the angle? The shadow of the line on the plane'], ['q', 'θ = ?'], ['n', 'The normal n stands at 90° on the plane'], ['phi', 'First the angle between the line and n'], ['dot', 'Dot product of d and n, and the two lengths'], ['cos', 'cos of the angle with n'], ['pa', 'The angle with n'], ['ans', 'The rest of the 90° is θ']],
+  rows: P => { const nd = Math.abs(dot(P.n, P.d)), c = nd / len(P.n) / len(P.d), ph = Math.acos(clamp(c, -1, 1)) / RAD; return [[`Question · ${P.src || SRC}`, [['s1', `The line <i>l</i> has equation ${lineH(P)}.`, st], ['s1', '(<i>λ</i> = how many direction arrows we go along the line)', st], ['s2', `The plane <i>p</i> has equation ${B(planeH(P))}.`, st], ['s3', 'Calculate the acute angle between <i>l</i> and <i>p</i>.', st]]],
+    ['Let', [['sh', '<i>θ</i> = the angle between the line and its shadow on the plane', st]]],
+    ['The angle', [['q', '<i>θ</i> = <span class="q">?</span>'], ['n', `the normal <i>n</i> = ${cv(P.n, T)} (the numbers of x, y, z)`, st], ['phi', `<i>φ</i> = the acute angle between <i>n</i> and the line, <i>d</i> = ${cv(P.d, T)}`, st], ['dot', `<i>n</i> · <i>d</i> = ${nw(sum(P.n.map((v, i) => tidy(v * P.d[i]))))} = ${T(dot(P.n, P.d))}`], ['dot', nw(`|<i>n</i>| = ${rootS(q2(P.n))}`) + ', ' + nw(`|<i>d</i>| = ${rootS(q2(P.d))}`)], ['cos', `cos <i>φ</i> = ${F(T(nd), `${rootS(q2(P.n))} × ${rootS(q2(P.d))}`)} ${E(c)}`], ['pa', `<span class="dg"><i>φ</i> = ${deg(ph)}</span>`], ['ans', `<span class="r1"><i>θ</i> = 90° − ${deg(ph)} = ${rest(ph)}</span>`]]]]; },
+  box: lpBox, scene(P, u, b) { const q = lpOf(P), W = patch(P.n, q.p, q.r), a = add(P.a, mul(P.d, q.t0)), e = add(P.a, mul(P.d, q.t1)), pl = u('s2'), far = q.t < 0 ? a : e, v = dot(sub(far, q.p), P.n) * cC0(P) >= 0 ? sub(far, q.p) : sub(q.t < 0 ? e : a, q.p), s = sub(v, mul(P.n, dot(v, P.n) / dot(P.n, P.n))), sg = Math.sign(dot(v, P.n)) || 1, nn = mul(unit(P.n), sg * q.r * .9), flat = len(s) < 1e-6 * len(v), ph = ang(v, nn);
+    b.fill(W, 'r2', pl, .16); b.loop(W, 'r22', pl); const sv = flat ? inPlane(P.n)[0] : mul(unit(s), Math.min(len(s), q.r * .96)); if (!flat) b.seg(q.p, add(q.p, sv), 'r12', u('sh'));
+    if (pl) b.put({ t: 'x', a, b: e, P: q.p, n: P.n, patch: W, y: 'given' }); else b.seg(a, e, 'given', u('s1')); b.mid('l', a, e, 't-given', u('s1'), { key: 'l', it: true }); b.lab('p', W[2], 't-r2', pl, { key: 'p', it: true, r: 4 });
+    b.arr(q.p, add(q.p, nn), 'r2', u('n')); b.lab('n', add(q.p, nn), 't-r2', u('n'), { key: 'n', pr: 1, r: 3 }); b.right(q.p, sv, nn, u('n'), 'r22'); b.dot(q.p, 'given', u('sh')); if (u('phi') && ph > .3) b.arc(q.p, v, nn, u('pa') ? deg(ph) : 'φ', 'drag2', u('phi'), { R: 92, key: 'phi' }); if (u('q')) b.arc(q.p, v, sv, u('ans') ? rest(ph) : 'θ', 'r12', u('q'), { R: 70, key: 'th' }); },
+  card: '<div class="ill-formula">cos <i>φ</i> = <span class="fr"><span>|<i>n</i> · <i>d</i>|</span><span>|<i>n</i>| × |<i>d</i>|</span></span></div><div class="ill-formula"><i>θ</i> = 90° − <i>φ</i></div><p>The dot product gives the angle with the <b>normal</b>. The angle with the plane is the rest of the 90°. (Short way: sin θ = the same fraction.)</p>', yours: lpYours };
+const rest = ph => whole(ph) ? deg(90 - ph) : M((90 - +ph.toFixed(1)).toFixed(1)) + '°';
+const cC0 = P => { const [a, h] = P._v || (P._v = L5d.view(P)), e = [Math.cos(h * RAD) * Math.cos(a * RAD), Math.cos(h * RAD) * Math.sin(a * RAD), Math.sin(h * RAD)]; return dot(e, P.n) >= 0 ? 1 : -1; };       // work on the side of the plane we see first
+
+/* 6 ---------- 0580 solids. Right angle in the base at K, the angle at Z, F = foot (under T) */
+const cm = v => R(v) + ' cm', ap = v => isT(v) ? '=' : '≈', diag2 = P => P.a * P.a + P.b * P.b;
+const L6a = { menu: '6a · Cuboid', noAxes: true, sets: [{ a: 12, b: 5, h: 4, kind: 'PB', src: '0580/23 Nov 2024 Q22' }, { a: 10, b: 8, h: 17, kind: 'AG', src: '0580/41 Nov 2024 Q9(c)' }, { a: 8, b: 12, h: 15, kind: 'AG', src: '0580/42 June 2024 Q4(c)' }], view: [-62, 22],
+  names: P => P.kind === 'PB' ? { Z: 'B', F: 'D', K: 'A', T: 'P', zi: 1, fi: 3, ki: 0, ti: 7, d: 'PB', lab: { 0: 'A', 1: 'B', 2: 'C', 3: 'D', 7: 'P' } } : { Z: 'A', F: 'C', K: 'B', T: 'G', zi: 0, fi: 2, ki: 1, ti: 6, d: 'AG', lab: { 0: 'A', 1: 'B', 2: 'C', 3: 'D', 4: 'E', 5: 'F', 6: 'G', 7: 'H' } },
+  steps: P => { const n = L6a.names(P), e = n.Z + n.F, pb = P.kind === 'PB'; return [['s0', 'A cuboid'], ['s1', 'Its edges'], ['s2', `The diagonal ${n.d}`], ['s3', 'The question: its angle with the base'], ['q', 'θ = ?'], ['t1', `In the base: triangle ${pb ? 'ABD' : 'ABC'} has a right angle at ${n.K}`], ['r1', `So ${e} is known`], ['t2', `Standing up: triangle ${n.T + n.F + n.Z} has a right angle at ${n.F}`], ['r2', `How long is ${n.d}? Pythagoras again`], ['tan', 'tan θ = opposite ÷ adjacent'], ['ans', 'The angle']]; },
+  rows: P => { const n = L6a.names(P), e = n.Z + n.F, q = diag2(P), d = Math.sqrt(q), D_ = q + P.h * P.h, th = Math.atan2(P.h, d) / RAD, k1 = n.K + n.Z, k2 = n.K + n.F, x1 = P.a, x2 = P.b; return [[`Question · ${P.src || '0580 style'}`, P.kind === 'PB' ? [['s0', 'The diagram shows a cuboid', st], ['s1', `12 cm by 5 cm by 4 cm`.replace('12', T(P.a)).replace('5 cm by 4', `${T(P.b)} cm by ${T(P.h)}`), st], ['s2', 'with a diagonal <i>PB</i>.', st], ['s3', 'Calculate the angle between the diagonal <i>PB</i> and the base <i>ABCD</i>.', st]] : [['s0', 'The diagram shows a cuboid <i>ABCDEFGH</i>.', st], ['s1', `<i>AB</i> = ${cm(P.a)}, <i>BC</i> = ${cm(P.b)} and <i>CG</i> = ${cm(P.h)}.`, st], ['s3', 'Calculate the angle that <i>AG</i> makes with the base.', st]]],
+      ['Let', [['q', `<i>θ</i> = the angle between ${I(n.d)} and its shadow ${I(e)} on the base`, st], ['q', '<i>θ</i> = <span class="q">?</span>']]], ['In the base', [['t1', `<i>${e}</i>² = ${T(x1)}² + ${T(x2)}² = ${T(q)}`], ['r1', `<span class="r2"><i>${e}</i> = ${root(q)} cm</span>`]]],
+      ['Standing up', [['t2', `<i>${n.T + n.F}</i> = ${cm(P.h)}, the height`], ['r2', `<i>${n.d}</i> = √(${T(q)} + ${T(P.h * P.h)}) ${ap(Math.sqrt(D_))} ${cm(Math.sqrt(D_))}`]]], ['The angle', [['tan', `tan <i>θ</i> = ${F(T(P.h), rootS(q))} ${E(P.h / d)}`], ['ans', `<span class="r1"><i>θ</i> = ${deg(th)}</span>`]]]]; },
+  box: P => cubV(O3, [P.a, P.b, P.h]), scene(P, u, b) { const n = L6a.names(P), V = cubV(O3, [P.a, P.b, P.h]), Z = V[n.zi], F_ = V[n.fi], K = V[n.ki], T_ = V[n.ti], q = diag2(P), th = Math.atan2(P.h, Math.sqrt(q)) / RAD;
+    b.solid(V, CUBF); b.fill([K, Z, F_], 'r2', u('t1'), .24); b.fill([Z, F_, T_], 'r1', u('t2'), .26); b.seg(Z, F_, 'r2', u('t1')); b.right(K, sub(Z, K), sub(F_, K), u('t1'), 'r22'); b.seg(F_, T_, 'drag2', u('t2')); b.right(F_, sub(Z, F_), sub(T_, F_), u('t2'), 'r12'); b.seg(Z, T_, 'r1', u('s2'));
+    for (const i in n.lab) b.lab(n.lab[i], V[i], 't-given', 1, { pr: 2, r: 3, key: 'V' + i }); b.mid(cm(P.a), V[0], V[1], 't-given', u('s1'), { key: 'a', sm: true }); b.mid(cm(P.b), V[1], V[2], 't-given', u('s1'), { key: 'b', sm: true }); b.mid(cm(P.h), P.kind === 'PB' ? V[2] : V[2], V[6], 't-given', u('s1'), { key: 'h', sm: true });
+    if (u('t1')) b.mid(u('r1') ? rootS(q) + ' cm' : '?', Z, F_, 't-r2', u('r1') || u('t1'), { key: 'e', sm: true }); b.mid(N(Math.sqrt(q + P.h * P.h)) + ' cm', Z, T_, 't-r1', u('r2'), { key: 'D', sm: true }); if (u('q')) b.arc(Z, sub(F_, Z), sub(T_, Z), u('ans') ? deg(th) : 'θ', 'r12', u('q'), { R: 95, pr: 1 }); },
+  card: '<p>The angle between a line and the base is the angle between the line and its <b>shadow</b> on the base.</p><div class="ill-formula">tan <i>θ</i> = <span class="fr"><span>height</span><span>diagonal of the base</span></span></div><div class="ill-formula"><i>d</i> = √(<i>a</i>² + <i>b</i>² + <i>c</i>²)</div><p>Two right-angled triangles: one in the base, one standing up.</p>',
+  yours: { fields: [['a', 'Length (cm)', 'n'], ['b', 'Width (cm)', 'n'], ['h', 'Height (cm)', 'n']], apply: v => v.a <= 0 || v.b <= 0 || v.h <= 0 ? 'Every length must be more than 0.' : Math.max(v.a, v.b, v.h) > 40 * Math.min(v.a, v.b, v.h) ? 'One side is too thin to draw. Make the three lengths closer.' : { a: v.a, b: v.b, h: v.h, kind: 'AG', src: 'Your numbers' } } };
+const L6b = { menu: '6b · Pyramid', noAxes: true, sets: [{ a: 5, b: 5, h: 9, T: 'E', C: 'O', Z: 'C', src: '0580/21 Nov 2021 Q21' }, { a: 10.5, b: 10.5, h: 24, T: 'O', C: 'M', Z: 'A', src: '0580/41 June 2025 Q20(a)' }, { a: 8, b: 6, h: 12, T: 'V', C: 'M', Z: 'C' }], view: [-56, 24],
+  steps: P => [['s0', 'A pyramid'], ['s1', `Its base: a ${P.a === P.b ? 'square' : 'rectangle'}`], ['s2', `The top ${P.T} is above the centre ${P.C}`], ['s3', `The question: the angle of ${P.T + P.Z} with the base`], ['q', 'θ = ?'], ['t1', 'In the base: triangle ABC has a right angle at B'], ['r1', 'The diagonal AC'], ['half', `${P.C} is the middle: half of AC`], ['t2', `Standing up: triangle ${P.T + P.C + P.Z} has a right angle at ${P.C}`], ['r2', `The slant edge ${P.T + P.Z}`], ['tan', 'tan θ = opposite ÷ adjacent'], ['ans', 'The angle']],
+  rows: P => { const q = diag2(P), h = Math.sqrt(q) / 2, e = P.T + P.Z, o = P.C + P.Z, S_ = q / 4 + P.h * P.h, sqr = P.a === P.b; return [[`Question · ${P.src || '0580 style'}`, [['s0', `The diagram shows a pyramid with a ${sqr ? 'square' : 'rectangular'} horizontal base <i>ABCD</i>${sqr ? ` with side ${cm(P.a)}` : `: <i>AB</i> = ${cm(P.a)}, <i>BC</i> = ${cm(P.b)}`}.`, st], ['s2', `The vertex ${I(P.T)} is vertically above the centre ${I(P.C)} of the base. The height ${I(P.C + P.T)} is ${cm(P.h)}.`, st], ['s3', `Calculate the angle that ${I(e)} makes with the base <i>ABCD</i>.`, st]]], ['Let', [['q', `<i>θ</i> = the angle between ${I(e)} and its shadow ${I(o)} on the base`, st], ['q', '<i>θ</i> = <span class="q">?</span>']]],
+      ['In the base', [['t1', `<i>AC</i>² = ${T(P.a)}² + ${T(P.b)}² = ${T(q)}`], ['r1', `<i>AC</i> = ${root(q)} cm`], ['half', `<span class="r2"><i>${o}</i> = <i>AC</i> ÷ 2 ${ap(h)} ${cm(h)}</span>`]]], ['Standing up', [['t2', `<i>${P.C + P.T}</i> = ${cm(P.h)}, the height`], ['r2', `<i>${e}</i> = √(${T(P.h)}² + ${N(h)}²) ${ap(Math.sqrt(S_))} ${cm(Math.sqrt(S_))}`]]], ['The angle', [['tan', `tan <i>θ</i> = ${F(T(P.h), N(h))} ${E(P.h / h)}`], ['ans', `<span class="r1"><i>θ</i> = ${deg(Math.atan2(P.h, h) / RAD)}</span>`]]]]; },
+  box: P => [O3, [P.a, 0, 0], [P.a, P.b, 0], [0, P.b, 0], [P.a / 2, P.b / 2, P.h]], scene(P, u, b) { const V = [O3, [P.a, 0, 0], [P.a, P.b, 0], [0, P.b, 0], [P.a / 2, P.b / 2, P.h]], C_ = [P.a / 2, P.b / 2, 0], T_ = V[4], Z = P.Z === 'C' ? V[2] : V[0], q = diag2(P), h = Math.sqrt(q) / 2;
+    b.solid(V, pyrF(4)); b.fill([V[0], V[1], V[2]], 'r2', u('t1') * (1 - .55 * u('t2')), .24); b.fill([C_, Z, T_], 'r1', u('t2'), .28); b.seg(V[0], V[2], 'r22', u('t1')); b.right(V[1], sub(V[0], V[1]), sub(V[2], V[1]), u('t1'), 'r22'); b.seg(C_, Z, 'r2', u('half')); b.seg(C_, T_, 'drag2', u('s2')); b.right(C_, sub(Z, C_), sub(T_, C_), u('t2'), 'r12'); b.seg(Z, T_, 'r1', u('s3'));
+    'ABCD'.split('').forEach((s, i) => b.lab(s, V[i], 't-given', 1, { pr: 2, r: 3, key: 'V' + i })); b.lab(P.T, T_, 't-given', 1, { pr: 2, r: 3, key: 'T' }); b.dot(C_, 'given', u('s2'), 6); b.lab(P.C, C_, 't-given', u('s2'), { pr: 1, r: 6, key: 'C_' });
+    b.mid(cm(P.a), V[0], V[1], 't-given', u('s1'), { key: 'a', sm: true }); b.mid(cm(P.b), V[1], V[2], 't-given', u('s1'), { key: 'b', sm: true }); b.mid(cm(P.h), C_, T_, 't-drag', u('s2'), { key: 'h', sm: true });
+    if (u('r1') && !u('half')) b.mid(rootS(q) + ' cm', V[0], V[2], 't-r2', u('r1'), { key: 'ac', sm: true }); b.mid(N(h) + ' cm', C_, Z, 't-r2', u('half'), { key: 'half', sm: true }); b.mid(N(Math.sqrt(h * h + P.h * P.h)) + ' cm', Z, T_, 't-r1', u('r2'), { key: 'e', sm: true }); if (u('q')) b.arc(Z, sub(C_, Z), sub(T_, Z), u('ans') ? deg(Math.atan2(P.h, h) / RAD) : 'θ', 'r12', u('q'), { R: 70, pr: 1 }); },
+  card: '<p>The top is above the <b>centre</b>, so the shadow of a slant edge is <b>half</b> the diagonal of the base.</p><div class="ill-formula">tan <i>θ</i> = <span class="fr"><span>height</span><span>half the diagonal</span></span></div><div class="ill-formula">slant edge = √(height² + half diagonal²)</div>',
+  yours: { fields: [['a', '<i>AB</i> (cm)', 'n'], ['b', '<i>BC</i> (cm)', 'n'], ['h', 'Height (cm)', 'n']], apply: v => v.a <= 0 || v.b <= 0 || v.h <= 0 ? 'Every length must be more than 0.' : Math.max(v.a, v.b, v.h) > 40 * Math.min(v.a, v.b, v.h) ? 'One length is too small to draw. Make the three lengths closer.' : { a: v.a, b: v.b, h: v.h, T: 'V', C: 'M', Z: 'C', src: 'Your numbers' } } };
+const ACTS = [L1, L2, L3, L4, L5a, L5b, L5c, L5d, L6a, L6b];
+/* ================= BUILD · 1 reading a line. parse(text) → a small object, or a Bad error with a friendly sentence ================= */
+class Bad extends Error {}
+const bad = m => { throw new Bad(m); }, NM = "[A-Za-z]\\d*'*", UP = s => s[0].toUpperCase() + s.slice(1), LOW = s => s[0].toLowerCase() + s.slice(1), isUp = s => s[0] !== s[0].toLowerCase(), rx = (s, f = 'i') => new RegExp(s, f);
+const clean = s => String(s).normalize('NFKC').replace(/[−–—‐]/g, '-').replace(/[’‘′`´]/g, "'").replace(/[⃗→]/g, '').replace(/[·∙•*]/g, '*').replace(/÷/g, '/').replace(/[\[{<⟨]/g, '(').replace(/[\]}>⟩]/g, ')').replace(/\s+/g, ' ').trim().replace(/[.,;:!?]+$/, '').trim();
+/* a linear expression in the given letters: numbers, + − * / ^, brackets, √, π, 2x, 2(x + 1) → { k, v: { x: … } } */
+function linear(str, vars, curved) {
+  const tk = [], re = /\s*(?:(\d+(?:\.\d*)?|\.\d+)|(sqrt|√|pi|π)|([A-Za-z]\d*'*)|([-+*\/^()]))/iy; let i = 0; const src = str.trim(); const no = () => bad(`I cannot read “${M(src)}”.`); if (!src) bad('Something is missing here.');
+  while (i < src.length) { re.lastIndex = i; const m = re.exec(src); if (!m) no(); i = re.lastIndex; tk.push(m[1] ? { n: +m[1] } : m[2] ? { f: /^(pi|π)$/i.test(m[2]) ? 'pi' : 'sqrt' } : m[3] ? { v: m[3] } : { o: m[4] }); }
+  let p = 0, deep = 0; const pk = o => tk[p] && tk[p].o === o, K = k => ({ k, v: {} }), flat = a => !Object.values(a.v).some(x => x), map = (a, f) => ({ k: f(a.k), v: Object.fromEntries(Object.entries(a.v).map(([n, x]) => [n, f(x)])) });
+  const plus = (a, b, s) => { const v = Object.assign({}, a.v); for (const n in b.v) v[n] = (v[n] || 0) + s * b.v[n]; return { k: a.k + s * b.k, v }; }, times = (a, b) => flat(a) ? map(b, x => x * a.k) : flat(b) ? map(a, x => x * b.k) : bad(curved || no());
+  const atom = () => { const t = tk[p++]; if (!t || ++deep > 400) no(); if (t.n !== undefined) return K(t.n); if (t.f === 'pi') return K(PI); if (t.f) { const a = atom(); if (!flat(a) || a.k < 0) no(); return K(Math.sqrt(a.k)); }
+    if (t.v) { const n = vars.find(x => x === t.v) || vars.find(x => x.toLowerCase() === t.v.toLowerCase()); if (!n) bad(vars.length ? `I do not know “${t.v}” here.` : `“${M(src)}” is not a number.`); return { k: 0, v: { [n]: 1 } }; } if (t.o === '(') { const a = expr(); if (!pk(')')) no(); p++; return a; } no(); };
+  const pow = () => { let a = atom(); if (pk('^')) { p++; const e = signed(); if (!flat(a)) bad(curved || no()); if (!flat(e)) no(); a = K(a.k ** e.k); } return a; }, signed = () => pk('-') ? (p++, map(signed(), x => -x)) : pk('+') ? (p++, signed()) : pow();
+  const term = () => { let a = signed(); for (;;) { if (pk('*')) { p++; a = times(a, signed()); } else if (pk('/')) { p++; const b = signed(); if (!flat(b) || !b.k) no(); a = map(a, x => x / b.k); } else if (tk[p] && (tk[p].v || tk[p].f || tk[p].o === '(')) a = times(a, pow()); else return a; } };
+  const expr = () => { let a = term(); while (pk('+') || pk('-')) { const s = tk[p++].o === '+' ? 1 : -1; a = plus(a, term(), s); } return a; };
+  const r = expr(); if (p < tk.length || !isFinite(r.k) || !Object.values(r.v).every(isFinite)) no(); return r;
+}
+const size1 = v => Math.abs(v) > 1000 ? bad('Use numbers between −1000 and 1000.') : v, num1 = s => size1(linear(s, []).k);
+function top_(s, c) { const r = []; let d = 0, q = ''; for (const h of s) { if (h === '(') d++; if (h === ')') d--; if (h === c && d === 0) { r.push(q); q = ''; } else q += h; } r.push(q); return r; }
+const shutAt = (s, i) => { let d = 0; for (; i < s.length; i++) { if (s[i] === '(') d++; if (s[i] === ')' && --d === 0) return i; } return -1; };
+function triple(s, nm = 'A') {          // (1, 2, 3) · 1, 2, 3 · (1; 2,5; 3) · (1 2 3)
+  s = s.trim(); if (s[0] === '(' && shutAt(s, 0) === s.length - 1) s = s.slice(1, -1); let p = s.includes(';') ? top_(s.replace(/,/g, '.'), ';') : top_(s, ','); if (p.length === 1) p = s.trim().split(' '); p = p.map(x => x.trim());
+  if (p.length !== 3 || p.some(x => !x)) bad(`In space we need 3 numbers: ${nm} = (1, 2, 3).`); return p.map(num1); }
+const looks3 = s => /^\(.*\)$/.test(s) && shutAt(s, 0) === s.length - 1 && /[,; ]/.test(s.slice(1, -1).trim()) || /^[-+\d.\/ ]+,[-+\d.\/ ]+,[-+\d.\/ ]+$/.test(s);
+function args(s) { const r = []; let i = 0; while (i < s.length) { if (/[\s,]/.test(s[i])) { i++; continue; } if (s[i] === '(') { const j = shutAt(s, i); if (j < 0) bad('A bracket “)” is missing.'); r.push({ co: triple(s.slice(i, j + 1)) }); i = j + 1; continue; } const m = rx('^' + NM).exec(s.slice(i)); if (!m) bad(`I cannot read “${M(s.slice(i))}”.`); r.push({ nm: m[0] }); i += m[0].length; } return r; }
+const pts_ = a => a.map(x => x.nm ? { nm: UP(x.nm) } : x), words = s => s.replace(/\b(through|from|to|and|direction|dir|with|centre|center|apex|top|base|corners|corner|of|the|at)\b/g, ' ').trim();
+const KW = /^(line|plane|sphere|ball|cuboid|box|cube|pyramid|tetrahedron|segment|seg|triangle|quadrilateral|parallelogram|rectangle|square|polygon|vector|vec|midpoint|mid)(?![A-Za-z])\s*:?\s*(.*)$/i;
+const CURVED = 'A plane has only x, y and z with numbers: no x², no xy. Try: plane x + y + z = 6', LINEF = rx(`^(\\(.*\\)|${NM}) ?\\+ ?(lambda|mu|[a-zλμ]) ?\\*? ?(\\(.*\\)|${NM} ?(?:${NM})?)$`);
+function equation(s, nm) { const p = s.split('='); if (p.length !== 2 || !p[0].trim() || !p[1].trim()) bad('A plane needs one “=”. Try: plane x + y + z = 6'); const a = linear(p[0], AXN, CURVED), b = linear(p[1], AXN, CURVED), n = AXN.map(v => tidy6((a.v[v] || 0) - (b.v[v] || 0))), d = tidy6(b.k - a.k); if (len(n) < 1e-9) bad('There is no x, y or z left in this equation. Try: plane x + y + z = 6'); [...n, d].forEach(size1); return { k: 'plane', nm, n, d }; }
+const tidy6 = v => { const r = Math.round(v * 1e9) / 1e9; return r === 0 ? 0 : r; };
+function lineForm(m, nm) { const a = pts_(args(m[1])), d = args(m[3]); return { k: 'line', nm, p: a[0], d: d.length === 2 ? { ab: pts_(d) } : d[0].nm ? { nm: LOW(d[0].nm) } : d[0] }; }
+function object(m, nm, whole_) {       // after a key word
+  const w = m[1].toLowerCase(); let r = m[2].trim(); const low = nm && LOW(nm), eg = { line: 'line AB', plane: 'plane x + y + z = 6', sphere: 'sphere C r 2', cuboid: 'cuboid A G', pyramid: 'pyramid ABCD E', vector: 'v = AB or u = (2, −1, 4)', vec: 'v = AB', mid: 'M = mid AB', midpoint: 'M = mid AB', triangle: 'ABC', polygon: 'ABCD' };
+  if (!r) bad(`Say which one. Try: ${eg[w] || eg[{ ball: 'sphere', box: 'cuboid', cube: 'cuboid', tetrahedron: 'pyramid' }[w]] || 'AB'}`);
+  if (w === 'line') { const f = LINEF.exec(r.replace(rx('^r ?= ?'), '')); if (f) return lineForm(f, low); if (/[=+]/.test(top_(r, ',').join(' ').replace(/\(.*\)/g, ''))) bad('Write the line as: line A + t(1, 0, 2) or line AB'); const a = args(words(r)); if (a.length !== 2) bad('A line needs two points, or a point and a direction. Try: line AB or line A + t(1, 0, 2)'); if (a[1].co || (a[1].nm && !isUp(a[1].nm) && a[0].nm && isUp(a[0].nm))) return { k: 'line', nm: low, p: pts_([a[0]])[0], d: a[1] }; return { k: 'line', nm: low, ab: pts_(a) }; }
+  if (w === 'plane') { const q = r.replace(/\bn(ormal)?\s*=?\s*(?=\()/, ' '); if (q.includes('=')) { const f = rx(`^(${NM}) ?[:=] ?(.*=.*)$`).exec(q); return f ? equation(f[2], LOW(f[1])) : equation(q, low); } if (!/[A-Za-z]/.test(q) || /[+\/^]| - /.test(q.replace(/\(.*\)/g, ''))) bad('A plane needs an “=”. Try: plane x + y + z = 6'); const a = args(words(q.replace(/\bnormal\b/g, ' '))); if (a.length === 2 && (a[1].co || !isUp(a[1].nm))) return { k: 'plane', nm: low, p: pts_([a[0]])[0], nv: a[1] }; if (a.length !== 3) bad('A plane needs 3 points or an equation. Try: plane ABC or plane x + y + z = 6'); return { k: 'plane', nm: low, pts: pts_(a) }; }
+  if (w === 'sphere' || w === 'ball') { const f = /^(.*?)[\s,]*(?:\br\b|radius)?\s*=?\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:\/\d+)?|sqrt ?\(?[\d.]+\)?)$/.exec(r); if (!f) bad('A sphere needs a centre and a radius. Try: sphere C r 2'); const a = pts_(args(words(f[1]))).filter((x, i) => !(i && x.nm === 'R')); if (a.length > 1) bad('A sphere needs one centre and a radius. Try: sphere C r 2'); const q = num1(f[2]); if (q <= 0) bad('The radius must be more than 0.'); return { k: 'sphere', nm: low, c: a[0] || { nm: 'O' }, r: q }; }
+  if (w === 'cuboid' || w === 'box' || w === 'cube') { if (/^[\d.\s,x*\/]+$/i.test(r)) { let q = r.split(/[\s,x*]+/i).filter(Boolean).map(num1); if (w === 'cube' && q.length === 1) q = [q[0], q[0], q[0]]; if (q.length !== 3) bad('A cuboid needs two opposite corners, or three lengths. Try: cuboid A G or cuboid 4 3 2'); return { k: 'cub', p: [{ nm: 'O' }, { co: q }] }; } const a = pts_(args(words(r))); if (a.length !== 2) bad('A cuboid needs two opposite corners. Try: cuboid A G'); return { k: 'cub', p: a }; }
+  if (w === 'pyramid' || w === 'tetrahedron') { const a = pts_(args(words(r))); if (a.length < 4) bad('A pyramid needs a base and a top. Try: pyramid ABCD E'); if (a.length > 12) bad('That base has too many corners.'); return { k: 'pyr', p: a }; }
+  if (w === 'vector' || w === 'vec') { const f = rx(`^(${NM}) ?[=:]? ?(\\(.*\\).*)$`).exec(r) || rx(`^(${NM}) ?[=:] ?(.*)$`).exec(r); if (f) return define(LOW(f[1]), f[2], true); if (looks3(r)) return { k: 'vec', co: triple(r, 'u') }; const a = pts_(args(words(r))); if (a.length !== 2) bad('A vector needs two points or three numbers. Try: v = AB or u = (2, −1, 4)'); return { k: 'vec', ab: a }; }
+  if (w === 'midpoint' || w === 'mid') { const a = pts_(args(words(r))); if (a.length !== 2) bad('A midpoint needs two points. Try: M = mid AB'); if (!nm) bad(`Give the midpoint a name. Try: M = mid ${a.map(x => x.nm || 'A').join('')}`); return { k: 'mid', nm: UP(nm), p: a }; }
+  const a = pts_(args(words(r))), want = { segment: 2, seg: 2, triangle: 3, quadrilateral: 4, parallelogram: 4, rectangle: 4, square: 4 }[w]; if (want ? a.length !== want : a.length < 3) bad(want === 2 ? 'A segment needs two points. Try: AB' : `A ${w} needs ${want || 'at least 3'} points. Try: ${'ABCD'.slice(0, want || 4)}`); return a.length === 2 ? { k: 'seg', p: a } : poly_(a);
+}
+const poly_ = a => a.length > 12 ? bad('That shape has too many corners.') : { k: 'poly', p: a };
+function define(nm, rhs, vec) {         // name = …
+  rhs = rhs.trim(); const up = isUp(nm) && !vec, low = LOW(nm); if (!rhs) bad(`Write something after “=”. Try: ${nm} = (1, 2, 3)`); let m;
+  if (m = KW.exec(rhs)) { const o = object(m, nm); return o.k === 'vec' ? Object.assign(o, { nm: low }) : o; } if (rhs.includes('=')) return equation(rhs, low);
+  if ((m = LINEF.exec(rhs)) && (m[1][0] === '(' || isUp(m[1]))) return lineForm(m, low === 'r' ? null : low);
+  let at; if (m = rx(`^(.*?) (?:from|at) (${NM})$`).exec(rhs)) { at = { nm: UP(m[2]) }; rhs = m[1]; }
+  if (looks3(rhs)) { const co = triple(rhs, nm); return up ? { k: 'pt', nm: UP(nm), co } : { k: 'vec', nm: low, co, at }; }
+  if (/^[xyz]$/i.test(nm)) return equation(`${nm} = ${rhs}`);
+  if (m = rx(`^(${NM}) ?(${NM})$`).exec(rhs)) return { k: 'vec', nm: low, ab: [{ nm: UP(m[1]) }, { nm: UP(m[2]) }] };
+  if (m = rx(`^(${NM}) ?(?:x|×|cross) ?(${NM})$`).exec(rhs)) return { k: 'vec', nm: low, x: [LOW(m[1]), LOW(m[2])], at };
+  if (/[ijk]/i.test(rhs) && !/[a-hl-z]/i.test(rhs.replace(/sqrt|pi/gi, ''))) { const q = linear(rhs, ['i', 'j', 'k'], 'Write it like 2i − j + 4k.'); if (q.k) bad('Every part needs i, j or k. Try: u = 2i − j + 4k'); const co = ['i', 'j', 'k'].map(c => size1(q.v[c] || 0)); return up ? { k: 'pt', nm: UP(nm), co } : { k: 'vec', nm: low, co, at }; }
+  if (up && rx(`^${NM}$`).test(rhs)) bad(`In space we need 3 numbers: ${nm} = (1, 2, 3).`);
+  if (/[a-z]/i.test(rhs.replace(/sqrt|pi/gi, ''))) { const ns = [...new Set(rhs.replace(/sqrt|pi/gi, ' ').match(rx(NM, 'g')).map(LOW))], q = linear(rhs, ns, 'Two vectors: write u x v for the cross product, or tap both for the angle.'); if (q.k) bad('You cannot add a number to a vector.'); return { k: 'vec', nm: low, lc: ns.filter(n => q.v[n]).map(n => [q.v[n], n]), at }; }
+  bad(`In space we need 3 numbers: ${nm} = (1, 2, 3).`);
+}
+function parse(raw) {
+  let s = clean(raw), m; if (!s) bad('Type one object. Try: A = (1, 2, 3)'); if (s.length > 160) bad('That line is too long. One object per line.'); if ((s.match(/\(/g) || []).length !== (s.match(/\)/g) || []).length) bad('A bracket is missing: every “(” needs a “)”.');
+  s = s.replace(/^(draw|add|plot|show)\s+/i, '').replace(/^points?\s+(?=[A-Za-z])/i, '');
+  if ((m = KW.exec(s)) && (m[2] || s !== s.toUpperCase())) return object(m);
+  if (m = rx(`^(${NM}) ?(?:=|:) ?(.*)$`).exec(s)) return define(m[1], m[2]); if (m = rx(`^(${NM}) ?(\\(.*\\)(?: (?:from|at) ${NM})?)$`).exec(s)) return define(m[1], m[2]);
+  if (m = rx(`^(${NM}) (?:x|×|cross) (${NM})$`).exec(s)) bad(`Give the new vector a name. Try: w = ${LOW(m[1])} x ${LOW(m[2])}`); if (s.includes('=')) return equation(s); if (m = LINEF.exec(s)) return lineForm(m); if (looks3(s)) bad(`Give the point a name. Try: A = ${trip(triple(s), T)}`);
+  if (rx(`^(${NM}[ ,]*)+$`).test(s)) { if (/[a-z]{4,}/i.test(s) && !/[ ,']/.test(s) && s === s.toLowerCase() && s.length > 5) bad(`I do not know the word “${s}”. Look at the examples above.`); const a = pts_(args(s)); if (a.length === 1) bad(`Where is ${a[0].nm}? Try: ${a[0].nm} = (1, 2, 3)`); return a.length === 2 ? { k: 'seg', p: a } : poly_(a); }
+  bad(`I do not understand “${M(s.slice(0, 40))}”. Try: A = (1, 2, 3)`);
+}
+/* the tidy text of an object: shown in the list, kept in the link, and it reads back to the same object */
+const aT = a => a.nm || trip(a.co, T9), T9 = v => M(+v.toFixed(9)), jn = a => a.every(x => x.nm) ? a.map(x => x.nm).join('') : a.map(aT).join(' '), nmT = o => o.nm ? o.nm + ' = ' : '', atT = o => o.at ? ' from ' + o.at.nm : '';
+function text(o) { switch (o.k) {
+  case 'pt': return `${o.nm} = ${trip(o.co, T9)}`; case 'mid': return `${o.nm} = mid ${jn(o.p)}`; case 'seg': return jn(o.p).includes('(') ? 'segment ' + jn(o.p) : jn(o.p); case 'poly': return jn(o.p).includes('(') ? 'polygon ' + jn(o.p) : jn(o.p); case 'cub': return 'cuboid ' + o.p.map(aT).join(' '); case 'pyr': return 'pyramid ' + jn(o.p.slice(0, -1)) + ' ' + aT(o.p[o.p.length - 1]);
+  case 'vec': return (o.nm ? o.nm + ' = ' : 'vector ') + (o.ab ? jn(o.ab) : o.x ? `${o.x[0]} × ${o.x[1]}` : o.lc ? o.lc.map(([c, n], i) => (i ? (c < 0 ? ' − ' : ' + ') : c < 0 ? '−' : '') + (Math.abs(Math.abs(c) - 1) < 1e-12 ? (i || o.lc.length > 1 || c < 0 ? '' : '1') : T9(Math.abs(c))) + n).join('') : trip(o.co, T9)) + atT(o);
+  case 'line': return nmT(o) + 'line ' + (o.ab ? jn(o.ab) : `${aT(o.p)} + t${o.d.ab ? ' ' + jn(o.d.ab) : o.d.nm ? ' ' + o.d.nm : trip(o.d.co, T9)}`); case 'plane': return nmT(o) + 'plane ' + (o.pts ? jn(o.pts) : o.nv ? `${aT(o.p)} normal ${o.nv.nm ? LOW(o.nv.nm) : trip(o.nv.co, T9)}` : lin9(o.n) + ' = ' + T9(o.d)); case 'sphere': return nmT(o) + `sphere ${aT(o.c)} r ${T9(o.r)}`; } }
+const lin9 = n => { let s = ''; n.forEach((c, i) => { if (Math.abs(c) < 1e-12) return; s += (s ? (c < 0 ? ' − ' : ' + ') : c < 0 ? '−' : '') + (Math.abs(Math.abs(c) - 1) < 1e-12 ? '' : T9(Math.abs(c))) + AXN[i]; }); return s; };
+
+/* ================= BUILD · 2 from text to things in space ================= */
+const BD = { lines: [], sel: [], axes: true, coords: false };
+class Need extends Bad { constructor(n, v) { super(v ? `There is no vector ${n} yet. First type: ${n} = (2, −1, 4)` : `Point ${n} is not here yet. First type: ${n} = (1, 2, 3)`); this.need = n; } }
+function solve(lines) {                 // works in any order: points first, then whatever can be worked out from them
+  const pt = { }, vc = {}; let left = lines.slice(); lines.forEach(l => { l.o = null; l.err = null; });
+  const P_ = a => a.co || pt[a.nm] || (a.nm === 'O' && !lines.some(l => l.ast.nm === 'O') ? O3 : (() => { throw new Need(a.nm); })()), W = n => vc[n] || (() => { const u = UP(n); throw pt[u] && n.length < 3 && !lines.some(l => l.ast.k === 'vec' && l.ast.nm === n) ? new Need(n, true) : new Need(n, true); })();
+  for (let go = true; go && left.length;) { go = false; left = left.filter(l => { try { l.o = make(l.ast, P_, W); l.err = null; if (l.o.k === 'pt') pt[l.ast.nm] = l.o.p; if (l.o.k === 'vec' && l.ast.nm) vc[l.ast.nm] = l.o.d; go = true; return false; } catch (e) { if (!(e instanceof Bad)) throw e; l.err = e; return true; } }); }
+}
+const planar = q => { let n = O3; for (let i = 2; i < q.length; i++) n = add(n, cross(sub(q[i - 1], q[0]), sub(q[i], q[0]))); if (len(n) < 1e-9) for (let i = 2; i < q.length; i++) { const c = cross(sub(q[i - 1], q[0]), sub(q[i], q[0])); if (len(c) > 1e-9) n = c; } const s = Math.max(...q.map(v => len(sub(v, q[0])))); return { n, ok: len(n) > 1e-9 * s * s, flat: q.every(v => Math.abs(dot(sub(v, q[0]), unit(n))) < 1e-6 * s) }; };
+function make(a, P_, W) { const nmL = x => x.nm || trip(x.co, T);
+  switch (a.k) {
+    case 'pt': return { k: 'pt', p: a.co, t: a.nm }; case 'mid': return { k: 'pt', p: lerp(P_(a.p[0]), P_(a.p[1]), .5), t: a.nm };
+    case 'seg': { const [p, q] = a.p.map(P_); if (len(sub(p, q)) < 1e-9) bad(`${nmL(a.p[0])} and ${nmL(a.p[1])} are the same point.`); return { k: 'seg', a: p, b: q, t: jn(a.p), an: nmL(a.p[0]), bn: nmL(a.p[1]) }; }
+    case 'vec': { let p = O3, d; if (a.ab) { p = P_(a.ab[0]); d = sub(P_(a.ab[1]), p); } else if (a.x) d = cross(W(a.x[0]), W(a.x[1])); else if (a.lc) d = a.lc.reduce((s, [c, n]) => add(s, mul(W(n), c)), O3); else d = a.co; if (a.at) p = P_(a.at); if (len(d) < 1e-9) bad(a.x ? 'The cross product is (0, 0, 0): the two vectors are parallel.' : 'This vector is (0, 0, 0): it has no direction.'); if (Math.max(...d.map(Math.abs)) > 1e6) bad('This vector is too long.'); return { k: 'vec', a: p, b: add(p, d), d, t: a.nm || (a.ab ? jn(a.ab) : ''), ab: !a.nm && a.ab }; }
+    case 'poly': { const q = a.p.map(P_), f = planar(q); if (!f.ok) bad(`${a.p.map(nmL).join(', ')} are on one line, so there is no area.`); if (!f.flat) bad(`${a.p.map(nmL).join(', ')} are not in one plane. Try ${jn(a.p.slice(0, 3))} and ${jn([a.p[0], ...a.p.slice(2, 4)])}.`); return { k: 'poly', q, n: f.n, d: dot(f.n, q[0]), t: jn(a.p), nms: a.p.map(nmL) }; }
+    case 'cub': { const [p, q] = a.p.map(P_); if (sub(p, q).some(v => Math.abs(v) < 1e-9)) bad(`This cuboid is flat: ${nmL(a.p[0])} and ${nmL(a.p[1])} must differ in x, in y and in z.`); return { k: 'cub', a: p, b: q, V: cubV(p, q), F: CUBF, t: 'cuboid' }; }
+    case 'pyr': { const q = a.p.map(P_), b = q.slice(0, -1), f = planar(b), e = q[q.length - 1]; if (!f.ok) bad('The corners of the base are on one line.'); if (!f.flat) bad('The corners of the base are not in one plane.'); if (Math.abs(dot(unit(f.n), sub(e, b[0]))) < 1e-9) bad(`The top ${nmL(a.p[q.length - 1])} is in the plane of the base: the pyramid is flat.`); return { k: 'pyr', V: q, F: pyrF(b.length), base: b, n: f.n, e, t: 'pyramid', en: nmL(a.p[q.length - 1]) }; }
+    case 'line': { const p = a.ab ? P_(a.ab[0]) : P_(a.p), d = a.ab ? sub(P_(a.ab[1]), p) : a.d.ab ? sub(P_(a.d.ab[1]), P_(a.d.ab[0])) : a.d.nm ? W(LOW(a.d.nm)) : a.d.co; if (len(d) < 1e-9) bad(a.ab ? `${nmL(a.ab[0])} and ${nmL(a.ab[1])} are the same point.` : 'The direction (0, 0, 0) does not point anywhere.'); return { k: 'line', p, d, t: a.nm || (a.ab ? 'line ' + jn(a.ab) : 'line'), nm: a.nm }; }
+    case 'plane': { if (a.pts) { const q = a.pts.map(P_), n = cross(sub(q[1], q[0]), sub(q[2], q[0])); if (len(n) < 1e-9 * Math.max(1, len(sub(q[1], q[0])) * len(sub(q[2], q[0])))) bad(`${a.pts.map(nmL).join(', ')} are on one line: many planes go through them.`); const g = [...n].every(whole) ? n.map(v => Math.abs(Math.round(v))).reduce((x, y) => { while (y) [x, y] = [y, x % y]; return x; }) || 1 : 1, m = mul(n, (n.find(v => Math.abs(v) > 1e-9) < 0 ? -1 : 1) * (1 / g)); return { k: 'plane', n: m, d: dot(m, q[0]), on: q, t: a.nm || 'plane ' + jn(a.pts), nm: a.nm }; }
+      if (a.nv) { const p = P_(a.p), n = a.nv.nm ? W(LOW(a.nv.nm)) : a.nv.co; if (len(n) < 1e-9) bad('The normal cannot be (0, 0, 0).'); return { k: 'plane', n, d: dot(n, p), on: [p], t: a.nm || 'plane', nm: a.nm }; } return { k: 'plane', n: a.n, d: a.d, on: [], t: a.nm || 'plane', nm: a.nm }; }
+    case 'sphere': return { k: 'sphere', c: P_(a.c), r: a.r, t: 'sphere' };
+  } }
+const split = s => { const r = []; for (const l of String(s).split(/[\n\r]+/)) r.push(...top_(l, ';')); return r.map(x => x.trim()).filter(Boolean); };
+function addOne(raw) {                  // returns the index of the line, or throws Bad
+  const ast = parse(raw), src = text(ast), same = ast.nm ? BD.lines.findIndex(l => l.ast.nm === ast.nm) : BD.lines.findIndex(l => l.src === src);
+  if (same >= 0 && BD.lines[same].src === src) bad(`“${src}” is already in the list.`); if (same < 0 && BD.lines.length >= 60) bad('60 objects is the limit. Delete some first.');
+  const was = BD.lines.slice(), l = { ast, src }; if (same >= 0) BD.lines[same] = l; else BD.lines.push(l); solve(BD.lines);
+  if (!l.o) { const e = l.err, word = (clean(raw).match(/[a-z]{4,}/g) || []).find(w => !KW.test(w)); BD.lines = was; solve(BD.lines); if (e.need && word && !/[=(]/.test(raw) && (ast.k === 'seg' || ast.k === 'poly')) bad(`I do not know “${word}”. Look at the examples above.`); if (e.need && isUp(e.need) && BD.lines.some(q => q.ast.k === 'vec' && q.ast.nm === LOW(e.need))) bad(`${LOW(e.need)} is a vector here (small letter). For a point type: ${e.need} = (1, 2, 3)`); throw e; }
+  return BD.lines.indexOf(l); }
+function addText(raw) { let msg = '', n = 0; for (const s of (split(raw).length ? split(raw) : [''])) try { const i = addOne(s); BD.sel = []; n++; BD.last = i; } catch (e) { if (!(e instanceof Bad)) throw e; msg = e.message; break; } return { msg, n }; }
+function removeAt(i) { BD.lines.splice(i, 1); BD.sel = []; solve(BD.lines); }
+
+/* ================= BUILD · 3 measures: what you tap is measured, in the column and on the picture ================= */
+const isDir = o => o.k === 'vec' || o.k === 'seg' || o.k === 'line', flatOf = o => o.k === 'plane' || o.k === 'poly' ? o : null, D3 = o => o.k === 'line' ? o.d : sub(o.b, o.a);
+const tag = o => o.k === 'pt' ? I(o.t) : o.k === 'vec' ? (o.ab || !o.t ? (o.t ? va(o.t) : 'vector') : va(esc(o.t))) : `<i>${esc(o.t)}</i>`, name = o => o.k === 'seg' ? va(o.t) : o.k === 'line' ? '<i>d</i>' + (o.nm ? `<sub>${esc(o.nm)}</sub>` : '') : tag(o), units = 'square units';
+const cX = (a, b, na, nb) => { const c = cross(a, b); return `${na} × ${nb} = ${cv(c)}`; }, lenRow = d => nw(`√(${sq(d.map(tidy))})`) + ' ' + nw(`= ${root(tidy(q2(d)))}`), L3_ = v => isT(v) ? T(v) : '≈ ' + N(v);
+const footL = (p, o) => { const d = D3(o), a = o.k === 'line' ? o.p : o.a; return add(a, mul(d, dot(sub(p, a), d) / dot(d, d))); };
+function one(o) {
+  if (o.k === 'pt') return { lab: `Point ${I(o.t)}`, rows: [`${I(o.t)} = ${trip(o.p)}`, `|${va('O' + o.t)}| = ${lenRow(o.p)}`], val: { len: len(o.p) }, draw: b => { if (len(o.p) > 1e-9) { b.seg(O3, o.p, 'helper'); b.mid(rootS(tidy(q2(o.p))), O3, o.p, 't-drag', 1, { key: 'm1' }); } } };
+  if (o.k === 'seg' || o.k === 'vec') { const d = D3(o); return { lab: `Length of ${tag(o)}`, rows: [o.k === 'seg' ? `${va(o.t)} = ${trip(o.b)} − ${trip(o.a)} = ${cv(d)}` : `${tag(o)} = ${cv(d)}`, `|${o.k === 'seg' ? `<i>${o.t}</i>` : tag(o)}| = ${lenRow(d)}`], val: { len: len(d) }, draw: b => b.mid(isT(len(d)) ? T(len(d)) : N(len(d)), o.a, o.b, 't-drag', 1, { key: 'm1', pr: 1 }) }; }
+  if (o.k === 'line') return { lab: `<i>${esc(o.t)}</i>`, rows: [`<i>r</i> = ${cv(o.p)} + <i>t</i> ${cv(o.d)}`, 'Tap a plane, a point or another line too.'], val: {}, draw: b => {} };
+  if (o.k === 'plane') { const D_ = Math.abs(o.d) / len(o.n), f = foot(O3, o.n, o.d); return { lab: `<i>${esc(o.t)}</i>`, rows: [`${nw(lin(o.n, coNames))} = ${R(o.d)}`, `normal <i>n</i> = ${cv(o.n)}`, `distance from O = ${F(`|${R(o.d)}|`, rootS(tidy(q2(o.n))))} ${E(D_)}`], val: { dist: D_, n: o.n, d: o.d }, draw: b => perp(b, O3, f, o, D_) }; }
+  if (o.k === 'poly') { const q = o.q, n = o.nms; if (q.length === 3) { const u = sub(q[1], q[0]), v = sub(q[2], q[0]), c = cross(u, v), A_ = len(c) / 2; return { lab: `Area of triangle <i>${esc(o.t)}</i>`, rows: [`${va(n[0] + n[1])} = ${cv(u)}, ${va(n[0] + n[2])} = ${cv(v)}`, cX(u, v, va(n[0] + n[1]), va(n[0] + n[2])), `Area = ½ × ${nw(`√(${sq(c.map(tidy))})`)} = ½ × ${rootS(tidy(q2(c)))} ${E(A_)}`], val: { area: A_, cross: c }, draw: b => { b.fill(q, 'drag', 1, .22); b.lab('Area ' + R(A_), mul(q.reduce(add), 1 / 3), 't-drag', 1, { key: 'm1', r: -20, pr: 1 }); } }; }
+    const A_ = len(q.slice(2).reduce((s, w, i) => add(s, cross(sub(q[i + 1], q[0]), sub(w, q[0]))), O3)) / 2, tr = q.slice(2).map((w, i) => len(cross(sub(q[i + 1], q[0]), sub(w, q[0]))) / 2); return { lab: `Area of <i>${esc(o.t)}</i>`, rows: [...tr.slice(0, 6).map((v, i) => `triangle <i>${n[0] + n[i + 1] + n[i + 2]}</i>: ${L3_(v)}`), `Area ${E(A_)} ${units}`], val: { area: A_ }, draw: b => { b.fill(q, 'drag', 1, .22); b.lab('Area ' + R(A_), mul(q.reduce(add), 1 / q.length), 't-drag', 1, { key: 'm1', r: -20, pr: 1 }); } }; }
+  if (o.k === 'cub') { const d = sub(o.b, o.a).map(Math.abs), V = o.V; return { lab: 'Cuboid', rows: [`${d.map(R).join(' by ')}`, `diagonal = ${lenRow(d)}`, `volume = ${d.map(R).join(' × ')} ${E(d[0] * d[1] * d[2])}`], val: { diag: len(d), vol: d[0] * d[1] * d[2] }, draw: b => { b.seg(o.a, o.b, 'drag2'); b.mid(R(len(d)), o.a, o.b, 't-drag', 1, { key: 'm1', pr: 1 }); b.mid(R(d[0]), V[0], V[1], 't-drag', 1, { key: 'ma', sm: true }); b.mid(R(d[1]), V[1], V[2], 't-drag', 1, { key: 'mb', sm: true }); b.mid(R(d[2]), V[1], V[5], 't-drag', 1, { key: 'mc', sm: true }); } }; }
+  if (o.k === 'pyr') { const A_ = len(o.base.slice(2).reduce((s, w, i) => add(s, cross(sub(o.base[i + 1], o.base[0]), sub(w, o.base[0]))), O3)) / 2, f = foot(o.e, o.n, dot(o.n, o.base[0])), h = len(sub(o.e, f)); return { lab: 'Pyramid', rows: [`height = ${R(h)}`, `base area = ${R(A_)}`, `volume = ${F(1, 3)} × ${R(A_)} × ${R(h)} ${E(A_ * h / 3)}`], val: { h, area: A_, vol: A_ * h / 3 }, draw: b => { b.seg(o.e, f, 'drag2'); b.dot(f, 'drag', 1, 5); b.mid('h = ' + R(h), o.e, f, 't-drag', 1, { key: 'm1', pr: 1 }); } }; }
+  if (o.k === 'sphere') return { lab: 'Sphere', rows: [`radius = ${R(o.r)}`, `surface = 4π × ${R(o.r)}² ≈ ${N(4 * PI * o.r ** 2)}`, `volume = ${F(4, 3)}π × ${R(o.r)}³ ≈ ${N(4 / 3 * PI * o.r ** 3)}`], val: { area: 4 * PI * o.r ** 2, vol: 4 / 3 * PI * o.r ** 3 }, draw: b => { b.seg(o.c, add(o.c, [o.r, 0, 0]), 'drag2'); b.mid('r = ' + R(o.r), o.c, add(o.c, [o.r, 0, 0]), 't-drag', 1, { key: 'm1', pr: 1 }); } };
+}
+function perp(b, p, f, pl, D_) { if (len(sub(p, f)) < 1e-9) return; b.seg(p, f, 'drag'); b.dot(f, 'drag', 1, 5); b.right(f, sub(p, f), inPlane(pl.n)[0], 1, 'drag2'); b.mid(R(D_), p, f, 't-drag', 1, { key: 'm1', pr: 1 }); }
+const inView = p => len(sub(p, ctr)) < rho * 1.02;
+function pair(a, b_) {
+  let x = a, y = b_; const sw = t => { if (t(y) && !t(x)) [x, y] = [y, x]; return t(x); };
+  if (a.k === 'pt' && b_.k === 'pt') { const d = sub(b_.p, a.p); if (len(d) < 1e-9) return null; return { lab: `Distance from ${I(a.t)} to ${I(b_.t)}`, rows: [`${va(a.t + b_.t)} = ${trip(b_.p)} − ${trip(a.p)} = ${cv(d)}`, `<i>${a.t + b_.t}</i> = ${lenRow(d)}`], val: { len: len(d) }, draw: b => { b.seg(a.p, b_.p, 'drag2'); b.mid(R(len(d)), a.p, b_.p, 't-drag', 1, { key: 'm1', pr: 1 }); } }; }
+  if (isDir(a) && isDir(b_)) {
+    let u = D3(a), w = D3(b_), v = a.k === 'line' ? a.p : a.a, n1 = name(a), n2 = name(b_), shared = false; const ends = o => o.k === 'line' ? [] : [o.a, o.b], same = (p, q) => len(sub(p, q)) < 1e-9, lines = a.k === 'line' || b_.k === 'line';
+    if (a.k === 'vec' && b_.k === 'vec') shared = same(a.a, b_.a); else if (!lines) for (const p of ends(a)) for (const q of ends(b_)) if (!shared && same(p, q)) { shared = true; v = p; const t1 = same(p, a.a), t2 = same(q, b_.a); if (a.k === 'seg' && !t1) { u = mul(u, -1); n1 = va(a.bn + a.an); } if (b_.k === 'seg' && !t2) { w = mul(w, -1); n2 = va(b_.bn + b_.an); } }
+    const c = cross(u, w), g = dot(u, w), th = ang(u, w), par = len(c) < 1e-9 * len(u) * len(w), acute = lines && g < 0; let w2 = acute ? mul(w, -1) : w;
+    if (lines && !par) { const p = a.k === 'line' ? a.p : a.a, q = b_.k === 'line' ? b_.p : b_.a, e = sub(q, p), gap = Math.abs(dot(e, unit(c))); if (gap < 1e-9 * Math.max(1, len(e))) { const t = dot(cross(e, w), c) / q2(c); v = add(p, mul(u, t)); shared = inView(v); if (!shared) v = p; } }
+    const cs = Math.abs(g) / len(u) / len(w) * (acute || lines ? 1 : Math.sign(g) || 1), an = lines ? Math.min(th, 180 - th) : th, rows = [`${n1} · ${n2} = ${nw(prods(u.map(tidy), w.map(tidy)))} = ${R(g)}`, nw(`|${n1}| = ${rootS(tidy(q2(u)))}`) + ', ' + nw(`|${n2}| = ${rootS(tidy(q2(w)))}`), `cos <i>θ</i> = ${F(lines ? R(Math.abs(g)) : R(g), rootS(tidy(q2(u))) + ' × ' + rootS(tidy(q2(w))))} ${E(cs)}`, `<span class="ans"><i>θ</i> = ${deg(an)}</span>`];
+    const r = [{ lab: `${lines ? 'Acute angle' : 'Angle'} between ${tag(a)} and ${tag(b_)}`, rows, val: { ang: an, dot: g }, draw: b => { const h = Math.min(len(u), len(w), rho * .7); if (!shared) b.seg(v, add(v, mul(unit(w2), h)), 'helper'); b.arc(v, mul(unit(u), Math.max(h, rho * .3)), mul(unit(w2), Math.max(h, rho * .3)), deg(an), 'drag', 1, { key: 'm1' }); } }];
+    if (!lines) r.push({ lab: 'Cross product', rows: [cX(u, w, n1, n2), `|${n1} × ${n2}| = ${root(tidy(q2(c)))} = area of the parallelogram`], val: { cross: c, area: len(c) }, draw: b => { if (shared && !par && inView(add(v, add(u, w)))) b.fill([v, add(v, u), add(v, add(u, w)), add(v, w)], 'drag', 1, .12); } }); return r; }
+  if (sw(o => o.k === 'pt') && flatOf(y)) { const n = y.n, D_ = Math.abs(dot(n, x.p) - y.d) / len(n), f = foot(x.p, n, y.d); return { lab: `Distance from ${I(x.t)} to ${y.k === 'poly' ? 'plane ' : ''}${tag(y)}`, rows: [`plane: ${nw(lin(n, coNames))} = ${R(y.d)}`, `distance = ${F(`|${n.map((v, i) => `${br(tidy(v))}×${br(tidy(x.p[i]))}`).join(' + ')} − ${br(tidy(y.d))}|`, rootS(tidy(q2(n))))}`, `<span class="ans">${E(D_)}</span>`], val: { dist: D_, foot: f }, draw: b => perp(b, x.p, f, y, D_) }; }
+  if (x.k === 'pt' && isDir(y)) { const d = D3(y), a0 = y.k === 'line' ? y.p : y.a, e = sub(x.p, a0), c = cross(e, d), D_ = len(c) / len(d), f = footL(x.p, y); return { lab: `Distance from ${I(x.t)} to the line ${y.k === 'line' ? (y.nm ? tag(y) : '') : 'through ' + tag(y)}`, rows: [`distance = ${F(`|<i>w</i> × <i>d</i>|`, '|<i>d</i>|')}, <i>w</i> = ${cv(e)}, <i>d</i> = ${cv(d)}`, `<i>w</i> × <i>d</i> = ${cv(c)}`, `distance = ${F(rootS(tidy(q2(c))), rootS(tidy(q2(d))))} <span class="ans">${E(D_)}</span>`], val: { dist: D_ }, draw: b => { if (D_ < 1e-9) return; b.seg(x.p, f, 'drag'); b.dot(f, 'drag', 1, 5); b.right(f, sub(x.p, f), d, 1, 'drag2'); b.mid(R(D_), x.p, f, 't-drag', 1, { key: 'm1', pr: 1 }); } }; }
+  x = a; y = b_;
+  if (sw(isDir) && flatOf(y)) { const d = D3(x), n = y.n, g = dot(n, d), s = Math.min(1, Math.abs(g) / len(n) / len(d)), th = Math.asin(s) / RAD, a0 = x.k === 'line' ? x.p : x.a, t = Math.abs(g) < 1e-9 * len(n) * len(d) ? null : (y.d - dot(n, a0)) / g, p = t === null ? null : add(a0, mul(d, t)), dn = name(x);
+    const rows = [`<i>n</i> = ${cv(n)}, ${dn} = ${cv(d)}`, `<i>n</i> · ${dn} = ${R(g)}`, `sin <i>θ</i> = ${F(`|${R(g)}|`, rootS(tidy(q2(n))) + ' × ' + rootS(tidy(q2(d))))} ${E(s)}`, `<span class="ans"><i>θ</i> = ${deg(th)}</span>`]; const r = [{ lab: `Angle between ${tag(x)} and ${y.k === 'poly' ? 'plane ' : ''}${tag(y)}`, rows, val: { ang: th }, draw: b => { if (!p || !inView(p)) return; let v = sub(x.k === 'line' ? add(p, d) : len(sub(x.a, p)) > len(sub(x.b, p)) ? x.a : x.b, p); if (dot(v, n) * dot(n, toward(p)) < 0 && x.k === 'line') v = mul(v, -1); const sh = sub(v, mul(n, dot(v, n) / q2(n))), h = rho * .55; b.dot(p, 'drag', 1, 6); if (len(sh) > 1e-6 * len(v)) { b.seg(p, add(p, mul(unit(sh), h)), 'helper'); if (x.k !== 'line') b.seg(p, add(p, mul(unit(v), Math.min(h, len(v)))), 'helper'); b.arc(p, mul(unit(v), h), mul(unit(sh), h), deg(th), 'drag', 1, { key: 'm1' }); } else b.right(p, v, inPlane(n)[0], 1, 'drag2'); } }];
+    if (x.k === 'line') r.push(t === null ? { lab: 'Where they meet', rows: [Math.abs(dot(n, a0) - y.d) < 1e-9 * Math.max(1, len(n)) ? 'The line lies in the plane.' : 'Never: the line is parallel to the plane.'], val: {}, draw: () => {} } : { lab: 'Where they meet', rows: [`<i>t</i> = ${Qh(t)}`, `<span class="ans">${trip(p, Qh)}</span>`], val: { p, t }, draw: b => { if (inView(p)) b.lab(trip(p, Qt), p, 't-drag', 1, { key: 'm2', sm: true }); } }); return r; }
+  if (flatOf(a) && flatOf(b_)) { const c = cross(a.n, b_.n), g = dot(a.n, b_.n), th0 = ang(a.n, b_.n), th = Math.min(th0, 180 - th0), par = len(c) < 1e-9 * len(a.n) * len(b_.n); return { lab: `Angle between ${tag(a)} and ${tag(b_)}`, rows: [`normals ${cv(a.n)} and ${cv(b_.n)}`, `cos <i>θ</i> = ${F(`|${R(g)}|`, rootS(tidy(q2(a.n))) + ' × ' + rootS(tidy(q2(b_.n))))} ${E(Math.abs(g) / len(a.n) / len(b_.n))}`, `<span class="ans"><i>θ</i> = ${par ? '0° (parallel)' : deg(th)}</span>`], val: { ang: par ? 0 : th }, draw: b => { if (par) return; const p0 = mul(add(mul(cross(b_.n, c), a.d), mul(cross(c, a.n), b_.d)), 1 / q2(c)), e = unit(c), p = add(p0, mul(e, dot(sub(ctr, p0), e))); if (!inView(p)) return; let u = unit(cross(c, a.n)), w = unit(cross(c, b_.n)); if (dot(u, w) < 0) w = mul(w, -1); const h = rho * .5; b.seg(sub(p, mul(e, h)), add(p, mul(e, h)), 'drag2'); b.seg(p, add(p, mul(u, h * .8)), 'helper'); b.seg(p, add(p, mul(w, h * .8)), 'helper'); b.arc(p, mul(u, h), mul(w, h), deg(th), 'drag', 1, { key: 'm1' }); } }; }
+  return null;
+}
+function measure(os) { if (os.length === 1) return [one(os[0])]; if (os.length === 2) { const r = pair(os[0], os[1]); return r && [].concat(r); } if (os.length === 3 && os.every(o => o.k === 'pt')) { const f = planar(os.map(o => o.p)); return f.ok ? [one({ k: 'poly', q: os.map(o => o.p), t: os.map(o => o.t).join(''), nms: os.map(o => o.t), n: f.n })] : null; } return null; }
+const selObj = () => BD.sel.map(i => BD.lines[i] && BD.lines[i].o).filter(Boolean);
+function pick(i) { if (i < 0 || !BD.lines[i] || !BD.lines[i].o) BD.sel = []; else if (BD.sel.includes(i)) BD.sel = BD.sel.filter(j => j !== i); else { const t = [...BD.sel, i]; BD.sel = measure(t.map(j => BD.lines[j].o)) ? t : [i]; } showBuild(); now(); }
+
+/* ================= BUILD · 4 the scene ================= */
+function buildFit() { const os = BD.lines.map(l => l.o).filter(Boolean), q = []; for (const o of os) { if (o.k === 'pt') q.push(o.p); else if (o.a) q.push(o.a, o.b); else if (o.q) q.push(...o.q); else if (o.V) q.push(...o.V); else if (o.k === 'sphere') for (const s of [-1, 1]) for (const i of [0, 1, 2]) { const e = [0, 0, 0]; e[i] = s * o.r; q.push(add(o.c, e)); } else if (o.k === 'line') { q.push(o.p); } else if (o.on) q.push(...o.on); }
+  const pl = os.filter(o => o.k === 'plane'), alone = q.length < 2; if (alone) for (const o of pl) o.n.forEach((v, i) => { const t = o.d / v; if (isFinite(t) && Math.abs(t) > .1 && Math.abs(t) < 60) { const e = [0, 0, 0]; e[i] = t; q.push(e); } });
+  if (BD.axes || !q.length) q.push(O3); const spread = q.length ? Math.max(...[0, 1, 2].map(i => Math.max(...q.map(p => p[i])) - Math.min(...q.map(p => p[i])))) : 0; if (spread < 1) q.push(...(spread < .02 ? [[3, 0, 0], [0, 3, 0], [0, 0, 3]] : [O3])); for (const o of os) if (o.k === 'line') { const s = Math.max(1.5, spread * .4) / len(o.d); q.push(add(o.p, mul(o.d, s)), add(o.p, mul(o.d, -s))); }
+  const c = [0, 1, 2].map(i => (Math.max(...q.map(p => p[i])) + Math.min(...q.map(p => p[i]))) / 2), r0 = Math.max(...q.map(p => len(sub(p, c)))), ex = [];
+  for (const o of pl) { const p = foot(c, o.n, o.d), [e, f] = inPlane(o.n), cov = Math.max(0, ...o.on.map(v => Math.max(Math.abs(dot(sub(v, p), e)), Math.abs(dot(sub(v, p), f))))), h = Math.max(cov * 1.12, Math.sqrt(Math.max(0, r0 * r0 - len(sub(p, c)) ** 2)) * .72, r0 * .42); o.W = patch(o.n, p, h); ex.push(...o.W); } setBox(q, BD.axes, ex); if (AXIS && os.some(o => o.k === 'pt' && len(o.p) < 1e-9)) AXIS.O = false; }
+function lineEnds(o) { const u = unit(o.d), e = sub(o.p, ctr), b = dot(e, u), q = b * b - (dot(e, e) - rho * rho * .98), s = Math.sqrt(Math.max(q, rho * rho * .04)); return [add(o.p, mul(u, -b - s)), add(o.p, mul(u, -b + s))]; }
+function buildScene() { const b = kit(), ms = BD.sel.length ? measure(selObj()) : null, on = i => BD.sel.includes(i), P_ = b.p, pl = BD.lines.map(l => l.o).filter(o => o && o.k === 'plane'); let nV = 0;
+  const id = (i, n0) => { for (let j = n0; j < P_.length; j++) if (P_[j].t !== 'l') P_[j].id = i; };
+  for (const [i, l] of BD.lines.entries()) { const o = l.o; if (!o || !on(i)) continue; if (o.k === 'pt') b.p.push({ t: 'd', p: o.p, c: 'halo', r: 15 }); if (o.k === 'seg' || o.k === 'vec') b.seg(o.a, o.b, 'halo'); if (o.k === 'line') b.seg(...lineEnds(o), 'halo'); if (o.k === 'poly') b.loop(o.q, 'halo'); if (o.k === 'plane') b.loop(o.W, 'halo'); }
+  const rank = { plane: 0, sphere: 1, cub: 1, pyr: 1, poly: 2, line: 3, seg: 4, vec: 5, pt: 6 };
+  [...BD.lines.entries()].filter(e => e[1].o).sort((x, y) => rank[x[1].o.k] - rank[y[1].o.k] || x[0] - y[0]).forEach(([i, l]) => { const o = l.o, n0 = P_.length, k = 'b' + (l.ast.nm || l.src);
+    if (o.k === 'plane') { b.fill(o.W, 'r1', 1, .15); b.loop(o.W, 'r12'); b.lab(o.nm || M(lin(o.n, AXN) + ' = ' + R(o.d)), o.W[2], 't-r1', 1, { key: k, sm: !o.nm, r: 4, pr: -.5 }); }
+    if (o.k === 'sphere') P_.push({ t: 'b', p: o.c, r: o.r }); if (o.k === 'cub' || o.k === 'pyr') b.solid(o.V, o.F, 1, on(i) ? 'drag' : 'given', on(i) ? { al: .13 } : {}); if (o.k === 'poly') { b.fill(o.q, 'r2', 1, .2); b.loop(o.q, 'r22'); }
+    if (o.k === 'line') { const [s, e] = lineEnds(o); let hit = null; for (const p of pl) { const g = dot(p.n, o.d); if (Math.abs(g) < 1e-9) continue; const c = add(o.p, mul(o.d, (p.d - dot(p.n, o.p)) / g)), [u, v] = inPlane(p.n), m = mul(p.W.reduce(add), .25), h = len(sub(p.W[0], p.W[1])) / 2; if (inView(c) && Math.abs(dot(sub(c, m), u)) < h && Math.abs(dot(sub(c, m), v)) < h) { hit = { p, c }; break; } } if (hit) P_.push({ t: 'x', a: s, b: e, P: hit.c, n: hit.p.n, patch: hit.p.W, y: 'given' }); else b.seg(s, e, 'given'); if (o.nm) b.mid(o.nm, s, e, 't-given', 1, { key: k, it: true }); }
+    if (o.k === 'seg') b.seg(o.a, o.b, 'given2'); if (o.k === 'vec') { b.arr(o.a, o.b, 'r2'); if (o.t && !o.ab) b.mid(o.t, o.a, o.b, 't-r2', 1, { key: k, pr: .5 }); }
+    if (o.k === 'pt') { b.dot(o.p, 'given', 1, 6.5); b.lab(o.t + (BD.coords ? ' ' + trip(o.p) : ''), o.p, 't-given', 1, { key: k, pr: 2, sm: BD.coords, alt: BD.coords ? o.t : null }); } id(i, n0); });
+  if (ms) ms.forEach(m => m && m.draw(b)); return b.p; }
+/* which object is under the finger: points first, then lines, then areas (the smallest one) */
+function under(x, y) { const tol = (innerWidth < 760 ? 22 : 15) / L.scale, seg = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(a[0] + dx * t - x, a[1] + dy * t - y); }, area = q => { let s = 0, ins = false; q.forEach((p, i) => { const r = q[(i + q.length - 1) % q.length]; s += r[0] * p[1] - p[0] * r[1]; if ((p[1] > y) !== (r[1] > y) && x < (r[0] - p[0]) * (y - p[1]) / (r[1] - p[1]) + p[0]) ins = !ins; }); return ins ? Math.abs(s) : null; };
+  let best = -1, v = tol * 1.3; for (const [p, q] of hitList) if (p.t === 'd') { const d = Math.hypot(q[0][0] - x, q[0][1] - y); if (d < v) { v = d; best = p.id; } } if (best >= 0) return best;
+  v = tol; for (const [p, q] of hitList) if ('sax'.includes(p.t)) { const d = seg(q[0], q[1]); if (d < v) { v = d; best = p.id; } } if (best >= 0) return best;
+  v = Infinity; for (const [p, q] of hitList) { let a = null; if (p.t === 'f' || p.t === 'b') a = area(q); if (p.t === 'k') for (const f of p.F) { const s = area(f.map(i => q[i])); if (s !== null) a = Math.max(a || 0, s); } if (a !== null && a < v) { v = a; best = p.id; } } return best; }
+
+/* ================= BUILD · 5 the column, the link ================= */
+const EX = ['A = (1, 2, 3)', 'u = (2, -1, 4)', 'v = AB', 'AB', 'ABC', 'cuboid A G', 'pyramid ABCD E', 'line AB', 'line A + t(1, 0, 2)', 'plane ABC', 'plane x + y + z = 6', 'sphere C r 2'];
+const READY = [['Cuboid and its diagonal', ['A = (0, 0, 0)', 'C = (4, 3, 0)', 'G = (4, 3, 2)', 'cuboid A G', 'AC', 'AG'], [-68, 18]], ['Cross product', ['u = (2, 0, 2)', 'v = (0, 2, 1)', 'w = u x v'], [-62, 24]], ['Triangle and its plane', ['A = (1, -4, 0)', 'B = (-3, -6, 2)', 'C = (-1, -2, 4)', 'ABC', 'plane ABC', 'P = (4, -4, 3)'], goodView([[[1, -1, 1], .45, 1.4]])], ['Line meets plane', ['p = plane 2x + y - 3z = 5', 'l = line (1, 3, -2) + t(1, -2, 3)'], goodView([[[2, 1, -3], .42, 1.4], [[1, -2, 3], .15, .6], [[3, 9, 5], .75, .8]])]];
+const HELLO = 'Type one object and press Enter. Tap objects in the picture to measure them.';
+function say(m, no) { const e = $('berr'); e.textContent = m || HELLO; e.classList.toggle('no', !!(m && no)); }
+function showBuild() {
+  const box = $('blist'); box.replaceChildren(); if (!BD.lines.length) { const p = document.createElement('p'); p.className = 'b-empty'; p.textContent = 'Nothing here yet. Start with a point: A = (1, 2, 3)'; box.append(p); }
+  else { const ol = document.createElement('ol'); BD.lines.forEach((l, i) => { const li = document.createElement('li'), t = document.createElement('button'), x = document.createElement('button'); li.className = (l.src.length > 15 || !l.o ? 'wide ' : '') + (BD.sel.includes(i) ? 'sel' : '') + (l.o ? '' : ' bad'); t.type = x.type = 'button'; t.className = 'b-t'; t.textContent = l.src + (l.o ? '' : l.err && l.err.need ? ` (needs ${l.err.need})` : ' (not possible now)'); if (!l.o) t.title = l.err ? l.err.message : ''; t.onclick = () => l.o ? pick(i) : say(l.err.message, true); x.className = 'b-x'; x.textContent = '×'; x.setAttribute('aria-label', 'Delete ' + l.src); x.onclick = () => { removeAt(i); refresh(); say(''); }; li.append(t, x); ol.append(li); }); box.append(ol); }
+  const ms = BD.sel.length ? measure(selObj()) : null; $('bmeas').innerHTML = ms ? ms.map(m => `<div class="bx"><span class="lab">${m.lab}</span>${m.rows.map(r => `<span class="mth">${r}</span>`).join('')}</div>`).join('') : `<p class="b-empty">${BD.lines.length ? 'Tap one object: its length, area or equation. Tap two: the angle or the distance between them. Tap three points: the triangle.' : 'Measures come here.'}</p>`; }
+let quiet = false;
+function sceneHash() { const s = BD.lines.map(l => l.src.replace(/−/g, '-').replace(/×/g, 'x')).join(';'), e = encodeURIComponent(s).replace(/[()']/g, c => '%' + c.charCodeAt(0).toString(16)); return `#scene=${e}&view=${az.toFixed(0)},${elv.toFixed(0)}` + (persp ? '&persp=1' : '') + (BD.axes ? '' : '&axes=0') + (BD.coords ? '&xyz=1' : ''); }
+const keepHash = () => { if (mode !== 'build') return; try { history.replaceState(null, '', BD.lines.length ? sceneHash() : '#act=build'); } catch (e) {} };
+function refresh() { buildFit(); fitBox(); showBuild(); now(); keepHash(); }
+function loadScene(ls, v) { BD.lines = []; BD.sel = []; let bad_ = 0; const t = ls.map(x => { try { const a = parse(x); return { ast: a, src: text(a) }; } catch (e) { if (!(e instanceof Bad)) throw e; bad_++; return null; } }).filter(Boolean).slice(0, 60), seen = new Set(); BD.lines = t.filter(l => { const k = l.ast.nm || l.src; if (seen.has(k)) return false; seen.add(k); return true; }); solve(BD.lines); if (v) { az = norm(v[0]); elv = clamp(v[1], -89.9, 90); VIEW.home = [az, elv]; } refresh(); say(bad_ ? `${bad_} line${bad_ > 1 ? 's' : ''} of this scene could not be read.` : '', true); }
+const HELP = `<table class="b-help">${[['A = (1, 2, 3)', 'a point (capital letter)'], ['u = (2, −1, 4)', 'a vector from O (small letter); also u = 2i − j + 4k, or … from A'], ['v = AB', 'the vector from A to B; w = u x v, w = 2u − v'], ['AB · ABC · ABCD', 'a segment, a triangle, a filled shape; M = mid AB'], ['cuboid A G', 'opposite corners; or cuboid 4 3 2'], ['pyramid ABCD E', 'base, then the top'], ['line A + t(1, 0, 2)', 'or line AB'], ['plane x + y + z = 6', 'or plane ABC, or plane A normal (1, 0, 2)'], ['sphere C r 2', 'centre and radius']].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table><p>Type a name again to move that object. Several objects: put “;” between them.</p>`;
+/* ================= the page: lesson or Build ================= */
+let AI = 0, SI = 0, P = null, mode = 'lesson', shownTo = -1, FORCE = null, lastView = '';
+const A = () => ACTS[AI], cur = () => FORCE !== null ? FORCE : Illus.current ? Illus.current.step : 0, stepsNow = () => P._s || (P._s = A().steps(P)), at = id => stepsNow().findIndex(s => s[0] === id), has = id => { const i = at(id); return i > -1 && i <= cur(); };
+function setBox(pts, axes, extra = []) {          // what must always be inside the picture, at any angle
+  const lo = [0, 1, 2].map(i => Math.min(...pts.map(p => p[i]))), hi = [0, 1, 2].map(i => Math.max(...pts.map(p => p[i]))), all = [...pts, ...extra]; AXIS = null;
+  if (axes) { const r = Math.max(...hi.map((h, i) => Math.max(h, 0) - Math.min(lo[i], 0)), 1e-6), a = lo.map(v => v < -1e-9 ? v - .1 * r : 0), b = hi.map(v => Math.max(v, .22 * r) + .13 * r); AXIS = { lo: a, hi: b }; for (let i = 0; i < 3; i++) { const p = [0, 0, 0], q = [0, 0, 0]; p[i] = a[i]; q[i] = b[i]; all.push(p, q); } }
+  ctr = [0, 1, 2].map(i => (Math.min(...all.map(p => p[i])) + Math.max(...all.map(p => p[i]))) / 2);
+  for (let n = 0; n < 60; n++) { let far = all[0], d = -1; for (const p of all) { const l = len(sub(p, ctr)); if (l > d) { d = l; far = p; } } ctr = lerp(ctr, far, 1 / (n + 3)); }            // towards the smallest ball around everything
+  rho = Math.max(...all.map(p => len(sub(p, ctr)))) || 1; }
+function lessonScene() {
+  const s = stepsNow(), c = cur(), u = id => { const i = s.findIndex(q => q[0] === id); return i < 0 || i > c ? 0 : i === c && stepT ? Math.max(.001, ease(stepT.u || 0)) : 1; }, b = kit(); A().scene(P, u, b); PR = b.p;
+  if (P._k !== c) { P._k = c; const w = kit(); A().scene(P, id => id === 'area' || id === 'res' ? 0 : s.some(q => q[0] === id) ? 1 : 0, w); LATER = w.p; } }
+remake = () => { if (mode === 'build') { LATER = []; PR = buildScene(); } else lessonScene(); };
+
+/* right column */
+function workHtml() { const s0 = cur(), fresh = id => s0 > shownTo && at(id) === s0 ? ' in' : ''; return A().rows(P).map(([lb, rows]) => { const on = rows.filter(r => has(r[0])); if (!on.length) return ''; return `<li class="${on.length === 1 ? fresh(on[0][0]).trim() : ''}"><span class="lab">${lb}</span>${on.map(r => `<span class="mth${r[2] ? ' ' + r[2] : ''}${fresh(r[0])}">${r[1]}</span>`).join('')}</li>`; }).join(''); }
+let fitKey = '';
+function fitWork() { const side = $('side'), mm = $('workm'); if (innerWidth <= 760) { side.style.setProperty('--wf', 1); fitKey = ''; return; } const keep = shownTo; FORCE = stepsNow().length - 1; const h = workHtml(); FORCE = null; shownTo = keep; const key = h + '|' + side.clientWidth + 'x' + side.clientHeight; if (key === fitKey) return; fitKey = key; mm.innerHTML = h; let wf = 1; side.style.setProperty('--wf', wf); const room = side.clientHeight - 28, wide = () => [...mm.querySelectorAll('li')].some(li => li.scrollWidth > li.clientWidth + 1); while ((mm.offsetHeight > room || wide()) && wf > .5) { wf -= .02; side.style.setProperty('--wf', wf.toFixed(2)); } P._wf = wf; P._over = mm.offsetHeight > room || wide(); }
+function work() { fitWork(); const h = workHtml(); if ($('work').innerHTML !== h) $('work').innerHTML = h; shownTo = cur(); if (innerWidth <= 760) return; }
+
+/* −/+ (only on "Your turn" steps) and the one extra switch */
+const PMQ = () => { const q = mode === 'lesson' && A().pm; return q && stepsNow()[cur()][0] === q.step ? q.get(P) : null; };
+function controls() { const q = PMQ(); pmOn = !!q; $('pm').style.visibility = q ? '' : 'hidden'; if (q) { $('pmv').innerHTML = q.html; $('pmm').disabled = q.i <= 0; $('pmp').disabled = q.i >= q.n - 1; } const x = mode === 'lesson' && A().extra, e = $('extra'), on = x && has(x.from); e.classList.toggle('hid', !on); if (x) { e.textContent = x.name; e.title = x.title; } if (!on && P) P.extra = false; e.setAttribute('aria-pressed', !!(P && P.extra)); }
+const pmStep = d => () => { const q = PMQ(); if (q) { q.set(clamp(q.i + d, 0, q.n - 1)); controls(); work(); now(); } };
+$('pmm').onclick = pmStep(-1); $('pmp').onclick = pmStep(1); $('extra').onclick = () => { P.extra = !P.extra; controls(); now(); };
+
+/* a step arrives */
+function arrive(s, prev) { if (mode === 'build') return; controls(); work(); const v = () => { for (let i = cur(); i >= 0; i--) if (stepsNow()[i][2]) return stepsNow()[i][2]; return view0(); }, w = v(), key = w.join(); const fwd = s > prev; stepT = fwd && !still.matches ? { t0: null, u: 0, ms: (A().ms || {})[stepsNow()[s][0]] || 650 } : null; dirty = true; if (key !== lastView) { lastView = key; if (spin) setSpin(false); goView(...w); dirty = true; wake(); } else if (stepT) wake(); else now(); }
+const view0 = () => typeof A().view === 'function' ? A().view(P) : A().view;
+function fresh(step = 0) { P._s = null; P._k = -1; shownTo = -1; fitKey = ''; LS.clear(); setBox(A().box(P), !A().noAxes, A().box(P)); fitBox(); const v = view0(); VIEW.home = v; lastView = v.join(); turn = null; stepT = null; az = v[0]; elv = v[1]; Illus.current.setSteps(stepsNow().map(s => s[1]), step); }
+const take = i => { SI = i; P = Object.assign({}, A().sets[i]); };
+function setAct(i) { spin && setSpin(false); $('yours').hidden = $('rule').hidden = $('linkbox').hidden = true; const b = i === 'build'; mode = b ? 'build' : 'lesson'; document.body.classList.toggle('build', b); $('act').value = i; $('rule').querySelector('h2').textContent = b ? 'What you can type' : 'The rule';
+  if (b) { VIEW.home = [-38, 24]; $('ruletext').innerHTML = HELP; LS.clear(); turn = stepT = null; az = VIEW.home[0]; elv = VIEW.home[1]; Illus.current.setSteps(['Build your own scene'], 0); P = null; controls(); stageFit(); refresh(); say(''); if (innerWidth > 1300 && !('ontouchstart' in window)) $('bin').focus({ preventScroll: true }); return; }
+  AI = +i; $('ruletext').innerHTML = A().card; take(0); try { history.replaceState(null, '', '#act=' + (AI + 1)); } catch (e) {} stageFit(); fresh(); }
+
+/* the size of the stage: read here only, never while the picture turns */
+function layout(k, scale) { const b = $('box').getBoundingClientRect(), phone = innerWidth <= 600, H = phone ? 900 : Math.round(clamp(1000 * (b.height - 16) / (b.width - 16), 560, 1000) / 10) * 10; L = { k, scale, W: 1000, H, phone }; svg.setAttribute('viewBox', `0 0 1000 ${H}`); $('wrap').style.setProperty('--ar', `1000 / ${H}`); }
+let refit = () => {}, again = false; const stageFit = () => refit();
+
+/* Your numbers */
+const val = v => String(+(+v).toFixed(4)), inp = (n, v, l) => `<input name="${n}" type="text" inputmode="text" value="${val(v)}" aria-label="${l}">`;
+function yoursForm() { $('yform').innerHTML = A().yours.fields.map(([k, l, t]) => `<div class="yf"><span>${l}</span><span class="yv">${t === 'v' ? [0, 1, 2].map(i => inp(k + i, P[k][i], AXN[i])).join('') : inp(k, P[k], k)}</span></div>`).join('') + '<p class="yerr" id="yerr" aria-live="polite"></p><button class="ill-btn primary">Go</button>'; }
+function yoursGo(e) { e.preventDefault(); const v = {}, F_ = $('yform').elements, rd = n => { const s = clean(F_[n].value).replace(/,/g, '.'); return num1(s); };
+  try { for (const [k, , t] of A().yours.fields) v[k] = t === 'v' ? [0, 1, 2].map(i => rd(k + i)) : rd(k); } catch (x) { if (!(x instanceof Bad)) throw x; $('yerr').textContent = /between/.test(x.message) ? x.message : 'Type a number in every box (like 3, −2, 1.5 or 1/2).'; return; }
+  const r = A().yours.apply(v); if (typeof r === 'string') { $('yerr').textContent = r; return; } $('yours').hidden = true; P = Object.assign({ src: 'Your numbers' }, r); fresh(); }
+
+function copyLink() { const u = location.href.split('#')[0] + sceneHash(); if (!BD.lines.length) { say('Add something first, then copy the link.', true); return; } const show = () => { $('linkv').value = u; $('linkbox').hidden = false; $('linkv').focus(); $('linkv').select(); }; if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(u).then(() => toast('Link copied: open it in class to get this scene back'), show); else show(); }
+function home() { $('rule').hidden = $('yours').hidden = true; if (spin) setSpin(false); if (persp) setPersp(false);
+  if (mode === 'build') { const was = BD.lines, s = was.map(l => l.src); BD.lines = []; BD.sel = []; VIEW.home = [-38, 24]; az = VIEW.home[0]; elv = VIEW.home[1]; turn = null; refresh(); say(''); if (s.length) toast('Scene cleared', 'Undo', () => loadScene(s)); return; } take(0); fresh(); }
+function fromHash() { const q = {}; for (const s of location.hash.slice(1).split('&')) { const i = s.indexOf('='); if (i > 0) try { q[s.slice(0, i)] = decodeURIComponent(s.slice(i + 1)); } catch (e) {} } return q; }
+function openHash(first) { const q = fromHash(); if (q.scene !== undefined) { setAct('build'); BD.axes = q.axes !== '0'; BD.coords = q.xyz === '1'; $('axes').setAttribute('aria-pressed', BD.axes); $('coords').setAttribute('aria-pressed', BD.coords); if (q.persp === '1') setPersp(true); const v = (q.view || '').split(',').map(Number); loadScene(split(q.scene), v.length === 2 && v.every(isFinite) ? v : null); return; } if (q.act === 'build') { setAct('build'); return; } if (!first && !q.act) return;
+  setAct(clamp((parseInt(q.act) || 1) - 1, 0, ACTS.length - 1)); if (q.set) take(clamp((parseInt(q.set) || 1) - 1, 0, A().sets.length - 1)); if (q.set || q.step) fresh(clamp(parseInt(q.step) || 0, 0, A().steps(P).length - 1)); }
+
+$('act').innerHTML = ACTS.map((a, i) => `<option value="${i}">${a.menu}</option>`).join('') + '<option value="build">Build · teacher</option>'; $('act').onchange = e => { setAct(e.target.value); e.target.blur(); };
+$('ready').innerHTML = '<option value="">Ready scenes</option>' + READY.map((r, i) => `<option value="${i}">${r[0]}</option>`).join(''); $('ready').onchange = e => { const r = READY[e.target.value]; e.target.value = ''; e.target.blur(); if (!r) return; const s = BD.lines.map(l => l.src); loadScene(r[1], r[2]); if (s.length) toast('Ready scene opened', 'Undo', () => loadScene(s)); };
+$('bex').append(...EX.map(x => { const b = document.createElement('button'); b.type = 'button'; b.textContent = M(x); b.onclick = () => { $('bin').value = x; $('bin').focus(); say('Change it if you like, then press Enter.'); }; return b; }));
+$('bform').onsubmit = e => { e.preventDefault(); const v = $('bin').value, r = addText(v); if (r.n) refresh(); if (r.msg) say(r.msg, true); else { say(''); $('bin').value = ''; const b = $('blist'); b.scrollTop = BD.last === BD.lines.length - 1 ? b.scrollHeight : b.scrollTop; } };
+$('bin').addEventListener('input', () => { if ($('berr').classList.contains('no')) say(''); });
+$('bin').addEventListener('paste', e => { const s = (e.clipboardData || window.clipboardData).getData('text'); if (/[\n\r]/.test(s.trim())) { e.preventDefault(); $('bin').value = split(s).join('; '); } });
+$('axes').onclick = () => { BD.axes = !BD.axes; $('axes').setAttribute('aria-pressed', BD.axes); refresh(); }; $('coords').onclick = () => { BD.coords = !BD.coords; $('coords').setAttribute('aria-pressed', BD.coords); refresh(); };
+$('linkb').onclick = copyLink; $('linkbox').onclick = e => { if (e.target === $('linkbox') || e.target.closest('.x')) $('linkbox').hidden = true; };
+$('newb').onclick = () => { const n = A().sets.length; let i; do i = Math.floor(Math.random() * n); while (i === SI && P && P.src !== 'Your numbers' && n > 1); if (window.IllusPen) IllusPen.clear(false); take(i); fresh(); };
+$('restart').onclick = home; Illus.pop($('ruleb'), $('rule')); $('yourb').addEventListener('click', () => yoursForm()); Illus.pop($('yourb'), $('yours')); $('yform').onsubmit = yoursGo;
+tap = (x, y) => { if (mode === 'build') pick(under(x, y)); };
+document.addEventListener('pointerdown', e => { if (e.target.classList && e.target.classList.contains('ill-pen-cv') && (spin || turn)) { setSpin(false); turn = null; now(); } }, true);
+window.addEventListener('hashchange', () => openHash(false));
+
+let ready = false; take(0); camera(); Illus.stepper({ steps: stepsNow().map(s => s[1]), start: 0, onStep: (s, p) => { if (ready) arrive(s, p); } });
+refit = Illus.fitSvg(svg, { minPx: 14.3, onFit: ({ k, scale }) => { layout(k, scale); fitBox(); if (ready && mode === 'lesson' && P) { fitKey = ''; work(); } if (ready) now(); if (!again) for (let i = 0; i < 5 && Math.abs(svg.getBoundingClientRect().width / 1000 - svg.dataset.scale) > .001; i++) { again = true; refit(); again = false; } } });
+ready = true; openHash(true); requestAnimationFrame(() => refit()); if (document.fonts) document.fonts.ready.then(() => { sizes = {}; fitKey = ''; refit(); });
+Illus.api = { ACTS, G3, VIEW, BD, setAct, setSet: i => { take(i); fresh(); }, yours: v => { const r = A().yours.apply(v); if (typeof r === 'string') return r; P = Object.assign({ src: 'Your numbers' }, r); fresh(); return 'ok'; }, view: setView, persp: setPersp, spin: setSpin, parse: s => { try { const a = parse(s); return { ok: true, k: a.k, src: text(a), again: text(parse(text(a))) }; } catch (e) { if (!(e instanceof Bad)) throw e; return { ok: false, msg: e.message }; } },
+  add: s => { const r = addText(s); refresh(); return r; }, clear: () => { BD.lines = []; BD.sel = []; refresh(); }, load: (a, v) => loadScene(a, v), remove: i => { removeAt(i); refresh(); }, pick, under, measures: () => { const m = BD.sel.length ? measure(selObj()) : null; return m && m.map(q => ({ lab: q.lab, rows: q.rows, val: q.val })); }, objs: () => BD.lines.map(l => l.o), hash: sceneHash, pm: i => { const q = PMQ(); if (q) { q.set(clamp(i, 0, q.n - 1)); controls(); work(); now(); } }, extra: v => { P.extra = v; controls(); now(); }, READY,
+  get lost() { return lost; }, get az() { return az; }, get el() { return elv; }, get P() { return P; }, get ai() { return AI; }, get wf() { return P && [P._wf, P._over]; }, get L() { return L; }, get rho() { return rho; }, pr, get raf() { return raf; } };
+}
+</script>
+</body>
+</html>

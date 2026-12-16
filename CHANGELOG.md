@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-16
+- New illustration 3D space (#23): own SVG projection, Front / Side / Top / 3D, ⟲ ⟳, Spin, drag to turn, Perspective; labels are placed again in every frame. Ten lessons (coordinates, vectors, dot product, cross product, line, plane, line meets plane, line–plane angle, cuboid, pyramid) with the exam question on top, one line per Next, Your numbers. Build (teacher): one typed line = one object, tap objects for length, angle, area, distance with the working, Copy link, 4 ready scenes.
 - New illustration The derivative (#21): four activities with the exam question on top, one line per Next. 1 Gradient at a point: Q slides to P (h = 1, 0.5, 0.1, 0.01), one table row per Next, the secant becomes the tangent. 2 From f to f′: one tangent, one dot per Next, then the curve. 3 Increasing, decreasing, stationary points: flat tangents, coloured parts, sign of f′, f′ graph on a switch. 4 Tangent and normal: step triangle, both equations, equal scales so 90° looks like 90°. Curves x², x³, x³ − 3x, √x, sin x, eˣ and a mystery curve; New numbers also brings real questions (9709, 0580, IB), source shown under the picture.
 
 ## 2026-12-15
