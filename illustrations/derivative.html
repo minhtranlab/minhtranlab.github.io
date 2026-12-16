@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The derivative</title>
+<meta name="description" content="From a secant to the tangent: slide Q to P and watch the gradient settle. Then draw f′ from f one dot at a time, find where f goes up, down or is flat, and write the equations of a tangent and a normal.">
+<link rel="stylesheet" href="kit/illus.css">
+<style>
+  /* The derivative (#21): secant → tangent; f → f′ dot by dot; increasing, decreasing, stationary points; tangent and normal. Problem statement on top, one line per Next. */
+  .ill-main { grid-template-columns: minmax(0, 1fr) clamp(290px, 30%, 420px); }
+  @media (max-width: 1100px) { .ill-main { grid-template-columns: minmax(0, 1fr) 32%; } .ill-tools .ill-btn { padding: 7px 11px; font-size: .92rem; } .ill-bar .ill-title { font-size: 1.3rem; } }
+  @media (max-width: 760px) { .ill-main { grid-template-columns: 1fr; } }
+  .ill-bar select.ill-select { padding-right: 36px; padding-left: 10px; }
+  .ill-bar { gap: 6px 10px; }
+  /* left column: the picture, then one fixed row for Play + time (its place is kept from the first step) */
+  .mo-col { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; }
+  .mo-row { display: flex; align-items: center; gap: 10px; min-height: 46px; }
+  .mo-row .grp { display: flex; align-items: center; gap: 10px; transition: opacity .35s ease; }
+  .mo-row .grp.time { flex: 1; min-width: 0; }
+  .mo-row .off { visibility: hidden; opacity: 0; pointer-events: none; }
+  .mo-row .grp.lock { opacity: .4; pointer-events: none; }
+  #play { min-width: 104px; padding: 8px 12px; }
+  #time { flex: 1; min-width: 60px; }
+  .mo-clock { font-weight: 800; font-variant-numeric: tabular-nums; min-width: 5.9em; text-align: right; white-space: nowrap; }
+  .mo-clock i { font-family: Georgia, serif; }
+  .mo-row .ill-chip { white-space: nowrap; min-height: 42px; }
+  .ill-at.tr { transform: none; left: auto; right: 1.4%; top: 12px; }
+  .pm { display: flex; gap: 6px; align-items: center; }
+  .pm button { width: 46px; height: 44px; border-radius: 12px; border: 2px solid var(--drag); background: var(--card); color: var(--drag); font: 800 26px/1 var(--font); cursor: pointer; touch-action: manipulation; padding: 0; }
+  .pm button:hover:not(:disabled) { background: var(--drag-fill); }
+  .pm button:disabled { opacity: .3; cursor: default; }
+  .pm button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .pm b { color: var(--drag); font-size: 1.2rem; min-width: 5.6em; text-align: center; font-variant-numeric: tabular-nums; }
+  .pm b i, .ill-work i { font-family: Georgia, "Times New Roman", serif; }
+  /* right column: one line per Next; the writing shrinks a little if the last step would not fit (same size on every step) */
+  .ill-work li { padding: 6px 11px; margin-bottom: 6px; }
+  .ill-work .mth { font-size: calc(clamp(15px, 1.35vw, 19px) * var(--wf, 1)); line-height: 1.5; }
+  .ill-work .lab { font-size: calc(.85rem * var(--wf, 1)); line-height: 1.35; }
+  .ill-work li, .ill-work .mth { animation: none; }
+  .ill-work .in { animation: ill-up .45s ease both; }
+  .ill-work .r1 { color: var(--r1); } .ill-work .r2 { color: var(--r2); } .ill-work .dg { color: var(--drag); } .ill-work .q { color: var(--muted); }
+  .wm-box { height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+  .wm-box * { animation: none !important; }
+  .fr { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font-size: .86em; line-height: 1.12; margin: 0 .1em; }
+  .fr > span:first-child { border-bottom: .1em solid currentColor; padding: 0 .2em .06em; }
+  .fr > span:last-child { padding: .06em .2em 0; }
+  .ill-work .mth + .mth { margin-top: .18em; }
+  .card .ill-formula .fr { font-size: .9em; }
+  .card p b { color: var(--ink); }
+  .g { transition: opacity .4s ease, visibility 0s; }
+  .g.no { opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s .3s; }
+  .water { fill: var(--r2-fill); } .s-water { stroke: var(--r2); stroke-opacity: .55; }
+  .core { stroke: #fff; stroke-width: calc(1.5px * var(--k)); }
+  .s-axis.rnd { stroke-linecap: round; stroke-linejoin: round; }
+  .d-helper { fill: var(--helper); } .f-none { fill: none; }
+  @media (max-width: 600px) { .mo-row { flex-wrap: wrap; } .mo-row .grp.time { flex: 1 1 100%; } #play { min-width: 88px; } .pm button { width: 40px; } .pm b { font-size: 1rem; min-width: 5em; } .ill-at.tr { top: 6px; } }
+  @media (prefers-reduced-motion: reduce) { .ill-work .in { animation: none; } .g, .g.no { transition: none; } }
+  .mo-col { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .st { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px 16px; }
+  .st .ln { display: block; font-weight: 700; font-size: clamp(15.5px, 1.45vw, 19px); line-height: 1.5; opacity: 0; visibility: hidden; }
+  .st .ln.on { opacity: 1; visibility: visible; } .st .ln.in { animation: ill-up .45s ease both; }
+  @media (min-width: 761px) { .st .ln { height: 1.5em; white-space: nowrap; } }
+  .st i { font-family: Georgia, "Times New Roman", serif; padding-left: .07em; } .st sup, .ill-work sup, .card sup { line-height: 0; font-size: .7em; } .st .fr { font-size: .62em; }
+  .mo-row { min-height: 42px; } .mo-row .ill-chip { min-height: 40px; padding: 6px 16px; }
+  .src { margin-left: auto; color: var(--muted); font-size: .85rem; font-weight: 600; text-align: right; }
+  #fw.gone { visibility: hidden; }
+  .grid { stroke: var(--line); stroke-width: calc(1.2px * var(--k)); }
+  .s-thin2 { stroke-width: calc(3px * var(--k)); } .wide { stroke-width: calc(6.5px * var(--k)); }
+  .handle .core { stroke: #fff; }
+  .ill-work .mth.big { font-size: calc(clamp(16px, 1.5vw, 21px) * var(--wf, 1)); }
+  .ill-work .late { animation-delay: .8s; }
+  .pts { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.9em, 1fr)); gap: 0 .5em; } .pts > span { color: var(--ink); white-space: nowrap; } .pts b { color: var(--r1); } .arr { color: var(--muted); }
+  .tb { display: grid; grid-template-columns: 4.2em 1fr; } .tb.t3 { grid-template-columns: 3.4em 1fr 1fr; }
+  .ill-work .mth.tr + .mth.tr { margin-top: 0; } .ill-work .mth.now { background: var(--accent-soft); border-radius: 6px; }
+  .ill-work .kd { background: var(--given-fill); border-radius: 6px; padding: 0 .4em; font-size: .86em; }
+  .lim { display: inline-flex; flex-direction: column; align-items: center; line-height: 1; } .lim small { font-size: .55em; }
+  .rules { margin: 10px auto; border-collapse: collapse; font-weight: 800; font-size: 1.08rem; } .rules td { border: 1px solid var(--line); padding: 6px 13px; } .rules td:first-child { color: var(--muted); } .rules i { font-family: Georgia, "Times New Roman", serif; }
+  .card .ill-formula { margin: 8px 0; }
+  .wm-box .in { animation: none; }
+  @media (max-width: 1100px) { .ill-bar select.ill-select { font-size: .95rem; } .st { padding: 6px 12px; } .st .ln { font-size: 15.5px; } }
+  @media (max-width: 600px) { .ill-bar select.ill-select { font-size: .88rem; padding-left: 8px; padding-right: 28px; background-position: right 9px center; } #fn { max-width: 128px; } }
+  @media (max-width: 760px) { .st .ln { font-size: 16px; } .src { font-size: .8rem; } .rules td { padding: 5px 7px; font-size: .9rem; } .ill-pop .card { padding: 18px 12px; } }
+  @media (prefers-reduced-motion: reduce) { .st .ln.in { animation: none; } }
+</style>
+</head>
+<body>
+<main class="ill-app">
+  <header class="ill-bar">
+    <a class="ill-back" href="./">← Math illustrations</a>
+    <h1 class="ill-title">The derivative</h1>
+    <select class="ill-select" id="act" aria-label="Activity"></select>
+    <span id="fw"><select class="ill-select" id="fn" aria-label="The curve f"></select></span>
+    <div class="ill-tools">
+      <button class="ill-btn" id="ruleb">The rule</button>
+      <button class="ill-btn" id="newb">New numbers</button>
+      <button class="ill-btn" id="restart">Home</button>
+    </div>
+  </header>
+
+  <div class="ill-main">
+    <div class="mo-col">
+      <div class="st" id="st" aria-label="The question"></div>
+      <div class="ill-stagebox" id="box">
+        <div class="ill-stagewrap" id="wrap" style="--ar: 1000 / 640">
+          <svg id="pic" class="ill-stage" viewBox="0 0 1000 640" role="img" aria-label="A curve with its tangent"></svg>
+          <div class="ill-at tr off" id="pm"><div class="pm"><button id="pmm" aria-label="smaller">−</button><b id="pmv"></b><button id="pmp" aria-label="bigger">+</button></div></div>
+        </div>
+      </div>
+      <div class="mo-row"><button class="ill-chip off" id="tg" aria-pressed="false"></button><span class="src" id="src"></span></div>
+    </div>
+    <aside class="ill-side" id="side" aria-label="Working"><ol class="ill-work" id="work" aria-live="polite"></ol><div class="wm-box" aria-hidden="true"><ol class="ill-work" id="workm"></ol></div></aside>
+    <div class="ill-pop" id="rule" hidden><div class="card"><button class="x" aria-label="Close">×</button><h2>The rule</h2><div id="ruletext"></div></div></div>
+  </div>
+
+  <nav class="ill-navbar">
+    <div class="ill-stepbox"><div class="ill-step" id="ill-step"></div><div class="ill-dots" id="ill-dots"></div></div>
+    <div class="ill-navbtns"><button class="ill-btn" id="ill-back">← Back</button><button class="ill-btn next" id="ill-next">Next →</button></div>
+  </nav>
+</main>
+
+<script src="kit/illus.js"></script>
+<script>
+{
+/* ================= ENGINE: steps · motion (Play / slider / freeze) · right column ================= */
+const $ = id => document.getElementById(id), svg = $('pic'), { el, clamp } = Illus;
+const M = s => String(s).replace(/-/g, '−');
+const sf = (v, n = 3) => { if (!v) return '0'; const e = Math.floor(Math.log10(Math.abs(v))), d = Math.max(0, n - 1 - e); return String(+v.toFixed(Math.min(8, d))); };
+const nice = v => Math.abs(v - +sf(v)) < 1e-9 * Math.max(1, Math.abs(v));         // 3 significant figures say it exactly
+const N = v => M(sf(v));                                                           // a number, 3 s.f.
+const E = v => (nice(v) ? '= ' : '≈ ') + N(v);                                     // "= 0.75" or "≈ 0.318"
+const F = (a, b) => `<span class="fr"><span>${a}</span><span>${b}</span></span>`;   // stacked fraction
+const I = s => `<i>${s}</i>`;
+const ddt = v => F(`d<i>${v}</i>`, 'd<i>t</i>');
+const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+let AI = 0, SI = 0, P = null, m0 = 0, t = 0, playing = false, raf = 0, L = {}, upd = () => {}, G = {}, shownTo = -1, marksOn = false, tween = false, FORCE = null, opt = {};
+const A = () => ACTS[AI];
+const cur = () => FORCE !== null ? FORCE : Illus.current ? Illus.current.step : 0;
+const at = id => A().steps.findIndex(s => s[0] === id);
+const has = id => { const i = at(id); return i > -1 && i <= cur(); };
+const only = id => at(id) === cur();
+const caps = () => A().steps.map(s => () => typeof s[1] === 'function' ? s[1](P, m0) : s[1]);
+
+/* ---------- motion: the only thing that runs each frame is upd(t) (sets attributes, never reads the layout) ---------- */
+const tEnd = () => A().T(P), tM = () => A().tOf(P, m0);
+const free = () => A().free ? A().free() : has('play') && !(has('freeze') && !has('run'));        // may the student move the time?
+const frozen = () => has('freeze') && !playing && Math.abs(t - tM()) < 1e-9;
+function put(v) { t = clamp(v, 0, tEnd()); upd(t); if (!$('time')) return; $('time').value = t; $('clock').innerHTML = A().clock ? A().clock(t) : `<i>t</i> = ${M(t.toFixed(A().td ?? 1))} ${A().ut || 's'}`; }
+function stop() { playing = false; cancelAnimationFrame(raf); btn(); }
+function btn() { if (!$('play')) return; const s = playing && !tween ? '❚❚ Pause' : '▶ Play'; if ($('play').textContent !== s) $('play').textContent = s; }
+function play(to = tEnd(), secs = null, done = null) {
+  cancelAnimationFrame(raf); const from = t, dur = (secs ?? (to - from) / (A().speed ? A().speed(P) : 1)) * 1000; let t0 = null;
+  if (still.matches || Math.abs(to - from) < 1e-12) { playing = false; btn(); put(to); if (done) done(); return; }
+  playing = true; tween = !!secs; btn();
+  const f = now => { if (t0 === null) t0 = now; const u = Math.min(1, (now - t0) / dur), e = secs ? u * u * (3 - 2 * u) : u;
+    if (u >= 1) { playing = false; btn(); put(to); if (done) done(); return; }
+    put(from + (to - from) * e); raf = requestAnimationFrame(f); };
+  raf = requestAnimationFrame(f);
+}
+if ($('play')) $('play').onclick = () => { if (playing) { stop(); put(t); return; } if (t >= tEnd() - 1e-9) put(0); play(); };
+if ($('time')) { $('time').oninput = e => { stop(); put(+e.target.value); }; $('time').onchange = e => e.target.blur(); }
+if ($('marks')) $('marks').onclick = () => { marksOn = !marksOn; $('marks').setAttribute('aria-pressed', marksOn); put(t); };
+
+/* ---------- picture helpers ---------- */
+function grp(parent = svg, cls = '') { return el('g', { class: ('g ' + cls).trim() }, parent); }
+const show = (g, on) => g.classList.toggle('no', !on);
+const set = (e, o) => { for (const k in o) e.setAttribute(k, o[k]); };
+const txt = (e, s) => { if (e.textContent !== s) e.textContent = s; };
+const lab = (g, x, y, s, cls) => Illus.label(g, x, y, s, cls);
+const widths = {};
+function wid(s, cls = '') { const key = s + '|' + cls + '|' + L.k; if (widths[key]) return widths[key]; const e = lab(svg, 0, -999, s, cls), w = e.getBBox().width; e.remove(); return widths[key] = w; }   // layout time only
+/* a speed arrow: one line + a head, moved by setting attributes. Its length is set by the caller (proportional to the rate) */
+function arrowEl(g, cls) { const a = { l: el('line', { class: cls }, g), h: el('path', { class: cls + ' s-solid', 'stroke-linejoin': 'round' }, g) };
+  a.to = (x1, y1, x2, y2) => { const d = Math.hypot(x2 - x1, y2 - y1), an = Math.atan2(y2 - y1, x2 - x1), s = Math.min(13 * L.k, d * .75), p = q => `${x2 - s * Math.cos(an + q)},${y2 - s * Math.sin(an + q)}`;
+    set(a.l, { x1, y1, x2, y2 }); set(a.h, { d: `M${p(.5)} L${x2},${y2} L${p(-.5)}` }); }; return a; }
+const ell = (cx, cy, rx, ry, half) => half === 'front' ? `M${cx - rx},${cy} A${rx},${ry} 0 0 0 ${cx + rx},${cy}` : half === 'back' ? `M${cx - rx},${cy} A${rx},${ry} 0 0 1 ${cx + rx},${cy}` : `M${cx - rx},${cy} A${rx},${ry} 0 1 0 ${cx + rx},${cy} A${rx},${ry} 0 1 0 ${cx - rx},${cy} Z`;
+
+/* ---------- right column ---------- */
+function workHtml() {
+  const s0 = cur(), fresh = id => s0 > shownTo && at(id) === s0 ? ' in' : '';
+  return A().lines(P, m0).map(([lb, rows]) => { const on = rows.filter(r => has(r[0])); if (!on.length) return '';
+    return `<li class="${on.length === 1 ? fresh(on[0][0]).trim() : ''}"><span class="lab">${lb}</span>${on.map(r => `<span class="mth${r[2] ? ' ' + r[2] : ''}${fresh(r[0])}">${r[1]}</span>`).join('')}</li>`; }).join('');
+}
+let fitKey = '';
+function fitWork() {
+  const side = $('side'), mm = $('workm');
+  if (innerWidth <= 760) { side.style.setProperty('--wf', 1); fitKey = ''; return; }
+  const keep = shownTo; FORCE = A().steps.length - 1; const h = workHtml(); FORCE = null; shownTo = keep;
+  const key = h + '|' + side.clientWidth + 'x' + side.clientHeight; if (key === fitKey) return; fitKey = key;
+  mm.innerHTML = h; let wf = 1; side.style.setProperty('--wf', wf);
+  const room = side.clientHeight - 30, wide = () => [...mm.querySelectorAll('li')].some(li => li.scrollWidth > li.clientWidth + 1);
+  while ((mm.offsetHeight > room || wide()) && wf > .62) { wf -= .02; side.style.setProperty('--wf', wf.toFixed(2)); }
+}
+function work() { fitWork(); const h = workHtml(); if ($('work').innerHTML !== h) $('work').innerHTML = h; shownTo = cur(); }
+
+/* ---------- build the scene (only when the size, the activity or the numbers change), then render a step ---------- */
+function build(k, scale) {
+  const box = $('box').getBoundingClientRect(), phone = innerWidth <= 600;
+  const H = phone ? (A().phoneH || 900) : Math.round(clamp(1000 * (box.height - 16) / (box.width - 16), 590, 800) / 10) * 10;
+  L = { k, scale, W: 1000, H, phone };
+  svg.setAttribute('viewBox', `0 0 1000 ${H}`); $('wrap').style.setProperty('--ar', `1000 / ${H}`);
+  svg.replaceChildren(); G = {}; upd = A().build(G) || (() => {});
+}
+function render(forward, arrived) {
+  const a = A(); if (arrived) { stop(); }
+  Object.keys(G).forEach(id => { if (a.vis && a.vis[id]) show(G[id], a.vis[id]()); else show(G[id], has(id)); });
+  if (a.hasTime !== false) {
+    $('gTime').classList.toggle('off', !(a.timeOn ? a.timeOn() : has('play'))); $('gTime').classList.toggle('lock', !free());
+    set($('time'), { min: 0, max: tEnd(), step: tEnd() / 1000 }); $('time').disabled = !free(); $('play').disabled = !free();
+  }
+  if ($('marks')) { $('marks').textContent = a.marks ? a.marks(P) : ''; $('marks').classList.toggle('off', !(a.marks && has('run'))); if (!has('run')) marksOn = false; $('marks').setAttribute('aria-pressed', marksOn); }
+  if (a.after) a.after();
+  pmRender();
+  if (arrived && a.arrive) a.arrive(forward); else put(t);
+  work(); if (Illus.current) $('ill-step').textContent = caps()[cur()]();
+}
+/* −/+ : one box, one number at a time: A().pms = { stepId: { html, i, n, set(i) } } */
+const PM = () => { const f = (A().pms || {})[A().steps[cur()][0]]; return f ? f(P) : null; };
+function pmRender() { const q = PM(); $('pm').classList.toggle('off', !q); if (!q) return; $('pmv').innerHTML = q.html; $('pmm').disabled = q.i <= 0; $('pmp').disabled = q.i >= q.n - 1; }
+$('pmm').onclick = () => { const q = PM(); if (q) { stop(); q.set(q.i - 1); } };
+$('pmp').onclick = () => { const q = PM(); if (q) { stop(); q.set(q.i + 1); } };
+/* the menu(s) in the top bar; a page with two menus replaces this */
+let MENU = { fill() { $('act').innerHTML = ACTS.map((a, i) => `<option value="${i}">${a.menu}</option>`).join(''); $('act').onchange = e => setAct(+e.target.value); }, sync(i) { $('act').value = i; } };
+let refit = () => {}, again = false;
+function rebuild() { build(L.k, L.scale); render(false, false); }
+
+/* ---------- menu, New numbers, Home, The rule, start ---------- */
+function setSet(i) { SI = i; P = Object.assign({}, A().sets[i]); m0 = P.m; }
+function card() { $('ruletext').innerHTML = A().card; }
+function setAct(i) { stop(); AI = i; MENU.sync(i); setSet(0); marksOn = false; shownTo = -1; card(); build(L.k, L.scale); Illus.current.setSteps(caps(), 0); refit(); }
+function boot() {
+  MENU.fill();
+  $('newb').onclick = () => { stop(); let i; do i = Math.floor(Math.random() * A().sets.length); while (i === SI && A().sets.length > 1); setSet(i); build(L.k, L.scale); render(false, true); };
+  $('restart').onclick = () => { stop(); $('rule').hidden = true; setSet(0); marksOn = false; shownTo = -1; build(L.k, L.scale); Illus.current.go(0); };
+  Illus.pop($('ruleb'), $('rule'));
+  const Q = new URLSearchParams(location.hash.slice(1));                 // e.g. #act=2&set=1&step=8 (checks, handy links)
+  if (Q.has('act')) AI = clamp(+Q.get('act') - 1, 0, ACTS.length - 1);
+  MENU.sync(AI); setSet(Q.has('set') ? clamp(+Q.get('set') - 1, 0, A().sets.length - 1) : 0); card();
+  refit = Illus.fitSvg(svg, { minPx: 14.3, onFit: ({ k, scale }) => { build(k, scale); if (Illus.current) render(false, false);
+    if (!again) for (let i = 0; i < 5 && Math.abs(svg.getBoundingClientRect().width / 1000 - svg.dataset.scale) > .001; i++) { again = true; refit(); again = false; } } });
+  Illus.stepper({ steps: caps(), start: Q.has('step') ? clamp(+Q.get('step'), 0, A().steps.length - 1) : 0, onStep: (s, p) => render(s > p, true) });
+  refit(); requestAnimationFrame(() => refit()); if (document.fonts) document.fonts.ready.then(() => { for (const q in widths) delete widths[q]; refit(); });
+}
+Illus.api = { get ACTS() { return ACTS; }, setAct, setSet: i => { stop(); setSet(i); build(L.k, L.scale); render(false, true); }, put: v => { stop(); put(v); }, marks: v => { marksOn = v; put(t); }, pm: i => { const q = PM(); if (q) q.set(i); }, pmn: () => { const q = PM(); return q ? q.n : 0; },
+  get ai() { return AI; }, get L() { return L.read; }, get k() { return L.k; }, get t() { return t; }, get T() { return tEnd(); }, get tM() { return tM(); }, get P() { return P; }, get m() { return m0; }, get playing() { return playing; }, read: () => A().read ? A().read() : null };
+
+/* ================= THE CURVES: one family per item of the f menu; "New numbers" picks another member or another point ================= */
+const TAU = 2 * Math.PI, HP = Math.PI / 2, x_ = I('x'), y_ = I('y'), f_ = I('f'), h_ = I('h'), fp = s => `${f_}′(${s})`, fo = s => `${f_}(${s})`, sup = n => `<sup>${n}</sup>`;
+/* x as it is written: multiples of π/4 for sin, decimals for the others */
+const piS = v => { const n = Math.round(v / (Math.PI / 4)); if (n === 0) return '0'; const g = gcd(n, 4), a = n / g, b = 4 / g; return M((a === 1 ? '' : a === -1 ? '-' : a) + 'π' + (b > 1 ? '/' + b : '')); };
+const isPi = v => Math.abs(v) > 1e-9 && Math.abs(v / (Math.PI / 4) - Math.round(v / (Math.PI / 4))) < 1e-9;
+const XS = v => isPi(v) ? piS(v) : M(String(+v.toFixed(2)));
+const near = (v, n) => Math.abs(v - +sf(v, n)) < 1e-9 * Math.max(1, Math.abs(v)), V = (v, n = 5) => M(sf(Math.abs(v) < 1e-12 ? 0 : v, n)), EV = (v, n = 5) => (near(v, n) || Math.abs(v) < 1e-12 ? '= ' : '≈ ') + V(v, n), pr = s => /^[−-]/.test(s) ? `(${s})` : s;
+/* a fraction p/q in lowest terms, with its sign in front */
+const fr = (v, den) => { let p = Math.round(v * den), q = den; const g = gcd(p, q) || 1; p /= g; q /= g; return q === 1 ? M(String(p)) : (p < 0 ? '−' : '') + F(Math.abs(p), q); };
+/* the mystery curve: smooth pieces (value, gradient and bend given at each knot), so f′ is exact but there is no formula to show */
+function knots(K) {
+  const seg = x => { let i = 0; while (i < K.length - 2 && x > K[i + 1][0]) i++; return i; };
+  const co = K.slice(0, -1).map((a, i) => { const b = K[i + 1], L_ = b[0] - a[0], y0 = a[1], m1 = a[2] * L_, c1 = a[3] * L_ * L_ / 2, d0 = b[1] - y0 - m1 - c1, d1 = b[2] * L_ - m1 - 2 * c1, d2 = b[3] * L_ * L_ - 2 * c1; return [L_, y0, m1, c1, 10 * d0 - 4 * d1 + d2 / 2, -15 * d0 + 7 * d1 - d2, 6 * d0 - 3 * d1 + d2 / 2]; });
+  return { f: x => { const i = seg(x), c = co[i], u = (x - K[i][0]) / c[0]; return c[1] + u * (c[2] + u * (c[3] + u * (c[4] + u * (c[5] + u * c[6])))); },
+    d: x => { const i = seg(x), c = co[i], u = (x - K[i][0]) / c[0]; return (c[2] + u * (2 * c[3] + u * (3 * c[4] + u * (4 * c[5] + u * 5 * c[6])))) / c[0]; } };
+}
+const MY = knots([[-4.6, -3.72, 2.5, 0], [-3, 0, 2, -.6], [-1, 2, 0, -1.25], [2, -2, 0, 1.3], [4, 0, 1, -.5], [6.6, 1.1, .15, -.1]]);
+const C3 = (o) => Object.assign({ xs: [-2, -1.5, -1, -.5, 0, .5, 1, 1.5, 2] }, o);
+const SRC = { style: 'Exam style', s9709: 'Cambridge 9709/12, Nov 2024, Q3 (shortened)', spec: 'IB AA SL, Specimen Paper 1, Q8 (shortened)', j23: 'Cambridge 0580/21, June 2023, Q21 (shortened)', m24: 'Cambridge 0580/42, March 2024, Q8 (shortened)', j25: 'Cambridge 0580/22, June 2025, Q21 (shortened)', tan: 'Wording: Cambridge 0580/43, June 2020', mirror: 'IB AI HL, May 2025, Paper 1 TZ2, Q15 (adapted)', sk: 'Exam style (wording: IB AA SL, Specimen Paper 1, Q8)' };
+/* t = text for the menu, h / dh = f and f′ for the working, win = [x from, x to, y from, y to], dw = y range of f′, xs = where the dots are made
+   eq, sol, at (stationary points), ts (where the sign of f′ is tested), inc (answer), dom (part of x used) : activity 3 */
+const FN = {
+  x2: { menu: 'x²', mem: [
+    { t: 'x²', h: x_ + sup(2), dh: `2${x_}`, f: x => x * x, d: x => 2 * x, win: [-3.5, 3.5, -1.6, 10], dw: [-7, 7], xs: [-3, -2, -1, 0, 1, 2, 3], eq: `2${x_} = 0`, at: [[0, 0]], ts: [-1, 1], inc: `${x_} > 0` },
+    { t: '4 − x²', h: `4 − ${x_}${sup(2)}`, dh: `−2${x_}`, f: x => 4 - x * x, d: x => -2 * x, win: [-3.5, 3.5, -7, 5], dw: [-7, 7], xs: [-3, -2, -1, 0, 1, 2, 3], eq: `−2${x_} = 0`, at: [[0, 4]], ts: [-1, 1], inc: `${x_} < 0` },
+    { t: 'x² − 4x + 5', h: `${x_}${sup(2)} − 4${x_} + 5`, dh: `2${x_} − 4`, f: x => x * x - 4 * x + 5, d: x => 2 * x - 4, win: [-1.5, 5.5, -1, 11], dw: [-7, 7], xs: [-1, 0, 1, 2, 3, 4, 5], eq: `2${x_} − 4 = 0`, at: [[2, 1]], ts: [1, 3], inc: `${x_} > 2` },
+    { t: '2x² − 3', h: `2${x_}${sup(2)} − 3`, dh: `4${x_}`, f: x => 2 * x * x - 3, d: x => 4 * x, only1: true }],
+    one: [{ m: 0, x0: 1, win: [-2.4, 3.2, -1.5, 7] }, { m: 3, x0: 2, win: [-2.2, 3.6, -5, 18], src: SRC.s9709 }, { m: 0, x0: 2, win: [-2, 4, -2, 11] }, { m: 0, x0: -1, win: [-3, 2, -2, 6] }] },
+  x3: { menu: 'x³', mem: [
+    { t: 'x³', h: x_ + sup(3), dh: `3${x_}${sup(2)}`, f: x => x ** 3, d: x => 3 * x * x, win: [-2.4, 2.4, -10, 10], dw: [-2, 14], xs: [-2, -1.5, -1, -.5, 0, .5, 1, 1.5, 2], eq: `3${x_}${sup(2)} = 0`, at: [[0, 0]], ts: [-1, 1], inc: `every ${x_} except 0` },
+    { t: 'x³ − 3x² + 3x', h: `${x_}${sup(3)} − 3${x_}${sup(2)} + 3${x_}`, dh: `3${x_}${sup(2)} − 6${x_} + 3`, f: x => x ** 3 - 3 * x * x + 3 * x, d: x => 3 * (x - 1) ** 2, win: [-1.4, 3.4, -9, 11], dw: [-2, 14], xs: [-1, -.5, 0, .5, 1, 1.5, 2, 2.5, 3], eq: `3(${x_} − 1)${sup(2)} = 0`, at: [[1, 1]], ts: [0, 2], inc: `every ${x_} except 1` }],
+    one: [{ m: 0, x0: 1, win: [-2, 2.8, -5, 10] }, { m: 0, x0: .5, win: [-1.6, 2.2, -2.5, 5] }, { m: 0, x0: -1, win: [-2.2, 1.6, -5, 4] }] },
+  c3: { menu: 'x³ − 3x', mem: [
+    C3({ t: 'x³ − 3x', h: `${x_}${sup(3)} − 3${x_}`, dh: `3${x_}${sup(2)} − 3`, f: x => x ** 3 - 3 * x, d: x => 3 * x * x - 3, win: [-2.6, 2.6, -5, 5], dw: [-4, 10], eq: `3${x_}${sup(2)} − 3 = 0`, at: [[-1, 2], [1, -2]], ts: [-2, 0, 2], inc: `${x_} < −1 and ${x_} > 1` }),
+    { t: 'x³ − 12x', h: `${x_}${sup(3)} − 12${x_}`, dh: `3${x_}${sup(2)} − 12`, f: x => x ** 3 - 12 * x, d: x => 3 * x * x - 12, win: [-4.6, 4.6, -25, 25], dw: [-16, 40], xs: [-4, -3, -2, -1, 0, 1, 2, 3, 4], eq: `3${x_}${sup(2)} − 12 = 0`, at: [[-2, 16], [2, -16]], ts: [-3, 0, 3], inc: `${x_} < −2 and ${x_} > 2`, src: SRC.j23 },
+    { t: '10 + 9x² − 2x³', h: `10 + 9${x_}${sup(2)} − 2${x_}${sup(3)}`, dh: `18${x_} − 6${x_}${sup(2)}`, f: x => 10 + 9 * x * x - 2 * x ** 3, d: x => 18 * x - 6 * x * x, win: [-2, 5, -10, 46], dw: [-28, 18], xs: [-1, -.5, 0, 1, 1.5, 2, 3, 3.5, 4], eq: `6${x_}(3 − ${x_}) = 0`, at: [[0, 10], [3, 37]], ts: [-1, 1, 4], inc: `0 < ${x_} < 3`, src: SRC.m24 },
+    C3({ t: '3x − x³', h: `3${x_} − ${x_}${sup(3)}`, dh: `3 − 3${x_}${sup(2)}`, f: x => 3 * x - x ** 3, d: x => 3 - 3 * x * x, win: [-2.6, 2.6, -5, 5], dw: [-10, 4], eq: `3 − 3${x_}${sup(2)} = 0`, at: [[-1, -2], [1, 2]], ts: [-2, 0, 2], inc: `−1 < ${x_} < 1`, src: SRC.j25 }),
+    { t: '⅓x³ + x² − 15x + 17', h: `${F(1, 3)}${x_}${sup(3)} + ${x_}${sup(2)} − 15${x_} + 17`, dh: `${x_}${sup(2)} + 2${x_} − 15`, f: x => x ** 3 / 3 + x * x - 15 * x + 17, d: x => x * x + 2 * x - 15, win: [-9.4, 7.4, -30, 95], dw: [-20, 40], xs: [-8, -7, -5, -3, -1, 1, 3, 5, 6], eq: `(${x_} + 5)(${x_} − 3) = 0`, at: [[-5, 226 / 3], [3, -10]], ts: [-7, 0, 5], inc: `${x_} < −5 and ${x_} > 3`, src: SRC.spec, src2: SRC.spec }],
+    one: [{ m: 0, x0: 0, win: [-2.5, 2.5, -4, 4] }, { m: 0, x0: -2, win: [-2.6, 2.4, -5, 5] }, { m: 0, x0: 1, win: [-2.4, 2.6, -4, 5] }] },
+  sq: { menu: '√x', mem: [
+    { t: '√x', h: `√${x_}`, dh: F(1, `2√${x_}`), f: x => Math.sqrt(x), d: x => .5 / Math.sqrt(x), win: [-.7, 7, -.6, 3.2], dw: [-.3, 1.2], xs: [.25, .5, 1, 2, 3, 4, 6], lo: 0, at: [], ts: [1], inc: `${x_} > 0`, dom: [0, 7], part: `${x_} > 0` },
+    { t: '2√x', h: `2√${x_}`, dh: F(1, `√${x_}`), f: x => 2 * Math.sqrt(x), d: x => 1 / Math.sqrt(x), win: [-.7, 7, -1, 6], dw: [-.5, 2.4], xs: [.25, .5, 1, 2, 3, 4, 6], lo: 0, at: [], ts: [1], inc: `${x_} > 0`, dom: [0, 7], part: `${x_} > 0` }],
+    one: [{ m: 0, x0: 1, win: [-.7, 4.5, -.6, 2.6] }, { m: 0, x0: 4, win: [-.7, 7, -.6, 3.4] }] },
+  sin: { menu: 'sin x', mem: [
+    { t: 'sin x', h: `sin ${x_}`, dh: `cos ${x_}`, f: Math.sin, d: Math.cos, win: [-.5, TAU + .5, -1.9, 1.9], dw: [-1.5, 1.5], xs: [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => n * Math.PI / 4), pi: true, eq: `cos ${x_} = 0`, at: [[HP, 1], [3 * HP, -1]], ts: [0, Math.PI, TAU], inc: `0 ≤ ${x_} < π/2 and 3π/2 < ${x_} ≤ 2π`, dom: [0, TAU] },
+    { t: '2 sin x', h: `2 sin ${x_}`, dh: `2 cos ${x_}`, f: x => 2 * Math.sin(x), d: x => 2 * Math.cos(x), win: [-.5, TAU + .5, -3.7, 3.4], dw: [-2.7, 2.7], xs: [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => n * Math.PI / 4), pi: true, eq: `2 cos ${x_} = 0`, at: [[HP, 2], [3 * HP, -2]], ts: [0, Math.PI, TAU], inc: `0 ≤ ${x_} < π/2 and 3π/2 < ${x_} ≤ 2π`, dom: [0, TAU] },
+    { t: '−sin x', h: `−sin ${x_}`, dh: `−cos ${x_}`, f: x => -Math.sin(x), d: x => -Math.cos(x), win: [-.5, TAU + .5, -1.9, 1.9], dw: [-1.5, 1.5], xs: [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => n * Math.PI / 4), pi: true, eq: `−cos ${x_} = 0`, at: [[HP, -1], [3 * HP, 1]], ts: [0, Math.PI, TAU], inc: `π/2 < ${x_} < 3π/2`, dom: [0, TAU] }],
+    one: [{ m: 0, x0: 0, win: [-2, 4, -1.7, 1.7] }, { m: 0, x0: Math.PI, win: [.5, 6, -1.7, 1.7] }, { m: 0, x0: HP, win: [-1, 4.5, -1.7, 1.7] }] },
+  ex: { menu: 'eˣ', mem: [
+    { t: 'eˣ', h: `e${sup(x_)}`, dh: `e${sup(x_)}`, f: Math.exp, d: Math.exp, win: [-3.5, 2.4, -1, 9], dw: [-1, 9], xs: [-3, -2, -1, 0, .5, 1, 1.5, 2], at: [], ts: [0], inc: `every ${x_}`, part: `every ${x_}` },
+    { t: '½eˣ', h: `${F(1, 2)}e${sup(x_)}`, dh: `${F(1, 2)}e${sup(x_)}`, f: x => Math.exp(x) / 2, d: x => Math.exp(x) / 2, win: [-3.5, 2.9, -1, 8], dw: [-1, 8], xs: [-3, -2, -1, 0, 1, 1.5, 2, 2.5], at: [], ts: [0], inc: `every ${x_}`, part: `every ${x_}` },
+    { t: 'e⁻ˣ', h: `e${sup('−' + x_)}`, dh: `−e${sup('−' + x_)}`, f: x => Math.exp(-x), d: x => -Math.exp(-x), win: [-2.4, 3.5, -1, 9], dw: [-9, 1], xs: [-2, -1.5, -1, -.5, 0, 1, 2, 3], at: [], ts: [0], inc: `no ${x_}`, part: `every ${x_}` }],
+    one: [{ m: 0, x0: 0, win: [-2.8, 2.2, -1, 5] }, { m: 0, x0: 1, win: [-2.4, 3, -1.5, 9.5] }, { m: 0, x0: -1, win: [-4, 1.6, -.7, 2.6] }] },
+  my: { menu: 'mystery curve', mem: [
+    { f: MY.f, d: MY.d, win: [-4.6, 6.6, -4, 4], dw: [-3, 3], xs: [-4, -3, -2, -1, .5, 2, 3, 4, 6], at: [[-1, 2], [2, -2]], ts: [-3, 0, 4], inc: `${x_} < −1 and ${x_} > 2`, mys: true },
+    { f: x => -MY.f(x), d: x => -MY.d(x), win: [-4.6, 6.6, -4, 4], dw: [-3, 3], xs: [-4, -3, -2, -1, .5, 2, 3, 4, 6], at: [[-1, -2], [2, 2]], ts: [-3, 0, 4], inc: `−1 < ${x_} < 2`, mys: true },
+    { f: x => MY.f(-x), d: x => -MY.d(-x), win: [-6.6, 4.6, -4, 4], dw: [-3, 3], xs: [-6, -4, -3, -2, -.5, 1, 2, 3, 4], at: [[-2, -2], [1, 2]], ts: [-4, 0, 3], inc: `−2 < ${x_} < 1`, mys: true }],
+    one: [{ m: 0, x0: -3, run: 1 }, { m: 0, x0: 4, run: 2 }, { m: 1, x0: 4, run: 2 }] }
+};
+const HS = [1, .5, .1, .01];
+let FK = 'x2', picked = false, TG = false;                                          // the family shown, chosen by the student?, the on/off switch
+
+/* ================= PICTURE HELPERS (positions are worked out, never measured, so a drag stays smooth) ================= */
+/* line through (x, y) with direction (dx, dy), cut to the frame, in numbers of the graph */
+function cut(c, x, y, dx, dy, lo = -1e9, hi = 1e9) { for (const [p, q] of [[-dx, x - c.x0], [dx, c.x1 - x], [-dy, y - c.y0], [dy, c.y1 - y]]) { if (Math.abs(p) < 1e-14) { if (q < -1e-12) return null; continue; } const r = q / p; if (p < 0) lo = Math.max(lo, r); else hi = Math.min(hi, r); } return lo < hi ? [x + lo * dx, y + lo * dy, x + hi * dx, y + hi * dy] : null; }
+const px = (c, s) => s ? { x1: c.X(s[0]), y1: c.Y(s[1]), x2: c.X(s[2]), y2: c.Y(s[3]) } : { x1: -50, y1: -50, x2: -50, y2: -50 };
+const sg = (c, s, w = 3) => s ? [c.X(s[0]), c.Y(s[1]), c.X(s[2]), c.Y(s[3]), w] : [-50, -50, -50, -50, 0];
+/* short tangent: half its length on the screen is R */
+function short(c, x, y, m, R) { const s = R / Math.hypot(c.Sx, m * c.Sy); return cut(c, x, y, 1, m, -s, s); }
+function curvePts(c, fn, a = c.x0, b = c.x1, n = 260) { const out = []; let run = [], p0 = null; a = Math.max(a, c.x0); b = Math.min(b, c.x1);
+  for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n, y = fn(x), ok = isFinite(y) && y >= c.y0 - 1e-9 && y <= c.y1 + 1e-9;
+    if (p0 && isFinite(y) && isFinite(p0[1]) && ok !== p0[2]) { let u = ok ? x : p0[0], v = ok ? p0[0] : x; for (let j = 0; j < 40; j++) { const w = (u + v) / 2, z = fn(w); if (z >= c.y0 && z <= c.y1) u = w; else v = w; } if (ok) run = [[u, fn(u)]]; else { run.push([u, fn(u)]); out.push(run); run = []; } }
+    if (ok) run.push([x, y]); p0 = [x, y, ok]; } if (run.length > 1) out.push(run); return out; }
+const dOf = (c, L_) => L_.map(r => 'M' + r.map(q => `${c.X(q[0]).toFixed(2)},${c.Y(q[1]).toFixed(2)}`).join('L')).join(' ') || 'M-50,-50';
+const sOf = (c, L_, w) => L_.flatMap(r => r.slice(1).map((q, i) => [c.X(r[i][0]), c.Y(r[i][1]), c.X(q[0]), c.Y(q[1]), w]));
+/* does a label box [left, top, right, bottom] touch a stroke? */
+function hit(b, s) { const w = s[4], dx = s[2] - s[0], dy = s[3] - s[1]; let lo = 0, hi = 1; for (const [p, q] of [[-dx, s[0] - b[0] + w], [dx, b[2] + w - s[0]], [-dy, s[1] - b[1] + w], [dy, b[3] + w - s[1]]]) { if (Math.abs(p) < 1e-12) { if (q < 0) return false; continue; } const r = q / p; if (p < 0) lo = Math.max(lo, r); else hi = Math.min(hi, r); if (lo > hi) return false; } return true; }
+const over = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+const dotB = (x, y, r) => [x - r, y - r, x + r, y + r];
+/* first free place for a label (w × h): the last place is tried first, so a label does not hop about while something moves */
+function spot(cands, w, h, strokes, boxes, mem) {
+  const score = (x, y, lim) => { const b = [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; let s = b[0] < 6 || b[2] > 994 || b[1] < 4 || b[3] > L.H - 4 ? 50 : 0; for (const q of boxes) if (over(b, q)) s += 8; for (const l of strokes) for (const q of l) { if (s >= lim) return s; if (hit(b, q)) s += 3; } return s; };
+  let best = cands[0], bs = 1e9, bi; const idx = mem && mem.i < cands.length ? [mem.i, ...cands.keys()] : cands.keys();
+  for (const i of idx) { const s = score(...cands[i], bs); if (s < bs) { bs = s; best = cands[i]; bi = i; if (!s) break; } }
+  for (let n = 1; bs && n < 16; n++) for (let j = 0; j < 16 && bs; j++) { const q = [cands[0][0] + Math.cos(j * Math.PI / 8) * n * 18 * L.k, cands[0][1] + Math.sin(j * Math.PI / 8) * n * 14 * L.k], s = score(...q, bs); if (s < bs) { bs = s; best = q; bi = undefined; } }   // still stuck: look further and further away
+  if (mem) mem.i = bi; const [x, y] = best; return { x, y, box: [x - w / 2, y - h / 2, x + w / 2, y + h / 2], bad: bs };
+}
+const DIR = [[-.8, -1], [.8, 1], [.8, -1], [-.8, 1], [-1, -.1], [1, .1], [0, -1], [0, 1], [-1, -.6], [1, .6], [1, -.6], [-1, .6]];
+const ring = (x, y, r, w, h, far = [1, 1.6, 2.4, 3.4]) => far.flatMap(q => DIR.map(([a, b]) => [x + a * (r * q + w / 2), y + b * (r * q + h / 2)]));
+const along = (c, s, w, h, at = [.86, .78, .7, .93, .62, .14, .22, .3, .4, .5, .07]) => { const x1 = c.X(s[0]), y1 = c.Y(s[1]), x2 = c.X(s[2]), y2 = c.Y(s[3]), d = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / d, ny = (x2 - x1) / d, o = Math.abs(nx) * w / 2 + Math.abs(ny) * h / 2 + 9 * L.k; return [1, 1.35, 2, 3].flatMap(z => at.flatMap(t_ => [[x1 + (x2 - x1) * t_ + nx * o * z, y1 + (y2 - y1) * t_ + ny * o * z], [x1 + (x2 - x1) * t_ - nx * o * z, y1 + (y2 - y1) * t_ - ny * o * z]])); };
+const LH = () => 31 * L.k, LS = () => 24 * L.k, put2 = (e, p) => set(e, { x: p.x, y: p.y });
+/* a frame: grid, numbers along the edge (they can never touch a curve), the two axes */
+const step_ = (span, max) => { for (const e of [-2, -1, 0, 1, 2]) for (const b of [1, 2, 5]) if (span / (b * 10 ** e) <= max) return b * 10 ** e; return 100; };
+function frame(g, o) {
+  const k = L.k, c = { x0: o.win[0], x1: o.win[1], y0: o.win[2], y1: o.win[3], l: o.l, r: o.r, t: o.t, b: o.b, boxes: [] };
+  c.Sx = (c.r - c.l) / (c.x1 - c.x0); c.Sy = (c.b - c.t) / (c.y1 - c.y0); c.X = x => c.l + (x - c.x0) * c.Sx; c.Y = y => c.b - (y - c.y0) * c.Sy; c.xi = p => c.x0 + (p - c.l) / c.Sx;
+  const n = v => M(String(+v.toFixed(4))), gg = el('g', { class: 'no-check' }, g), ys = o.step || step_(c.y1 - c.y0, 10.01), yn = Math.max(1, Math.ceil(27 * k / (ys * c.Sy))), xs = o.pi ? HP : o.step || step_(c.x1 - c.x0, 9), xn = Math.max(1, Math.ceil((wid(o.pi ? '3π/2' : n(-Math.ceil(Math.abs(c.x0))), 'sm') + 14 * k) / (xs * c.Sx))), by = c.b + 17 * k;
+  for (let i = Math.ceil(c.y0 / ys - 1e-9); i * ys <= c.y1 + 1e-9; i++) { const v = i * ys, y = c.Y(v); if (o.grid !== false) el('line', { x1: c.l, y1: y, x2: c.r, y2: y, class: 'grid' }, gg); if (o.ynum !== false && i % yn === 0 && y > c.t + 2 && y < c.b - 2) { lab(g, c.l - 8 * k, y, n(v), 'sm t-muted end'); c.boxes.push([0, y - 11 * k, c.l - 5, y + 11 * k]); } }
+  for (let i = Math.ceil(c.x0 / xs - 1e-9); i * xs <= c.x1 + 1e-9; i++) { const v = i * xs, x = c.X(v); if (o.grid !== false) el('line', { x1: x, y1: c.t, x2: x, y2: c.b, class: 'grid' }, gg); if (o.xnum !== false && i % xn === 0) { const s = o.pi ? piS(v) : n(v), w = wid(s, 'sm'); lab(g, x, by, s, 'sm t-muted'); c.boxes.push([x - w / 2 - 3, by - 11 * k, x + w / 2 + 3, by + 11 * k]); } }
+  c.axs = []; if (c.y0 <= 0 && c.y1 >= 0) c.axs.push([c.l, c.Y(0), c.r, c.Y(0), 2 * k]); if (c.x0 <= 0 && c.x1 >= 0) c.axs.push([c.X(0), c.t, c.X(0), c.b, 2 * k]);
+  if (c.y0 <= 0 && c.y1 >= 0) { el('line', { x1: c.l, y1: c.Y(0), x2: c.r, y2: c.Y(0), class: 's-axis' }, g); if (o.xname !== false) lab(g, c.r + 13 * k, c.Y(0), 'x', 'sm it t-given'); c.boxes.push([c.r + 4, c.Y(0) - 12 * k, 1000, c.Y(0) + 12 * k]); }
+  if (c.x0 <= 0 && c.x1 >= 0 && o.yaxis !== false) el('line', { x1: c.X(0), y1: c.t, x2: c.X(0), y2: c.b, class: 's-axis' }, g);
+  if (o.name) { const w = wid(o.name, 'sm'); const nx = o.name.length > 1 ? 8 : c.l; lab(g, nx, c.t - 16 * k, o.name, 'sm t-given start'); c.boxes.push([nx, c.t - 28 * k, nx + w + 4, c.t - 3]); }
+  return c;
+}
+const margins = () => ({ l: 20 + 36 * L.k, r: 1000 - 12 - 22 * L.k });
+/* something to drag: the student moves it left or right, the caller keeps it on the curve. At most one redraw per frame; the screen → picture map is read once, at the start */
+function handle(g, name, move, key) {
+  const q = grp(g), e = { g: q, halo: el('circle', { class: 'halo', r: 22 * L.k }, q), core: el('circle', { class: 'core', r: 9 * L.k }, q) }; q.classList.add('handle'); set(q, { tabindex: 0, role: 'slider', 'aria-label': name });
+  let inv = null, cx = 0, cy = 0, due = 0; const go = () => { due = 0; if (inv) move(inv.a * cx + inv.c * cy + inv.e); };
+  q.addEventListener('pointerdown', ev => { inv = svg.getScreenCTM().inverse(); q.setPointerCapture(ev.pointerId); ev.preventDefault(); });
+  q.addEventListener('pointermove', ev => { if (!inv) return; cx = ev.clientX; cy = ev.clientY; if (!due) due = requestAnimationFrame(go); });
+  const end = () => { if (due) { cancelAnimationFrame(due); go(); } inv = null; }; q.addEventListener('pointerup', end); q.addEventListener('pointercancel', end);
+  q.addEventListener('keydown', ev => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[ev.key]; if (d) { ev.preventDefault(); ev.stopPropagation(); key(d); } });
+  e.to = (x, y) => { set(e.halo, { cx: x, cy: y }); set(e.core, { cx: x, cy: y }); }; return e;
+}
+const tag = (g, cls) => ({ e: lab(g, -99, -99, '', cls), m: {} });
+/* the line in the right column that changes while P is dragged */
+const live = () => { const e = document.querySelector('#work .lv'); if (!e) return; const s = A().live(P); if (e._s !== s) { e.innerHTML = s; e._s = s; } };
+const inside = (c, f, v) => { const X = c.X(v), y = f(v), Y = c.Y(y), q = 24 * L.k; return isFinite(y) && X >= c.l + q - 3 * L.k && X <= c.r - q + 6 * L.k && Y >= c.t + q - 12 * L.k && Y <= c.b - q + 8 * L.k; };
+const dragTo = (c, p, st, c2) => x => { const want = Math.round(c.xi(x) / st), ok = n => { const v = +(n * st).toFixed(6); return !(p.f.lo === 0 && v < st - 1e-9) && inside(c, p.f.f, v) && (!c2 || inside(c2, p.f.d, v)); }; let n = want; for (let i = 0; i < 400 && !ok(n); i++) n = want + (i % 2 ? -1 : 1) * Math.ceil((i + 1) / 2); if (!ok(n)) return; const v = +(n * st).toFixed(6); if (v !== P.tx) { P.tx = v; put(t); live(); } };
+/* like Object.assign, but getters stay getters */
+const mix = (a, b) => Object.defineProperties(Object.assign({}, a), Object.getOwnPropertyDescriptors(b));
+const common = { phoneH: 1120, hasTime: false, T: () => 1, tOf: () => 0 };
+const isTry = () => has('try');
+
+/* ================= 1 · GRADIENT AT A POINT ================= */
+const slope = (p, h) => (p.f.f(p.x0 + h) - p.f.f(p.x0)) / h;
+const LIM = `<div class="ill-formula"><span>${fp(x_)} =</span> <span class="lim">lim<small>${h_} → 0</small></span> ${F(`${fo(`${x_} + ${h_}`)} − ${fo(x_)}`, h_)}</div>`;
+const BASIC = `<table class="rules"><tr><td>${I('f')}</td><td>${x_}${sup(I('n'))}</td><td>√${x_}</td><td>sin ${x_}</td><td>cos ${x_}</td><td>e${sup(x_)}</td></tr><tr><td>${f_}′</td><td>${I('n')}${x_}${sup(I('n') + ' − 1')}</td><td>${F(1, `2√${x_}`)}</td><td>cos ${x_}</td><td>−sin ${x_}</td><td>e${sup(x_)}</td></tr></table>`;
+const S1 = [['c', 'A curve'], ['P', 'A point P on it'], ['q', 'The question'], ['Q', 'A second point, Q'], ['sec', 'The secant PQ'], ['hh', 'h: across, P to Q'], ['rise', 'Up or down, P to Q'], ['m', 'Gradient of PQ'], ['h2', 'Q closer: h = 0.5'], ['h3', 'Q closer: h = 0.1'], ['h4', 'Q closer: h = 0.01'], ['lim', 'h → 0: the tangent'], ['ans', 'The gradient at P'], ['try', 'Your turn: drag P']];
+const S1M = [['c', 'A curve, no formula'], ['P', 'A point P on it'], ['q', 'The question'], ['tan', 'Draw the tangent'], ['run', 'Count across'], ['rise', 'Count up or down'], ['m', 'Up ÷ across'], ['ans', 'The gradient at P'], ['try', 'Your turn: drag P']];
+const gradient = mix(common, {
+  menu: '1 · Gradient at a point', get steps() { return FN[FK].mem[0].mys ? S1M : S1; }, get sets() { return FN[FK].one.map(s => Object.assign({ m: 0 }, s, { f: FN[FK].mem[s.m], tx: s.x0 })); }, motion: [],
+  st: p => { const X = XS(p.x0), yv = V(p.f.f(p.x0), 4); return p.f.mys ? [['c', `The diagram shows the graph of ${y_} = ${fo(x_)}.`], ['P', `P(${X}, ${yv}) is a point on the graph.`], ['q', 'By drawing a suitable tangent, find the gradient of the graph at P.']]
+    : p.src ? [['c', `The equation of a curve is ${y_} = ${p.f.h}.`], ['P', `The point P on the curve has ${x_}-coordinate ${X}.`], ['q', 'Find the gradient of the curve at P.']]
+    : [['c', `The diagram shows the curve ${y_} = ${p.f.h}.${p.f.pi ? ` (${x_} in radians)` : ''}`], ['P', `P(${X}, ${yv}) is a point on the curve.`], ['q', 'Find the gradient of the curve at P.']]; },
+  src: p => p.src || (p.f.mys ? SRC.tan : SRC.style), tgl: p => p.f.mys ? null : ['Q on the left too', has('m') && !isTry()],
+  live: p => `${x_} = ${XS(p.tx)} &nbsp;→&nbsp; gradient ${p.f.mys ? '≈ ' + V(+p.f.d(p.tx).toFixed(1), 3) : EV(p.f.d(p.tx), 4)}`,
+  lines(p) { const a = XS(p.x0), y0 = p.f.f(p.x0), y1 = p.f.f(p.x0 + 1), d = p.f.d(p.x0), y1s = V(y1, 4), y0s = V(y0, 4), dy = y1 - y0, ans = `${fp(a)} ${EV(d, 4)}`, want = [`What we want`, [['q', `${fp(a)} = gradient of the curve at P = ?`]]], tryL = ['Drag P', [['try', `<span class="lv">${this.live(p)}</span>`, 'r1']]];
+    if (p.f.mys) { const r = p.run, u = d * r; return [want, ['On the tangent', [['tan', 'gradient of the tangent = ?'], ['run', `across = ${r}`, 'dg'], ['rise', `${u < 0 ? 'down' : 'up'}: ${V(u)}`, 'r2'], ['m', `gradient = ${F(`<span class="r2">${V(u)}</span>`, `<span class="dg">${r}</span>`)} = ${V(d)}`]]], ['Gradient of the curve at P', [['ans', ans, 'r1 big']]], tryL]; }
+    const lf = h => { const v = p.f.f(p.x0 - h); return isFinite(v) ? V(slope(p, -h)) : '—'; }, row = (h, id) => [id, `<span class="tb${TG ? ' t3' : ''}"><span class="dg">${M(h)}</span><span>${V(slope(p, h))}</span>${TG ? `<span class="q">${lf(h)}</span>` : ''}</span>`, has('lim') || !only(id) ? 'tr' : 'tr now'];
+    return [want, ['The line PQ', [['sec', has('m') ? `gradient of PQ = ${F(`<span class="r2">${fo(`${a} + ${h_}`)} − ${fo(a)}</span>`, `<span class="dg">${h_}</span>`)}` : 'gradient of PQ = ?'], ['hh', `${h_} = distance across from P to Q = 1`, 'dg'], ['rise', `${fo(`${a} + 1`)} − ${fo(a)} = ${y1s} − ${pr(y0s)} ${near(dy, 4) && near(y1, 4) && near(y0, 4) ? '=' : '≈'} ${V(dy, 4)}`, 'r2'], ['m', `gradient = ${F(`<span class="r2">${V(dy, 4)}</span>`, '<span class="dg">1</span>')} = ${V(dy, 4)}`]]],
+      [`<span class="tb${TG ? ' t3' : ''}"><span>${h_}</span><span>gradient of PQ</span>${TG ? `<span>with −${h_}</span>` : ''}</span>`, [row(1, 'm'), row(.5, 'h2'), row(.1, 'h3'), row(.01, 'h4'), ['lim', `<span class="tb${TG ? ' t3' : ''}"><span class="dg">→ 0</span><span class="r1">→ ${V(d, 4)}</span>${TG ? `<span class="r1">→ ${V(d, 4)}</span>` : ''}</span>`, 'tr']]], ['Gradient of the curve at P', [['ans', ans, 'r1 big']]], tryL]; },
+  card: LIM + BASIC,
+  vis: { f: () => true, ax: () => true, P: () => has('P') && !isTry(), Q: () => has('Q') && !has('lim') || only('lim'), sec: () => has('sec') && !has('ans'), leg: () => has('hh') && !has('lim'), rise: () => has('rise') && !has('lim') && !P.f.mys || P.f.mys && has('rise') && !isTry(), run: () => has('run') && !isTry(), tan: () => P.f.mys ? has('tan') : has('lim'), left: () => TG && has('m') && !has('lim'), h: () => isTry() },
+  arrive(fwd) { const id = A().steps[cur()][0], T_ = { h2: .5, h3: .9, h4: .99, lim: 1, ans: 1, try: 1 }, to = P.f.mys ? 1 : T_[id] || 0, pv = cur() ? T_[A().steps[cur() - 1][0]] || 0 : 0; if (id !== 'try') P.tx = P.x0; if (fwd && to > pv && !P.f.mys) { put(pv); play(to, .9); } else put(to); },
+  build(G) {
+    const k = L.k, p = P, fn = p.f, mg = margins(), win = p.win || fn.win, mys = fn.mys; G.ax = grp(); const c = frame(G.ax, { win, l: mg.l, r: mg.r, t: 34 * k, b: L.H - 34 * k, pi: fn.pi, name: mys ? 'y = f(x)' : 'y' });
+    const cp = curvePts(c, fn.f, fn.lo ?? c.x0, c.x1), cs = sOf(c, cp, 4 * k).concat(c.axs); L.read = { c };
+    G.f = grp(); el('path', { d: dOf(c, cp), class: 's-given' }, G.f);
+    const y0 = fn.f(p.x0), PX = c.X(p.x0), PY = c.Y(y0), d0 = fn.d(p.x0), T0 = cut(c, p.x0, y0, 1, d0), hs = mys ? [] : HS.map(h => cut(c, p.x0, y0, 1, slope(p, h)));
+    G.run = grp(); G.leg = grp(); G.rise = grp(); G.left = grp(); G.sec = grp(); G.tan = grp(); G.P = grp(); G.Q = grp(); G.h = grp();
+    const tl = el('line', { class: 's-r1' }, G.tan), tT = tag(G.tan, 'sm t-r1'), wT = wid('tangent', 'sm') + 8 * k, lP = tag(G.P, 't-given'), wP = wid('P') + 8 * k, tP = tag(G.h, 't-drag'), dP = 12 * k; txt(tT.e, 'tangent'); txt(lP.e, 'P'); txt(tP.e, 'P');
+    const hd = handle(G.h, 'Point P on the curve', dragTo(c, p, fn.pi ? Math.PI / 12 : .1), d => { const v = P.tx + d * (fn.pi ? Math.PI / 12 : .1); dragTo(c, p, fn.pi ? Math.PI / 12 : .1)(c.X(v)); });
+    const tryUpd = () => { const x = P.tx, y = fn.f(x), m = fn.d(x), T_ = cut(c, x, y, 1, m), X = c.X(x), Y = c.Y(y); set(tl, px(c, T_)); hd.to(X, Y); const q = spot(ring(X, Y, 25 * k, wP, LH()), wP, LH(), [cs, [sg(c, T_, 4 * k)]], [...c.boxes, dotB(X, Y, 22 * k)], tP.m); put2(tP.e, q); put2(tT.e, spot(along(c, T_, wT, LS()), wT, LS(), [cs, [sg(c, T_, 3 * k)]], [...c.boxes, q.box, dotB(X, Y, 22 * k)], tT.m)); };
+    el('circle', { cx: PX, cy: PY, r: 8 * k, class: 'd-given core' }, G.P);
+    if (mys) {                                                        // count squares on the tangent
+      const r = p.run, u = d0 * r, x1 = p.x0 + r, y1 = y0 + u, A1 = [p.x0, y0, x1, y0], A2 = [x1, y0, x1, y1], all = [cs, [sg(c, T0, 4 * k), sg(c, A1, 3 * k), sg(c, A2, 3 * k)]];
+      el('line', { ...px(c, A1), class: 's-drag s-thin2' }, G.run); el('line', { ...px(c, A2), class: 's-r2 s-thin2' }, G.rise);
+      const sR = String(r), sU = V(u), wR = wid(sR) + 8 * k, wU = wid(sU) + 8 * k, lR = lab(G.run, 0, 0, sR, 't-drag'), lU = lab(G.rise, 0, 0, sU, 't-r2'), bx = [...c.boxes, dotB(PX, PY, dP)];
+      const a = spot([[.5, 1], [.5, -1], [.3, 1], [.7, 1]].map(([q, s]) => [c.X(p.x0 + r * q), PY + (u > 0 ? s : -s) * (LH() / 2 + 7 * k)]).concat(ring(c.X(p.x0 + r / 2), PY, 9 * k, wR, LH())), wR, LH(), all, bx); put2(lR, a); bx.push(a.box); const b = spot([.5, .35, .65].flatMap(q => [[c.X(x1) + wU / 2 + 8 * k, c.Y(y0 + u * q)], [c.X(x1) - wU / 2 - 8 * k, c.Y(y0 + u * q)]]).concat(ring(c.X(x1), c.Y(y1), 9 * k, wU, LH())), wU, LH(), all, bx); put2(lU, b); bx.push(b.box);
+      const q = spot(ring(PX, PY, dP, wP, LH()), wP, LH(), all, bx); put2(lP.e, q); bx.push(q.box);
+      return () => { if (isTry()) return tryUpd(); set(tl, px(c, T0)); put2(tT.e, spot(along(c, T0, wT, LS()), wT, LS(), all, bx)); };
+    }
+    const sl = el('line', { class: 's-drag' }, G.sec), l1 = el('line', { class: 's-drag s-thin2' }, G.leg), l2 = el('line', { class: 's-r2 s-thin2' }, G.rise), lH = tag(G.leg, 't-drag'), lR = tag(G.rise, 't-r2'), qd = el('circle', { r: 8 * k, class: 'd-drag core' }, G.Q), lQ = tag(G.Q, 't-drag'), wQ = wid('Q') + 8 * k, wH = wid('h = 0.01') + 8 * k; txt(lQ.e, 'Q');
+    const ll = el('line', { class: 's-helper' }, G.left), ld = el('circle', { r: 7 * k, class: 'd-helper core' }, G.left);
+    /* P's label has one place for all the steps: clear of the curve, every secant, the tangent and the two sides */
+    const A1 = [p.x0, y0, p.x0 + 1, y0], stat = [cs, [sg(c, T0, 4 * k), sg(c, A1, 3 * k), ...hs.map(s => sg(c, s, 4 * k))]], qP = spot(ring(PX, PY, dP, wP, LH()), wP, LH(), stat, [...c.boxes, dotB(PX, PY, dP)]); const qL = spot(ring(PX, PY, dP, wP, LH()), wP, LH(), [...stat, HS.map(h => sg(c, isFinite(fn.f(p.x0 - h)) ? cut(c, p.x0, y0, 1, slope(p, -h)) : null, 3 * k))], [...c.boxes, dotB(PX, PY, dP)]);
+    return t_ => {
+      if (isTry()) return tryUpd(); const qQ = TG ? qL : qP; put2(lP.e, qQ);
+      const h = Math.max(0, 1 - t_), on = h > 1e-9, x = p.x0 + h, y = fn.f(x), X = c.X(x), Y = c.Y(y), m = on ? (y - y0) / h : d0, S = cut(c, p.x0, y0, 1, m), leg = has('hh') && !has('lim'), rs = has('rise') && !has('lim');
+      set(sl, px(c, S)); sl.setAttribute('display', on ? 'inline' : 'none'); G.Q.setAttribute('display', on ? 'inline' : 'none'); G.tan.setAttribute('display', on ? 'none' : 'inline'); set(qd, { cx: X, cy: Y });
+      const s1 = [p.x0, y0, x, y0], s2 = [x, y0, x, y]; set(l1, px(c, s1)); set(l2, px(c, s2));
+      const lv = TG && has('m'), hl = -h, yl = fn.f(p.x0 + hl), okL = lv && on && isFinite(yl), SL = okL ? cut(c, p.x0, y0, 1, (yl - y0) / hl) : null; set(ll, px(c, SL)); set(ld, okL ? { cx: c.X(p.x0 + hl), cy: c.Y(yl) } : { cx: -50, cy: -50 });
+      const st = [cs, [sg(c, S, 4 * k), sg(c, s1, 3 * k), sg(c, s2, 3 * k), sg(c, SL, 3 * k)]], bx = [...c.boxes, qQ.box, dotB(PX, PY, dP), dotB(X, Y, dP), okL ? dotB(c.X(p.x0 + hl), c.Y(yl), dP) : [-9, -9, -8, -8]];
+      if (on) { const a = spot(ring(X, Y, dP, wQ, LH(), [1, 1.6, 2.4, 3.4, 5, 7]), wQ, LH(), st, bx, lQ.m); put2(lQ.e, a); bx.push(a.box);
+        if (leg) { const sH = 'h = ' + +h.toFixed(2), up = y < y0 ? -1 : 1, mx = (PX + X) / 2, o = LH() / 2 + 8 * k; txt(lH.e, sH); const cand = [[0, 1], [0, -1], [.25, 1], [-.25, 1], [.6, 1], [-.6, 1], [.6, -1], [-.6, -1], [0, 1.8], [.6, 1.8], [-.6, 1.8], [0, -1.8], [.6, -1.8], [-.6, -1.8], [.9, 2.6], [-.9, 2.6], [.9, -2.6], [-.9, -2.6]].map(([a_, b_]) => [mx + a_ * wH, PY + up * b_ * o]), b = spot(cand.concat(ring(X, Y, 14 * k, wH, LH(), [1.5, 2.5, 4, 6, 8])), wH, LH(), st, bx, lH.m); put2(lH.e, b); bx.push(b.box); }
+        if (rs) { const dy = y - y0, sR = V(dy, h > .3 ? 4 : 3), w = wR(sR); txt(lR.e, sR); const cand = [.5, .35, .65, .2, .8].flatMap(q => [[X + w / 2 + 9 * k, PY + (Y - PY) * q], [X - w / 2 - 9 * k, PY + (Y - PY) * q]]).concat(ring(X, (PY + Y) / 2, 12 * k, w, LH(), [1, 2, 3.2, 4.5, 6, 8])), b = spot(cand, w, LH(), st, bx, lR.m); put2(lR.e, b); } }
+      else { set(tl, px(c, T0)); put2(tT.e, spot(along(c, T0, wT, LS()), wT, LS(), [cs, [sg(c, T0, 3 * k)]], [...c.boxes, qQ.box, dotB(PX, PY, dP)])); }
+    };
+    function wR(s) { return s.length * wid('0') + 8 * k; }
+  },
+  read: () => { const c = L.read.c, q = s => { const e = G[s] && G[s].querySelector('line'); return e ? ['x1', 'y1', 'x2', 'y2'].map(a => +e.getAttribute(a)) : null; }, m = r => r && -((r[3] - r[1]) / c.Sy) / ((r[2] - r[0]) / c.Sx); return { tan: m(q('tan')), sec: m(q('sec')), on: c.b - (q('tan') || [0, 0])[1] }; }
+});
+
+/* ================= 2 · FROM f TO f′ ================= */
+const two = (top) => { const k = L.k, mg = margins(), gap = 70 * k, T_ = 32 * k, B = L.H - 30 * k, u = B - T_ - gap; return [{ l: mg.l, r: mg.r, t: T_, b: T_ + u * top }, { l: mg.l, r: mg.r, t: T_ + u * top + gap, b: B }]; };
+const memSets = () => FN[FK].mem.filter(m => !m.only1).map(f => ({ m: 0, f, tx: f.at[0] ? f.at[0][0] : 1 }));
+const dotSteps = n => [['c', 'The graph of f'], ['l2', 'Axes for f′'], ['t0', 'A tangent on f'], ['m0', 'Its gradient'], ['p0', 'Drop it: same x'], ...Array.from({ length: n - 1 }, (_, i) => ['p' + (i + 1), p => `x = ${XS(p.f.xs[i + 1])}: next dot`])];
+const stepCache = {};
+const derive = mix(common, {
+  menu: '2 · From f to f′', /* every member of a family has the same number of dots, so New numbers never changes the number of steps */ get steps() { const f = FN[FK].mem[0], n = f.xs.length, key = n + (f.mys ? 'm' : ''); return stepCache[key] || (stepCache[key] = [...dotSteps(n), ['curve', 'Join the dots: f′'], ...(f.mys ? [] : [['form', 'The formula of f′']]), ['try', 'Your turn: drag P']]); },
+  get sets() { return memSets(); }, motion: [],
+  st: p => [['c', p.f.mys ? `The diagram shows the graph of ${y_} = ${fo(x_)}.` : `The diagram shows the graph of ${y_} = ${fo(x_)}, where ${fo(x_)} = ${p.f.h}.`], ['l2', `Sketch the graph of ${y_} = ${fp(x_)}.`]], src: p => p.f.src2 || SRC.sk,
+  num: (p, x) => p.f.mys ? V(+p.f.d(x).toFixed(1), 3) : V(p.f.d(x), 3), live: p => `${x_} = ${XS(p.tx)} &nbsp;→&nbsp; ${fp(x_)} ${p.f.mys ? '≈ ' + derive.num(p, p.tx) : EV(p.f.d(p.tx), 3)}`,
+  run: p => { const x = p.f.xs[0], y = p.f.f(x), m = p.f.d(x), w = p.f.win; return [1, .5, .25].find(r => y + m * r <= w[3] && y + m * r >= w[2]) || .1; },
+  lines(p) { const xs = p.f.xs, x0 = xs[0], r = this.run(p), d = p.f.d(x0), u = p.f.mys ? V(+(d * r).toFixed(1), 3) : V(d * r, 3), ex = near(d, 3) && !p.f.mys ? '=' : '≈', rows = xs.map((x, i) => [x, i]).filter(([, i]) => has('p' + i)).map(([x, i]) => `<span class="${cur() > shownTo && at('p' + i) === cur() ? 'in late' : ''}">${XS(x)} <span class="arr">→</span> <b>${this.num(p, x)}</b></span>`).join('');
+    return [[`${f_}′ is the gradient`, [['l2', `${fp(x_)} = gradient of ${f_} at ${x_}`]]], [`First tangent, at ${x_} = ${XS(x0)}`, [['t0', has('m0') ? `gradient = ${F(`<span class="r2">${u}</span>`, `<span class="dg">${r}</span>`)} ${ex} ${this.num(p, x0)}` : 'gradient = ?']]], [`Dots: ${x_} <span class="arr">→</span> ${fp(x_)}`, [['p0', `<span class="pts">${rows}</span>`, 'r1 keep']]], ['The formula', [['form', `${fp(x_)} = ${p.f.dh}`, 'r1 big']]], ['Drag P', [['try', `<span class="lv">${this.live(p)}</span>`, 'r1']]]]; },
+  card: LIM + BASIC + `<p><b>f goes up</b>: f′ is above the x-axis · <b>f goes down</b>: f′ is below · <b>f is flat</b>: f′ = 0.</p>`,
+  vis: { ax: () => true, f: () => true, ax2: () => has('l2'), tg: () => has('t0') && !has('curve') || isTry(), tri: () => has('m0') && !has('p1'), fall: () => has('p0') && !has('curve'), dots: () => has('p0') && !isTry(), fp: () => has('curve'), h: () => isTry() },
+  arrive(fwd) { const id = A().steps[cur()][0]; if (id !== 'try') P.tx = P.f.xs[0]; else P.tx = P.f.at[0] ? P.f.at[0][0] : 1; if (fwd && /^p\d$/.test(id)) { put(0); play(1, 1); } else put(1); },
+  build(G) {
+    const k = L.k, p = P, fn = p.f, [b1, b2] = two(.54), xs = fn.xs; G.ax = grp(); const c = frame(G.ax, { win: fn.win, ...b1, pi: fn.pi, name: 'y = f(x)' }); G.ax2 = grp(); const c2 = frame(G.ax2, { win: [fn.win[0], fn.win[1], ...fn.dw], ...b2, pi: fn.pi, name: 'y = f′(x)' }); L.read = { c, c2 };
+    const cp = curvePts(c, fn.f, fn.lo ?? c.x0), cs = sOf(c, cp, 4 * k).concat(c.axs), all2 = curvePts(c2, fn.d, fn.lo === 0 ? 1e-4 : c2.x0), low = sOf(c2, all2, 4 * k).concat(c2.axs), R = 88 * Math.sqrt(k);
+    G.f = grp(); el('path', { d: dOf(c, cp), class: 's-given' }, G.f); G.fp = grp(); el('path', { d: dOf(c2, all2), class: 's-r1' }, G.fp);
+    G.tri = grp(); G.tg = grp(); G.fall = grp(); G.dots = grp(); G.h = grp();
+    const tl = el('line', { class: 's-r1' }, G.tg), td = el('circle', { r: 6 * k, class: 'd-given core' }, G.tg), tn = tag(G.tg, 't-r1'), gd = el('path', { class: 's-helper' }, G.fall), fd = el('circle', { r: 7 * k, class: 'd-r1 core' }, G.fall), dots = xs.map(x => el('circle', { cx: c2.X(x), cy: c2.Y(fn.d(x)), r: 7 * k, class: 'd-r1 core' }, G.dots)), hd = handle(G.h, 'Point P on the graph of f', dragTo(c, p, fn.pi ? Math.PI / 12 : .1, c2), d => { const s = fn.pi ? Math.PI / 12 : .1; dragTo(c, p, s, c2)(c.X(P.tx + d * s)); }), d2 = el('circle', { r: 9 * k, class: 'd-r1 core' }, G.h);
+    const r = derive.run(p), x0 = xs[0], y0 = fn.f(x0), m0_ = fn.d(x0), A1 = [x0, y0, x0 + r, y0], A2 = [x0 + r, y0, x0 + r, y0 + m0_ * r], T0 = cut(c, x0, y0, 1, m0_, -R / Math.hypot(c.Sx, m0_ * c.Sy), Math.max(r, R / Math.hypot(c.Sx, m0_ * c.Sy))), sR = M(r), sU = fn.mys ? V(+(m0_ * r).toFixed(1), 3) : V(m0_ * r, 3);
+    if (Math.abs(m0_) > 1e-9) { el('line', { ...px(c, A1), class: 's-drag s-thin2' }, G.tri); el('line', { ...px(c, A2), class: 's-r2 s-thin2' }, G.tri); const s0 = [cs, [sg(c, T0, 4 * k), sg(c, A1, 3 * k), sg(c, A2, 3 * k), [c.X(x0), c.Y(y0), c.X(x0), c.b, 3 * k]]], bx = [...c.boxes, dotB(c.X(x0), c.Y(y0), 10 * k)], wr = wid(sR, 'sm') + 8 * k, wu = wid(sU, 'sm') + 8 * k, up = m0_ > 0 ? 1 : -1;
+      const a = spot([[.5, 1], [.8, 1], [1.1, 1], [.2, 1], [.5, 1.6], [.5, -1]].map(([q, z]) => [c.X(x0 + r * q), c.Y(y0) + up * z * (LS() / 2 + 6 * k)]).concat(ring(c.X(x0 + r / 2), c.Y(y0), 8 * k, wr, LS(), [1, 2, 3, 4.5])), wr, LS(), s0, bx); put2(lab(G.tri, 0, 0, sR, 'sm t-drag'), a); bx.push(a.box); const b = spot([.5, .35, .65, .2, .8].flatMap(q => [[c.X(x0 + r) + wu / 2 + 8 * k, c.Y(y0 + m0_ * r * q)]]).concat(ring(c.X(x0 + r), c.Y(y0 + m0_ * r), 9 * k, wu, LS())), wu, LS(), s0, bx); put2(lab(G.tri, 0, 0, sU, 'sm t-r2'), b); }
+    const wN = s => (s.length + .9) * wid('0') + 8 * k;
+    return t_ => {
+      const tr = isTry(), id = A().steps[cur()][0], i = /^p\d$/.test(id) ? +id.slice(1) : 0, x = tr ? P.tx : xs[i], y = fn.f(x), m = fn.d(x), X = c.X(x), Y = c.Y(y), T_ = !tr && i === 0 ? T0 : short(c, x, y, m, R), Y2 = c2.Y(m);
+      set(tl, px(c, T_)); set(td, { cx: X, cy: Y }); td.setAttribute('display', tr ? 'none' : 'inline');
+      const num = tr || i > 0 ? derive.num(p, x) : ''; txt(tn.e, num); if (num) { const w = wN(num); put2(tn.e, spot(ring(X, Y, (tr ? 25 : 13) * k, w, LH(), [1, 1.6, 2.4, 3.4, 5]).concat(along(c, T_, w, LH(), [.5, .8, .2, .95, .05])), w, LH(), [cs, low, [sg(c, T_, 4 * k), [X, Y, X, tr ? Y : c.b, 3 * k]]], [...c.boxes, ...c2.boxes, dotB(X, Y, (tr ? 22 : 9) * k)], tn.m)); }
+      if (tr) { hd.to(X, Y); set(d2, { cx: X, cy: Y2 }); d2.setAttribute('display', m >= c2.y0 && m <= c2.y1 ? 'inline' : 'none'); return; }
+      const mv = t_ < 1 - 1e-9 && has('p0'); gd.setAttribute('display', mv ? 'inline' : 'none'); set(gd, { d: `M${X},${Math.min(Y + 10 * k, c.b)} V${c.b} M${X},${c2.t} V${Y2}` }); fd.setAttribute('display', mv ? 'inline' : 'none'); set(fd, { cx: X, cy: Y + (Y2 - Y) * t_ });
+      const n = has('curve') ? xs.length : mv ? i : i + 1; dots.forEach((e, j) => e.setAttribute('display', j < n ? 'inline' : 'none'));
+    };
+  },
+  read: () => { const { c, c2 } = L.read, e = G.tg.querySelector('line'), n = a => +e.getAttribute(a), q = isTry() ? G.h.querySelector('circle.d-r1') : null; return { tan: -((n('y2') - n('y1')) / c.Sy) / ((n('x2') - n('x1')) / c.Sx), dot: q ? [c2.xi(+q.getAttribute('cx')), c2.y0 + (c2.b - +q.getAttribute('cy')) / c2.Sy] : null, dots: [...G.dots.querySelectorAll('circle')].map(o => [c2.xi(+o.getAttribute('cx')), c2.y0 + (c2.b - +o.getAttribute('cy')) / c2.Sy]) }; }
+});
+
+/* ================= 3 · INCREASING, DECREASING, STATIONARY POINTS ================= */
+const parts = f => { const a = f.dom ? f.dom[0] : f.win[0], b = f.dom ? f.dom[1] : f.win[1], q = [a, ...f.at.map(s => s[0]), b]; return f.ts.map((x, i) => ({ a: q[i], b: q[i + 1], x, up: f.d(x) > 0, s: f.part || (i === 0 ? (f.dom ? `${XS(a)} ≤ ${x_} < ${XS(q[1])}` : `${x_} < ${XS(q[1])}`) : i === f.ts.length - 1 ? (f.dom ? `${XS(q[i])} < ${x_} ≤ ${XS(b)}` : `${x_} > ${XS(q[i])}`) : `${XS(q[i])} < ${x_} < ${XS(q[i + 1])}`) })); };
+const kind = (f, i) => { const q = parts(f), a = q[i].up, b = q[i + 1].up; return a && !b ? 'maximum' : !a && b ? 'minimum' : 'neither'; };
+const stCache = {};
+const stationary = mix(common, {
+  menu: '3 · Increasing, decreasing', get steps() { const f = FN[FK].mem[0], n = f.at.length, key = FK; return stCache[key] || (stCache[key] = [['c', 'The graph of f'], ['l2', 'Question 1'], ['l3', 'Question 2'], ...(f.mys ? [['z', 'Flat tangent: where?']] : [['d', 'First find f′(x)'], ['z', 'Flat: f′(x) = 0']]), ...(n ? [['sol', f.mys ? 'Read x on the graph' : 'Solve for x']] : [['sol', 'f′(x) is never 0']]), ...f.at.map((s, i) => ['s' + i, p => `x = ${XS(p.f.at[i][0])}: flat, f′ = 0`]), ...f.ts.map((s, i) => ['pa' + i, () => { const q = parts(P.f)[i]; return `Part ${i + 1}: ${q.up ? 'up, f′ > 0' : 'down, f′ < 0'}`; }]), ...f.at.map((s, i) => ['k' + i, () => ({ maximum: '↗ then ↘: max', minimum: '↘ then ↗: min', neither: '↗ ↗: not max or min' })[kind(P.f, i)]]), ['inc', 'The answer']]); },
+  get sets() { return memSets(); }, motion: [],
+  st: p => [['c', p.f.mys ? `The diagram shows the graph of ${y_} = ${fo(x_)}.` : `The diagram shows the graph of ${y_} = ${fo(x_)}, where ${fo(x_)} = ${p.f.h}${p.f.pi ? `, 0 ≤ ${x_} ≤ 2π` : ''}.`], ['l2', `Find the coordinates of any stationary points of ${f_}.`], ['l3', `Find the values of ${x_} for which ${f_} is increasing.`]], src: p => p.f.src || SRC.style, tgl: () => ['f′ graph', has('z')],
+  lines(p) { const f = p.f, pa = parts(f), xs = f.at.map(s => `${x_} = ${XS(s[0])}`).join(' or '), Yv = y => Math.abs(y * 3 - Math.round(y * 3)) < 1e-9 && Math.abs(y - Math.round(y)) > 1e-9 ? fr(y, 3) : V(y);
+    return [['Derivative', [['d', `${fp(x_)} = ${f.dh}`]]], [`Stationary point: the tangent is flat, ${fp(x_)} = 0`, [['z', f.mys ? `flat at ${x_} = ?` : f.at.length ? (has('sol') ? f.eq : `${f.eq}, ${x_} = ?`) : `${f.dh} = 0 ?`], ['sol', f.at.length ? xs : 'never 0: no stationary points'], ...f.at.map((s, i) => ['s' + i, `${f.mys ? '' : `${fo(XS(s[0]))} = ${Yv(s[1])} &nbsp;→&nbsp; `}(${XS(s[0])}, ${Yv(s[1])})${has('k' + i) ? ` <span class="kd">${{ maximum: 'max', minimum: 'min', neither: 'neither' }[kind(f, i)]}</span>` : ''}`])]],
+      ['Sign of f′', pa.map((q, i) => ['pa' + i, `${q.s}: ${f.mys ? (q.up ? `${f_}′ > 0` : `${f_}′ < 0`) : `${fp(XS(q.x))} = ${V(f.d(q.x), 3)}`} ${q.up ? '↗' : '↘'}`, q.up ? 'r1' : 'r2'])], [`${f_} is increasing for`, [['inc', f.inc, 'r1 big']]]]; },
+  card: LIM + BASIC + `<p><b>f′(x) &gt; 0</b>: f is increasing ↗ · <b>f′(x) &lt; 0</b>: f is decreasing ↘ · <b>f′(x) = 0</b>: stationary point.<br>↗ then ↘ = maximum · ↘ then ↗ = minimum.</p>`,
+  get vis() { const o = { ax: () => true, f: () => true, sg: () => has('z'), gr: () => TG && has('z') }; for (let i = 0; i < 3; i++) { o['pa' + i] = () => has('pa' + i); o['s' + i] = () => has('s' + i); } return o; },
+  arrive(fwd) { const id = A().steps[cur()][0]; if (fwd && /^pa\d$/.test(id)) { put(0); play(1, .9); } else put(1); },
+  build(G) {
+    const k = L.k, p = P, f = p.f, [b1, b2] = two(.66), dom = f.dom || [f.win[0], f.win[1]], pa = parts(f); G.ax = grp(); const c = frame(G.ax, { win: f.win, ...b1, pi: f.pi, name: 'y = f(x)' }), w2 = [f.win[0], f.win[1], ...f.dw];
+    G.sg = grp(); const c2 = frame(G.sg, { win: w2, ...b2, pi: f.pi, grid: false, ynum: false, yaxis: false, name: 'f′(x)' }); G.gr = grp(); const gg = grp(G.gr); frame(gg, { win: w2, ...b2, pi: f.pi, xnum: false, xname: false }); L.read = { c, c2 };
+    const cp = curvePts(c, f.f, dom[0], dom[1]), cs = sOf(c, cp, 4 * k).concat(c.axs); G.f = grp(); el('path', { d: dOf(c, cp), class: 's-given' }, G.f);
+    const pe = pa.map((q, i) => { const g = G['pa' + i] = grp(), e = el('path', { class: (q.up ? 's-r1' : 's-r2') + ' wide' }, g), e2 = el('path', { class: q.up ? 's-r1' : 's-r2', d: dOf(c2, curvePts(c2, f.d, Math.max(q.a, f.lo === 0 ? 1e-4 : -1e9), q.b)) }, g), s = lab(g, (c2.X(Math.max(q.a, c2.x0)) + c2.X(Math.min(q.b, c2.x1))) / 2, c2.Y(0) + (q.up ? -24 : 24) * k, q.up ? '+' : '−', q.up ? 't-r1' : 't-r2'); return { e, e2, s, q }; });
+    el('path', { class: 's-helper s-solid', d: dOf(c2, curvePts(c2, f.d, Math.max(dom[0], f.lo === 0 ? 1e-4 : -1e9), dom[1])) }, G.gr);
+    const used = [...c.boxes], zs = []; f.at.forEach((s, i) => { const g = G['s' + i] = grp(), X = c.X(s[0]), Y = c.Y(s[1]), T_ = short(c, s[0], s[1], 0, 78 * Math.sqrt(k)), n = `(${XS(s[0])}, ${V(s[1], 3)})`, w = wid(n, 'sm') + 8 * k; el('line', { ...px(c, T_), class: 's-given s-thin2' }, g); el('circle', { cx: X, cy: Y, r: 8 * k, class: 'd-given core' }, g); el('circle', { cx: c2.X(s[0]), cy: c2.Y(0), r: 7 * k, class: 'd-given core' }, g); zs.push(lab(g, c2.X(s[0]), c2.Y(0) - 24 * k, '0', 't-given'));
+      const up = kind(f, i) === 'minimum' ? 1 : -1, o = LS() / 2 + 11 * k, q = spot([[0, 1], [.3, 1], [-.3, 1], [.6, 1], [-.6, 1], [0, 1.5], [.65, 1.5], [-.65, 1.5], [0, -1], [.6, -1], [-.6, -1], [.9, 2], [-.9, 2], [.9, -2], [-.9, -2]].map(([a, b]) => [X + a * w, Y + up * b * o]).concat(ring(X, Y, 14 * k, w, LS(), [1, 2, 3, 4.5, 6])), w, LS(), [cs, [sg(c, T_, 3 * k)]], [...used, dotB(X, Y, 10 * k)]); put2(lab(g, 0, 0, n, 'sm t-given'), q); used.push(q.box); });
+    return t_ => { const id = A().steps[cur()][0], g2 = TG && has('z'); zs.forEach(e => e.setAttribute('display', g2 ? 'none' : 'inline')); pe.forEach(({ e, e2, s, q }, i) => { const a = Math.max(q.a, c.x0), b = Math.min(q.b, c.x1); e.setAttribute('d', dOf(c, curvePts(c, f.f, a, id === 'pa' + i ? a + (b - a) * Math.max(t_, .002) : b, 80))); e2.setAttribute('display', g2 ? 'inline' : 'none'); s.setAttribute('display', g2 ? 'none' : 'inline'); }); };
+  },
+  read: () => { const c = L.read.c; return { pts: P.f.at.map((s, i) => { const e = G['s' + i].querySelector('circle'), l = G['s' + i].querySelector('line'); return [c.xi(+e.getAttribute('cx')), c.y0 + (c.b - +e.getAttribute('cy')) / c.Sy, +l.getAttribute('y1') - +l.getAttribute('y2')]; }), parts: parts(P.f).map(q => [q.a, q.b, q.up]) }; }
+});
+
+/* ================= 4 · TANGENT AND NORMAL (the two axes have the same scale, so a right angle looks right) ================= */
+const q2 = { h: `${x_}${sup(2)} − 4${x_} + 5`, dh: `2${x_} − 4`, f: x => x * x - 4 * x + 5, d: x => 2 * x - 4, ev: s => `${s}${sup(2)} − 4 × ${s} + 5`, dv: s => `2 × ${s} − 4` };
+const lin = (m, b, dm, db) => { const a = Math.abs(m) < 1e-12 ? '' : Math.abs(m - 1) < 1e-12 ? x_ : Math.abs(m + 1) < 1e-12 ? '−' + x_ : fr(m, dm) + x_, z = fr(Math.abs(b), db); return `${y_} = ${!a ? fr(b, db) : a + (Math.abs(b) < 1e-12 ? '' : (b < 0 ? ' − ' : ' + ') + z)}`; };
+const ptsl = (m, x0, y0, dm) => `${y_} ${y0 < 0 ? '+ ' + fr(-y0, 4) : '− ' + fr(y0, 4)} = ${Math.abs(m - 1) < 1e-12 ? '' : Math.abs(m + 1) < 1e-12 ? '−' : fr(m, dm)}(${x_} ${x0 < 0 ? '+ ' + fr(-x0, 2) : '− ' + fr(x0, 2)})`;
+const tangent = mix(common, {
+  menu: '4 · Tangent and normal', noF: true, motion: [],
+  steps: [['c', 'A curve'], ['P', 'A point P on it'], ['q', 'The question'], ['y', 'Coordinates of P'], ['d', 'First find f′(x)'], ['mq', p => `f′(${XS(p.x0)}) = ?`], ['m', 'Tangent’s gradient'], ['tan', 'The tangent at P'], ['tri', p => `1 across, ${V(Math.abs(p.f.d(p.x0)))} ${p.f.d(p.x0) < 0 ? 'down' : 'up'}`], ['te', 'y − y₁ = m(x − x₁)'], ['te2', 'Tangent equation'], ['nor', 'Normal: at 90° to it'], ['nm', 'Turned: −1/m'], ['ne', 'Same formula again'], ['ne2', 'Normal equation'], ['try', 'Your turn: drag P']],
+  sets: [{ m: 0, x0: 2, f: { h: x_ + sup(2), dh: `2${x_}`, f: x => x * x, d: x => 2 * x, ev: s => `${s}${sup(2)}`, dv: s => `2 × ${s}` }, yr: [-1, 8.7], xc: 1.6, src: SRC.mirror, st: ['An astronomer models the shape of a parabolic mirror by', 'P(2, 4) is a point on the mirror.', 'mirror'] }, { m: 0, x0: 3, f: q2, yr: [-1, 7.4], xc: 3 }, { m: 0, x0: 1, f: q2, yr: [-1, 7.4], xc: 2 },
+    { m: 0, x0: 1, f: { h: `4${x_} − ${x_}${sup(2)}`, dh: `4 − 2${x_}`, f: x => 4 * x - x * x, d: x => 4 - 2 * x, ev: s => `4 × ${s} − ${s}${sup(2)}`, dv: s => `4 − 2 × ${s}` }, yr: [-1.6, 6], xc: 2 }].map(s => Object.assign(s, { tx: s.x0 })),
+  st: p => { const c = p.st ? p.st[2] : 'curve'; return [['c', p.st ? `${p.st[0]} ${y_} = ${p.f.h}.` : `The diagram shows the curve ${y_} = ${p.f.h}.`], ['P', p.st ? p.st[1] : `P is the point on the curve where ${x_} = ${XS(p.x0)}.`], ['q', `Find the equations of the tangent and the normal to the ${c} at P.`]]; }, src: p => p.src || SRC.style,
+  live: p => { const x = p.tx, y = p.f.f(x), m = p.f.d(x), z = Math.abs(m) < 1e-9; return `<span class="r1">${lin(m, y - m * x, 1, 4)}</span><br><span class="r2">${z ? `${x_} = ${fr(x, 2)}` : lin(-1 / m, y + x / m, Math.abs(Math.round(m)), 4 * Math.abs(Math.round(m)))}</span>`; },
+  lines(p) { const s = XS(p.x0), y0 = p.f.f(p.x0), m = p.f.d(p.x0), dm = Math.abs(m), b = pr(s);
+    return [['The point P', [['y', `${y_} = ${p.f.ev(b)} = ${V(y0)} &nbsp;→&nbsp; P(${s}, ${V(y0)})`]]], ['Gradient of the tangent', [['d', `${fp(x_)} = ${p.f.dh}`], ['mq', has('m') ? `${fp(s)} = ${p.f.dv(b)} = ${V(m)}` : `${fp(s)} = ?`]]], [`Tangent: ${y_} − ${y_}<sub>1</sub> = ${I('m')}(${x_} − ${x_}<sub>1</sub>)`, [['te', ptsl(m, p.x0, y0, 1), 'r1'], ['te2', lin(m, y0 - m * p.x0, 1, 4), 'r1 big']]],
+      ['Gradient of the normal', [['nm', `−${F(1, I('m'))} = ${m < 0 ? `−${F(1, V(m))} = ` : ''}${fr(-1 / m, dm)}`]]], ['Normal, through the same P', [['ne', ptsl(-1 / m, p.x0, y0, dm), 'r2'], ['ne2', lin(-1 / m, y0 + p.x0 / m, dm, 4 * dm), 'r2 big']]], ['Drag P', [['try', `<span class="lv">${this.live(p)}</span>`]]]]; },
+  card: LIM + BASIC + `<div class="ill-formula"><span>${y_} − ${y_}<sub>1</sub> = ${I('m')}(${x_} − ${x_}<sub>1</sub>)</span></div><p><b>Tangent</b>: m = f′(x₁) · <b>Normal</b>: perpendicular, gradient −1/m.</p>`,
+  vis: { ax: () => true, f: () => true, P: () => has('P') && !isTry(), tan: () => has('tan'), tri: () => has('tri') && !isTry(), nor: () => has('nor'), ntr: () => has('nm') && !isTry(), h: () => isTry() },
+  arrive() { if (!isTry()) P.tx = P.x0; put(1); },
+  build(G) {
+    const k = L.k, p = P, f = p.f, mg = margins(), t0 = 34 * k, b0 = L.H - 34 * k, S = (b0 - t0) / (p.yr[1] - p.yr[0]), S2 = L.phone ? Math.min(S, (mg.r - mg.l) / 9.6) : S, half = (mg.r - mg.l) / S2 / 2, yr = [p.yr[0], p.yr[0] + (b0 - t0) / S2]; G.ax = grp(); const c = frame(G.ax, { win: [p.xc - half, p.xc + half, ...yr], l: mg.l, r: mg.r, t: t0, b: b0, step: 1, name: 'y' }); L.read = { c };
+    const cp = curvePts(c, f.f), cs = sOf(c, cp, 4 * k).concat(c.axs); G.f = grp(); el('path', { d: dOf(c, cp), class: 's-given' }, G.f); G.tri = grp(); G.ntr = grp(); G.tan = grp(); G.nor = grp(); G.P = grp(); G.h = grp();
+    const tl = el('line', { class: 's-r1' }, G.tan), nl = el('line', { class: 's-r2' }, G.nor), ra = el('path', { class: 's-r2 s-thin2 f-none' }, G.nor), tT = tag(G.tan, 'sm t-r1'), tN = tag(G.nor, 'sm t-r2'), wT = wid('tangent', 'sm') + 8 * k, wN = wid('normal', 'sm') + 8 * k, lP = tag(G.P, 't-given'), hP = tag(G.h, 't-drag'), wP = wid('P') + 8 * k; txt(tT.e, 'tangent'); txt(tN.e, 'normal'); txt(lP.e, 'P'); txt(hP.e, 'P');
+    const x0 = p.x0, y0 = f.f(x0), m = f.d(x0), am = Math.abs(m), sn = Math.sign(m), PX = c.X(x0), PY = c.Y(y0); el('circle', { cx: PX, cy: PY, r: 8 * k, class: 'd-given core' }, G.P);
+    const A1 = [x0, y0, x0 + 1, y0], A2 = [x0 + 1, y0, x0 + 1, y0 + m], B1 = [x0, y0, x0, y0 - sn], B2 = [x0, y0 - sn, x0 + am, y0 - sn]; for (const [g, s, q] of [[G.tri, A1, 's-drag'], [G.tri, A2, 's-drag'], [G.ntr, B1, 's-drag'], [G.ntr, B2, 's-drag']]) el('line', { ...px(c, s), class: q + ' s-thin2' }, g);
+    const T0 = cut(c, x0, y0, 1, m), N0 = cut(c, x0, y0, m, -1), z = .22, raOf = (x, y, m_) => { const q = Math.hypot(1, m_), ux = 1 / q, uy = m_ / q, vx = m_ / q, vy = -1 / q, w = 17 * k / c.Sx, pt = (a, b) => `${c.X(x + a * ux + b * vx)},${c.Y(y + a * uy + b * vy)}`; return [`M${pt(-w, 0)} L${pt(-w, w)} L${pt(0, w)}`, [[-w, 0, -w, w], [-w, w, 0, w]].map(([a, b, e, g]) => [c.X(x + a * ux + b * vx), c.Y(y + a * uy + b * vy), c.X(x + e * ux + g * vx), c.Y(y + e * uy + g * vy), 3 * k])]; };
+    const [ra0, rs0] = raOf(x0, y0, m), all = [cs, [sg(c, T0, 4 * k), sg(c, N0, 4 * k), sg(c, A1, 3 * k), sg(c, A2, 3 * k), sg(c, B1, 3 * k), sg(c, B2, 3 * k), ...rs0]], bx = [...c.boxes, dotB(PX, PY, 11 * k)];
+    const num = (g, s, cands, sm = '') => { const w = wid(s, sm.trim()) + 8 * k, q = spot(cands(w), w, sm ? LS() : LH(), all, bx); put2(lab(g, 0, 0, s, sm + 't-drag'), q); bx.push(q.box); }, o = LH() / 2 + 7 * k;
+    num(G.tri, '1', w => [.5, .65, .35, .8].flatMap(q => [[c.X(x0 + q), PY + sn * o], [c.X(x0 + q), PY - sn * o]]).concat(ring(c.X(x0 + 1), PY, 8 * k, w, LH()))); num(G.tri, V(m), w => [.5, .65, .35, .8].flatMap(q => [[c.X(x0 + 1) + w / 2 + 8 * k, c.Y(y0 + m * q)], [c.X(x0 + 1) - w / 2 - 8 * k, c.Y(y0 + m * q)]]).concat(ring(c.X(x0 + 1), c.Y(y0 + m), 8 * k, w, LH())));
+    num(G.ntr, V(-sn), w => [.5, .65, .35, .75].flatMap(q => [[PX - w / 2 - 6 * k, c.Y(y0 - sn * q)], [PX + w / 2 + 6 * k, c.Y(y0 - sn * q)]]).concat(ring(PX, c.Y(y0 - sn), 8 * k, w, LS())), 'sm '); num(G.ntr, V(am), w => [.5, .6, .7, .4, .8].flatMap(q => [[c.X(x0 + am * q), c.Y(y0 - sn) + sn * (LS() / 2 + 6 * k)], [c.X(x0 + am * q), c.Y(y0 - sn) - sn * (LS() / 2 + 6 * k)]]).concat(ring(c.X(x0 + am), c.Y(y0 - sn), 8 * k, w, LS())), 'sm ');
+    const qP = spot(ring(PX, PY, 12 * k, wP, LH()), wP, LH(), all, bx); put2(lP.e, qP); bx.push(qP.box); const qT = spot(along(c, T0, wT, LS()), wT, LS(), all, bx); bx.push(qT.box); const qN = spot(along(c, N0, wN, LS()), wN, LS(), all, bx);
+    const hd = handle(G.h, 'Point P on the curve', dragTo(c, p, .5), d => dragTo(c, p, .5)(c.X(P.tx + d * .5)));
+    return () => { if (!isTry()) { set(tl, px(c, T0)); set(nl, px(c, N0)); set(ra, { d: ra0 }); put2(tT.e, qT); put2(tN.e, qN); return; }
+      const x = P.tx, y = f.f(x), m_ = f.d(x), X = c.X(x), Y = c.Y(y), T_ = cut(c, x, y, 1, m_), N_ = cut(c, x, y, m_, -1), [r_, rs] = raOf(x, y, m_); set(tl, px(c, T_)); set(nl, px(c, N_)); set(ra, { d: r_ }); hd.to(X, Y); const st = [cs, [sg(c, T_, 4 * k), sg(c, N_, 4 * k), ...rs]], b = [...c.boxes, dotB(X, Y, 22 * k)];
+      const a = spot(ring(X, Y, 25 * k, wP, LH()), wP, LH(), st, b, hP.m); put2(hP.e, a); b.push(a.box); const e = spot(along(c, T_, wT, LS()), wT, LS(), st, b, tT.m); put2(tT.e, e); b.push(e.box); put2(tN.e, spot(along(c, N_, wN, LS()), wN, LS(), st, b, tN.m)); };
+  },
+  read: () => { const c = L.read.c, v = s => { const e = G[s].querySelector('line'), n = a => +e.getAttribute(a); return [(n('x2') - n('x1')) / c.Sx, -(n('y2') - n('y1')) / c.Sy, n('x2') - n('x1'), n('y2') - n('y1')]; }; return { tan: v('tan'), nor: v('nor') }; }
+});
+
+const ACTS = [gradient, derive, stationary, tangent], DEF = ['x2', 'x2', 'c3', 'x2'];
+/* ---------- the statement strip, the switch, the source ---------- */
+function strip() { const a = A(), l = a.st(P); while (l.length < 3 && innerWidth > 760) l.push([null, '&nbsp;']); const h = l.map(([id, s]) => `<span class="ln${id && has(id) ? ' on' : ''}${id && cur() > shownTo && at(id) === cur() && cur() ? ' in' : ''}">${s}</span>`).join(''); if ($('st').innerHTML !== h) $('st').innerHTML = h; $('src').textContent = a.src(P);
+  const t_ = a.tgl ? a.tgl(P) : null; $('tg').classList.toggle('off', !(t_ && t_[1])); if (t_) $('tg').textContent = t_[0]; $('tg').setAttribute('aria-pressed', String(TG)); }
+ACTS.forEach(a => { a.after = strip; });
+$('tg').onclick = () => { TG = !TG; fitKey = ''; render(false, false); };
+/* ---------- two menus: the activity and the curve ---------- */
+const fname = () => { [...$('fn').options].forEach(o => { const m = FN[o.value], s = o.value === FK && P && P.f && P.f.t && m.mem.includes(P.f) ? P.f.t : m.menu; if (o.textContent !== s) o.textContent = s; }); };
+MENU = { fill() { $('act').innerHTML = ACTS.map((a, i) => `<option value="${i}">${a.menu}</option>`).join(''); $('fn').innerHTML = Object.keys(FN).map(q => `<option value="${q}">${FN[q].menu}</option>`).join(''); $('act').onchange = e => setAct(+e.target.value); $('fn').onchange = e => { FK = e.target.value; picked = true; P = null; setAct(AI); }; },
+  sync(i) { if (!picked) FK = DEF[i]; P = null; TG = false; $('act').value = i; $('fn').value = FK; $('fw').classList.toggle('gone', !!ACTS[i].noF); } };
+ACTS.forEach(a => { const b = a.build; a.build = g => { fname(); return b(g); }; });
+$('restart').addEventListener('click', () => { TG = false; });
+$('newb').addEventListener('click', () => { TG = false; fitKey = ''; });
+{ const q = new URLSearchParams(location.hash.slice(1)); if (FN[q.get('f')]) { FK = q.get('f'); picked = true; } }
+Object.assign(Illus.api, { FN, setF: k_ => { FK = k_; picked = true; P = null; $('fn').value = k_; setAct(AI); }, toggle: v => { TG = v; fitKey = ''; render(false, false); }, drag: x => { P.tx = x; put(t); live(); }, dragPx: x => { const c = L.read.c, st = AI === 3 ? .5 : P.f.pi ? Math.PI / 12 : .1; dragTo(c, P, st, AI === 1 ? L.read.c2 : null)(c.X(x)); return P.tx; }, fk: () => FK });
+
+boot();
+}
+</script>
+</body>
+</html>

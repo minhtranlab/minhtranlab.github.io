@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-16
+- New illustration The derivative (#21): four activities with the exam question on top, one line per Next. 1 Gradient at a point: Q slides to P (h = 1, 0.5, 0.1, 0.01), one table row per Next, the secant becomes the tangent. 2 From f to f′: one tangent, one dot per Next, then the curve. 3 Increasing, decreasing, stationary points: flat tangents, coloured parts, sign of f′, f′ graph on a switch. 4 Tangent and normal: step triangle, both equations, equal scales so 90° looks like 90°. Curves x², x³, x³ − 3x, √x, sin x, eˣ and a mystery curve; New numbers also brings real questions (9709, 0580, IB), source shown under the picture.
+
 ## 2026-12-15
 - New illustration Surface area and volume (#18): two menus (the solid; Surface area | Volume). Nets open one face per Next and end in their true size: cylinder side 2πr × h, cone side a sector of radius l and arc 2πr; sphere by the cylinder that just fits (4πr²). Volume: 1 cm layers for straight solids, pouring for cone and pyramid (a third) and sphere (two thirds). Six compound solids: glued faces are struck out of the sum, a hole adds an inside wall, a cut adds a new circle. −/+ on every length.
 - New illustration Ferris wheel and periodic models (#17): the wheel and its height–time graph share one height scale; dots one per Next, curve after; a = ?, d = ?, T = ?, b, the equation; −/+ on radius, centre, time per turn and start position; “when is it 30 m high?” with both times; also tides, spring, hours of daylight (London, Hanoi, Paris, Helsinki, Sydney); degrees / radians.
