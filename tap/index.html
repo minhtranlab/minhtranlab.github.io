@@ -124,6 +124,7 @@ textarea.f{font-size:17px;min-height:80px}
 .credit{font-size:12px;color:var(--mut);margin:4px 0 0}
 .card2{border:3px solid var(--ink);border-left:12px solid var(--yel);padding:12px 14px;margin:12px 0}
 .card2.pickleball{border-left-color:var(--ink)}
+.card2.nghi{border-left-color:#bbb}
 .card2 b{display:block;font-size:20px;margin-bottom:4px}
 .card2 p{margin:0 0 10px;font-size:16px;line-height:1.45}
 .card2 .btn{min-height:52px;font-size:18px}
@@ -134,7 +135,7 @@ textarea.f{font-size:17px;min-height:80px}
 .dy .dl{width:58px;flex:0 0 auto;font-weight:700;font-size:15px}
 .dy .dl small{display:block;color:var(--mut);font-weight:600;font-size:12px}
 .tg{display:inline-block;font-size:13px;font-weight:700;padding:3px 8px;margin:2px 4px 2px 0;color:#fff}
-.tg.tren{background:var(--blue)}.tg.duoi{background:var(--red)}.tg.chay{background:var(--yel);color:var(--ink)}.tg.pickleball{background:var(--ink)}
+.tg.tren{background:var(--blue)}.tg.duoi{background:var(--red)}.tg.chay{background:var(--yel);color:var(--ink)}.tg.pickleball{background:var(--ink)}.tg.nhe{background:#2E8B57}.tg.nghi{background:#bbb}
 .dy .st{margin-left:auto;font-size:20px;font-weight:700;width:30px;text-align:center;flex:0 0 auto}
 .st.ok{color:var(--blue)}.st.miss{color:var(--red)}.st.half{color:#d08b00}.st.fut{color:#c4c4c4}
 </style>
@@ -164,14 +165,14 @@ const CARDIO = [['chay','🏃','Chạy'],['dap_xe','🚲','Đạp xe'],['pickleb
 let VUNG = [['chung','Chung']];
 const THU = ['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
 const THU2 = ['CN','T2','T3','T4','T5','T6','T7'];
-const LOAI = {tren: 'Thân trên', duoi: 'Thân dưới', chay: 'Chạy', pickleball: 'Pickleball'};
+const LOAI = {tren: 'Thân trên', duoi: 'Thân dưới', nhe: 'Tập nhẹ', chay: 'Chạy', pickleball: 'Pickleball', nghi: 'Nghỉ'};
 function addD(s, n) { const [y,m,d] = s.split('-').map(Number); const t = new Date(Date.UTC(y, m-1, d + n)); return t.toISOString().slice(0, 10); }
 function wd(s) { const [y,m,d] = s.split('-').map(Number); return new Date(Date.UTC(y, m-1, d)).getUTCDay(); }
 function dayLabel(s) { if (!s) return ''; const [y,m,d] = s.split('-').map(Number); const t = new Date(y, m-1, d); return THU[t.getDay()] + ' ' + d + '/' + m; }
 function shortDay(s) { if (!s) return ''; const p = s.split('-'); return +p[2] + '/' + +p[1]; }
 
 const IMGBASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
-const IMG = {"floor_press":"Dumbbell_Floor_Press","row_1tay":"One-Arm_Dumbbell_Row","row_2tay":"Bent_Over_Two-Dumbbell_Row_With_Palms_In","shoulder_press":"Dumbbell_Shoulder_Press","pushup_ghe":"Incline_Push-Up","rear_delt_ngoi":"Seated_Bent-Over_Rear_Delt_Raise","band_pull_apart":"Band_Pull_Apart","dead_bug":"Dead_Bug","side_plank":"Side_Bridge","plank":"Plank","goblet_squat":"Goblet_Squat","squat_2ta":"Dumbbell_Squat","rdl":"Stiff-Legged_Dumbbell_Deadlift","rdl_1chan":"Kettlebell_One-Legged_Deadlift","glute_bridge":"Butt_Lift_Bridge","glute_bridge_1chan":"Single_Leg_Glute_Bridge","split_squat":"Dumbbell_Lunges","reverse_lunge":"Dumbbell_Rear_Lunge","calf_raise":"Standing_Dumbbell_Calf_Raise","gian_co_thang":"Side_Neck_Stretch","gian_nguc_day":"Chest_And_Front_Of_Shoulder_Stretch","tu_the_em_be":"Childs_Pose","gian_gap_hong":"Kneeling_Hip_Flexor","gian_dui_sau":"Hamstring_Stretch","gian_bap_chan":"Calf_Stretch_Hands_Against_Wall","meo_bo":"Cat_Stretch","foam_bap_chan":"Calves-SMR","foam_dui":"Quadriceps-SMR","bong_mong":"Piriformis-SMR","foam_lung_tren":"Rhomboids-SMR","gian_mong":"IT_Band_and_Glute_Stretch"};
+const IMG = {"floor_press":"Dumbbell_Floor_Press","row_1tay":"One-Arm_Dumbbell_Row","row_2tay":"Bent_Over_Two-Dumbbell_Row_With_Palms_In","shoulder_press":"Dumbbell_Shoulder_Press","pushup_ghe":"Incline_Push-Up","rear_delt_ngoi":"Seated_Bent-Over_Rear_Delt_Raise","band_pull_apart":"Band_Pull_Apart","dead_bug":"Dead_Bug","side_plank":"Side_Bridge","plank":"Plank","goblet_squat":"Goblet_Squat","squat_2ta":"Dumbbell_Squat","rdl":"Stiff-Legged_Dumbbell_Deadlift","rdl_1chan":"Kettlebell_One-Legged_Deadlift","glute_bridge":"Butt_Lift_Bridge","glute_bridge_1chan":"Single_Leg_Glute_Bridge","split_squat":"Dumbbell_Lunges","reverse_lunge":"Dumbbell_Rear_Lunge","calf_raise":"Standing_Dumbbell_Calf_Raise","squat_than":"Bodyweight_Squat","gian_co_thang":"Side_Neck_Stretch","gian_nguc_day":"Chest_And_Front_Of_Shoulder_Stretch","tu_the_em_be":"Childs_Pose","gian_gap_hong":"Kneeling_Hip_Flexor","gian_dui_sau":"Hamstring_Stretch","gian_bap_chan":"Calf_Stretch_Hands_Against_Wall","meo_bo":"Cat_Stretch","foam_bap_chan":"Calves-SMR","foam_dui":"Quadriceps-SMR","bong_mong":"Piriformis-SMR","foam_lung_tren":"Rhomboids-SMR","gian_mong":"IT_Band_and_Glute_Stretch"};
 const imgs = id => IMG[id] ? [IMGBASE + IMG[id] + '/0.jpg', IMGBASE + IMG[id] + '/1.jpg'] : null;
 const PRE = [];
 function preload(ids) { ids.forEach(id => (imgs(id) || []).forEach(u => { if (PRE.some(i => i.src === u)) return; const i = new Image(); i.decoding = 'async'; i.src = u; PRE.push(i); })); }
@@ -293,7 +294,7 @@ function render() {
 /* ---------------- Hôm nay ---------------- */
 function extraCards() {
   return (B.extras || []).map(x => `<div class="card2 ${x.loai}"><b>${LOAI[x.loai]}${x.trang_thai === 'xong' ? ' ✓' : ''}</b><p>${esc(x.ghi_chu_hlv)}</p>
-    ${x.trang_thai === 'xong' ? '' : `<button class="btn ${x.loai === 'chay' ? 'blue' : ''}" data-logx="${x.loai}">Ghi buổi ${x.loai === 'chay' ? 'chạy' : 'pickleball'}</button>`}</div>`).join('');
+    ${x.trang_thai === 'xong' || x.loai === 'nghi' ? '' : `<button class="btn ${x.loai === 'chay' ? 'blue' : ''}" data-logx="${x.loai}">Ghi buổi ${x.loai === 'chay' ? 'chạy' : 'pickleball'}</button>`}</div>`).join('');
 }
 function nextLine() {
   const n = B.next; if (!n) return '';
@@ -427,6 +428,7 @@ function vWork() {
       : `<div class="noweight">${e.dung_cu === 'day' ? 'Dây kháng lực' : 'Không dùng tạ'}</div>`}
     <div class="lbl">Số ${unit}${side ? ' mỗi bên' : ''}</div>
     <div class="step"><button data-act="rep-">−</button><div class="v">${W.rep}${e.kieu === 'giay' ? '<small>s</small>' : ''}</div><button class="p" data-act="rep+">+</button></div>
+    ${e.kieu === 'giay' ? `<button class="btn ghost" data-act="tstart" style="min-height:52px;font-size:18px;margin-top:10px">▶ Bấm giờ ${W.rep} giây${side ? ' mỗi bên' : ''}</button>` : ''}
     <div class="lbl">Cảm nhận</div>
     <div class="feel">${FEEL.map(([k,i,t]) => `<button data-feel="${k}" class="${W.feel === k ? 'on' + (k === 'dau' || k === 'rung' ? ' bad' : '') : ''}"><b>${i}</b>${t}</button>`).join('')}</div>
     ${it.last ? `<div class="last">Lần trước (${shortDay(it.last.ngay)}): ${it.last.sets.map(s => (s.kg ? s.kg + '×' : '') + s.rep).join(' · ')}${it.last.sets.length ? ' · ' + (FEELTXT[it.last.sets[it.last.sets.length - 1].c] || '') : ''}</div>` : ''}`;
@@ -502,6 +504,63 @@ function drawRest() {
   }
   if (left === 0 && !RT.rang) { RT.rang = true; ov.classList.add('end'); beep(3); setTimeout(() => speak('Hết giờ nghỉ. ' + RT.title), 900); }
 }
+/* ---------------- Đồng hồ cho bài tính giây ---------------- */
+let TM = null;
+function tick(f) {
+  if (!AC) return;
+  const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.frequency.value = f; o.type = 'square';
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.17);
+}
+function startTimer() {
+  const it = B.session.items[W.i], e = ex(it.ex_id), side = e.kieu === 'moi_ben' || e.ex_id === 'side_plank', sec = W.rep || 20;
+  const ph = [{l: 'Chuẩn bị', s: 3, prep: 1}];
+  if (side) ph.push({l: 'Bên thứ nhất', s: sec, hold: 1}, {l: 'Đổi bên', s: 5, prep: 1}, {l: 'Bên thứ hai', s: sec, hold: 1});
+  else ph.push({l: 'Giữ', s: sec, hold: 1});
+  clearInterval(TM && TM.h);
+  TM = {ph, k: 0, start: Date.now(), last: -1, name: e.ten, done: false};
+  const ov = $('ov'); ov.className = 'ov'; ov.hidden = false;
+  const r = 110, c = 2 * Math.PI * r;
+  ov.innerHTML = `<div class="wrap" style="padding-bottom:20px">
+    <div class="lbl" style="text-align:center;margin-top:16px">${esc(e.ten)}</div>
+    <div class="lbl" id="tm_lbl" style="text-align:center;font-size:22px;margin-top:4px"></div>
+    <div class="ring" style="width:min(64vw,240px);margin:8px auto 14px"><svg viewBox="0 0 250 250"><circle cx="125" cy="125" r="${r}" fill="none" stroke="#eee" stroke-width="14"/>
+      <circle id="tm_ring" cx="125" cy="125" r="${r}" fill="none" stroke="var(--blue)" stroke-width="14" stroke-dasharray="${c}" stroke-dashoffset="0" transform="rotate(-90 125 125)"/></svg>
+      <div class="t"><span id="tm_t">0</span></div></div>
+  </div>
+  <div style="padding:10px 16px calc(14px + env(safe-area-inset-bottom))"><div style="max-width:520px;margin:auto" class="two" id="tm_btns"></div></div>`;
+  $('tm_btns').innerHTML = '<button class="btn ghost" data-act="tstop">Dừng</button><button class="btn ghost" data-act="tclose">Đóng</button>';
+  drawTimer(); TM.h = setInterval(drawTimer, 100);
+}
+function drawTimer() {
+  if (!TM || TM.done) return;
+  const p = TM.ph[TM.k], el = (Date.now() - TM.start) / 1000, left = Math.max(0, Math.ceil(p.s - el)), c = 2 * Math.PI * 110;
+  $('tm_lbl').textContent = p.l;
+  $('tm_t').textContent = left;
+  $('tm_ring').setAttribute('stroke-dashoffset', c * (1 - Math.min(1, el / p.s)));
+  $('tm_ring').setAttribute('stroke', p.prep ? 'var(--yel)' : 'var(--blue)');
+  if (left !== TM.last) { if (TM.last !== -1 && left > 0 && left <= 3) tick(660); TM.last = left; }
+  if (el >= p.s) {
+    TM.k++; TM.start = Date.now(); TM.last = -1;
+    if (TM.k >= TM.ph.length) { finishTimer(); return; }
+    const np = TM.ph[TM.k];
+    if (np.hold) { tick(1175); speak(np.l === 'Giữ' ? 'Bắt đầu' : np.l); } else { beep(2); speak('Đổi bên'); }
+  }
+}
+function finishTimer() {
+  TM.done = true; clearInterval(TM.h); beep(3); setTimeout(() => speak('Xong'), 900);
+  $('tm_lbl').textContent = 'Xong ✓'; $('tm_t').textContent = '✓';
+  $('tm_btns').innerHTML = '<button class="btn ghost" data-act="tclose">Đóng</button><button class="btn" data-act="tsave">Lưu set</button>';
+}
+function stopTimer() {
+  if (!TM) return;
+  const p = TM.ph[TM.k];
+  if (p && p.hold && !TM.done && TM.k === 1) W.rep = Math.max(5, Math.round((Date.now() - TM.start) / 1000));
+  closeTimer(); render();
+}
+function closeTimer() { if (!TM) return; clearInterval(TM.h); TM = null; stopSpeak(); $('ov').hidden = true; $('ov').className = 'ov'; }
+
 function endRest() { if (!RT) return; clearInterval(RT.h); RT = null; $('ov').hidden = true; $('ov').className = 'ov'; }
 
 /* ---------------- Sửa set ---------------- */
@@ -735,6 +794,10 @@ document.addEventListener('click', async ev => {
     case 'kg-': return stepKg(-1); case 'kg+': return stepKg(1);
     case 'rep-': return stepRep(-1); case 'rep+': return stepRep(1);
     case 'save': return saveSet();
+    case 'tstart': return startTimer();
+    case 'tstop': return stopTimer();
+    case 'tclose': closeTimer(); return render();
+    case 'tsave': closeTimer(); return saveSet();
     case 'nextex': { const i = firstOpen(); return i < 0 ? go('done') : openWork(i); }
     case 'say': return speak(infoText(ex(B.session.items[W.i].ex_id)));
     case 'info': return openInfo(B.session.items[W.i].ex_id);
@@ -778,7 +841,7 @@ async function load() {
     B = await call('boot');
     if (B.vung) VUNG = B.vung;
     store.set('tap_boot', B);
-    preload(B.session.items.map(it => it.ex_id));
+    if (B.session) preload(B.session.items.map(it => it.ex_id));
     setTimeout(() => preload(Object.values(B.routines).flatMap(r => r.items.map(x => x.ex_id))), 3000);
     setTimeout(fetchCal, 1500);
     V = 'today'; render();
