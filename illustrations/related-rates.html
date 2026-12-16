@@ -57,8 +57,16 @@
   @media (max-width: 600px) { .mo-row { flex-wrap: wrap; } .mo-row .grp.time { flex: 1 1 100%; } #play { min-width: 88px; } .pm button { width: 40px; } .pm b { font-size: 1rem; min-width: 5em; } .ill-at.tr { top: 6px; } }
   @media (prefers-reduced-motion: reduce) { .ill-work .in { animation: none; } .g, .g.no { transition: none; } }
   /* problem statement (#20): prose lines at the top of the right column, one per Next */
-  .ill-work .mth.st { font-family: inherit; font-weight: 500; font-size: clamp(13.5px, 1.15vw, 16px); line-height: 1.35; }
+  .ill-work .mth.st { font-family: inherit; font-weight: 500; font-size: max(12px, calc(clamp(13.5px, 1.15vw, 16px) * (.35 + .65 * var(--wf, 1)))); line-height: 1.32; }
   .ill-work .mth.st b { color: var(--given); font-weight: 800; white-space: nowrap; }
+  /* Your numbers card (#20) */
+  #yours .card { width: min(420px, 92vw); }
+  #yform .yf { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0 0 10px; font-weight: 700; }
+  #yform input, #yform select { width: 9.5em; min-height: 40px; font: inherit; font-size: 1.05rem; padding: 4px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; }
+  #yform .yerr { min-height: 1.4em; margin: 4px 0 10px; color: var(--accent); font-weight: 700; }
+  #yform button { width: 100%; }
+  .ill-tools #yourb.off { display: none; }
+  @media (max-width: 1440px) { .ill-bar:has(#yourb:not(.off)) .ill-title .tail { display: none; } }
   .bulb { fill: var(--accent); stroke: var(--given); stroke-width: calc(2px * var(--k)); }
   .s-strip { stroke: var(--r1); stroke-width: calc(2px * var(--k)); }
   .s-shine { fill: none; stroke: #fff; stroke-width: calc(6px * var(--k)); stroke-linecap: round; opacity: .8; }
@@ -72,6 +80,7 @@
     <select class="ill-select" id="act" aria-label="Activity"></select>
     <div class="ill-tools">
       <button class="ill-btn" id="ruleb">The rule</button>
+      <button class="ill-btn off" id="yourb">Your numbers</button>
       <button class="ill-btn" id="newb">New numbers</button>
       <button class="ill-btn" id="restart">Home</button>
     </div>
@@ -91,6 +100,7 @@
       </div>
     </div>
     <aside class="ill-side" id="side" aria-label="Working"><ol class="ill-work" id="work" aria-live="polite"></ol><div class="wm-box" aria-hidden="true"><ol class="ill-work" id="workm"></ol></div></aside>
+    <div class="ill-pop" id="yours" hidden><div class="card"><button class="x" aria-label="Close" type="button">×</button><h2>Your numbers</h2><form id="yform" novalidate></form></div></div>
     <div class="ill-pop" id="rule" hidden><div class="card"><button class="x" aria-label="Close">×</button><h2>The rule</h2><div id="ruletext"></div></div></div>
   </div>
 
@@ -172,7 +182,7 @@ function fitWork() {
   const key = h + '|' + side.clientWidth + 'x' + side.clientHeight; if (key === fitKey) return; fitKey = key;
   mm.innerHTML = h; let wf = 1; side.style.setProperty('--wf', wf);
   const room = side.clientHeight - 30, wide = () => [...mm.querySelectorAll('li')].some(li => li.scrollWidth > li.clientWidth + 1);
-  while ((mm.offsetHeight > room || wide()) && wf > .62) { wf -= .02; side.style.setProperty('--wf', wf.toFixed(2)); }
+  while ((mm.offsetHeight > room || wide()) && wf > .56) { wf -= .02; side.style.setProperty('--wf', wf.toFixed(2)); }
 }
 function work() { fitWork(); const h = workHtml(); if ($('work').innerHTML !== h) $('work').innerHTML = h; shownTo = cur(); }
 
@@ -210,15 +220,25 @@ function rebuild() { build(L.k, L.scale); render(false, false); }
 /* ---------- menu, New numbers, Home, The rule, start ---------- */
 function setSet(i) { SI = i; P = Object.assign({}, A().sets[i]); m0 = P.m; }
 function card() { $('ruletext').innerHTML = A().card; }
-function setAct(i) { stop(); AI = i; MENU.sync(i); setSet(0); marksOn = false; shownTo = -1; card(); build(L.k, L.scale); Illus.current.setSteps(caps(), 0); refit(); }
+/* "Your numbers" (Minh 16/12/2026): A().yours = { fields: [{ key, label, get(P), opts?: [[value, text]] }], apply(values) → a new set, or a message }.
+   The button shows only where the activity has it; Go starts the activity again from step 1 with those numbers (the scale is worked out once, so nothing moves inside the activity). */
+function yoursBtn() { $('yourb').classList.toggle('off', !A().yours); $('yours').hidden = true; }
+function yoursForm() { const y = A().yours; if (!y) return; const v = x => +(+x).toFixed(4);
+  $('yform').innerHTML = y.fields.map(f => `<label class="yf"><span>${f.label}</span>${f.opts ? `<select name="${f.key}" class="ill-select">${f.opts.map(o => `<option value="${o[0]}"${o[0] == f.get(P) ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>` : `<input name="${f.key}" type="number" inputmode="decimal" step="any" value="${v(f.get(P))}">`}</label>`).join('') + '<p class="yerr" id="yerr" aria-live="polite"></p><button class="ill-btn next" type="submit">Go →</button>'; }
+function yoursGo(e) { e.preventDefault(); const y = A().yours, vals = {};
+  for (const f of y.fields) { const x = parseFloat($('yform').elements[f.key].value); if (!isFinite(x)) { $('yerr').textContent = 'Type a number in every box.'; return; } vals[f.key] = x; }
+  const r = y.apply(vals); if (typeof r === 'string') { $('yerr').textContent = r; return; }
+  stop(); $('yours').hidden = true; P = r; m0 = P.m || 0; marksOn = false; shownTo = -1; fitKey = ''; build(L.k, L.scale); Illus.current.go(0); render(false, true); }
+function setAct(i) { stop(); AI = i; MENU.sync(i); setSet(0); marksOn = false; shownTo = -1; card(); yoursBtn(); build(L.k, L.scale); Illus.current.setSteps(caps(), 0); refit(); }
 function boot() {
   MENU.fill();
   $('newb').onclick = () => { stop(); let i; do i = Math.floor(Math.random() * A().sets.length); while (i === SI && A().sets.length > 1); setSet(i); build(L.k, L.scale); render(false, true); };
   $('restart').onclick = () => { stop(); $('rule').hidden = true; setSet(0); marksOn = false; shownTo = -1; build(L.k, L.scale); Illus.current.go(0); };
   Illus.pop($('ruleb'), $('rule'));
+  $('yourb').addEventListener('click', yoursForm); Illus.pop($('yourb'), $('yours')); $('yform').onsubmit = yoursGo;
   const Q = new URLSearchParams(location.hash.slice(1));                 // e.g. #act=2&set=1&step=8 (checks, handy links)
   if (Q.has('act')) AI = clamp(+Q.get('act') - 1, 0, ACTS.length - 1);
-  MENU.sync(AI); setSet(Q.has('set') ? clamp(+Q.get('set') - 1, 0, A().sets.length - 1) : 0); card();
+  MENU.sync(AI); setSet(Q.has('set') ? clamp(+Q.get('set') - 1, 0, A().sets.length - 1) : 0); card(); yoursBtn();
   refit = Illus.fitSvg(svg, { minPx: 14.3, onFit: ({ k, scale }) => { build(k, scale); if (Illus.current) render(false, false);
     if (!again) for (let i = 0; i < 5 && Math.abs(svg.getBoundingClientRect().width / 1000 - svg.dataset.scale) > .001; i++) { again = true; refit(); again = false; } } });
   Illus.stepper({ steps: caps(), start: Q.has('step') ? clamp(+Q.get('step'), 0, A().steps.length - 1) : 0, onStep: (s, p) => render(s > p, true) });

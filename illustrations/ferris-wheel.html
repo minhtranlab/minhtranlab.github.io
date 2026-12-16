@@ -56,6 +56,17 @@
   .d-helper { fill: var(--helper); } .f-none { fill: none; }
   @media (max-width: 600px) { .mo-row { flex-wrap: wrap; } .mo-row .grp.time { flex: 1 1 100%; } #play { min-width: 88px; } .pm button { width: 40px; } .pm b { font-size: 1rem; min-width: 5em; } .ill-at.tr { top: 6px; } }
   @media (prefers-reduced-motion: reduce) { .ill-work .in { animation: none; } .g, .g.no { transition: none; } }
+  /* problem statement (#20): prose lines at the top of the right column, one per Next */
+  .ill-work .mth.st { font-family: inherit; font-weight: 500; font-size: max(12px, calc(clamp(13.5px, 1.15vw, 16px) * (.35 + .65 * var(--wf, 1)))); line-height: 1.32; }
+  .ill-work .mth.st b { color: var(--given); font-weight: 800; white-space: nowrap; }
+  /* Your numbers card (#20) */
+  #yours .card { width: min(420px, 92vw); }
+  #yform .yf { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0 0 10px; font-weight: 700; }
+  #yform input, #yform select { width: 9.5em; min-height: 40px; font: inherit; font-size: 1.05rem; padding: 4px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; }
+  #yform .yerr { min-height: 1.4em; margin: 4px 0 10px; color: var(--accent); font-weight: 700; }
+  #yform button { width: 100%; }
+  .ill-tools #yourb.off { display: none; }
+  @media (max-width: 1440px) { .ill-bar:has(#yourb:not(.off)) .ill-title .tail { display: none; } }
   .pm b { min-width: 7.4em; }
   #unit { display: flex; gap: 4px; } #unit .ill-chip { padding: 6px 11px; }
   .ill-work .late { animation-delay: .8s; }
@@ -78,6 +89,7 @@
     <select class="ill-select" id="act" aria-label="Activity"></select>
     <div class="ill-tools">
       <button class="ill-btn" id="ruleb">The rule</button>
+      <button class="ill-btn off" id="yourb">Your numbers</button>
       <button class="ill-btn" id="newb">New numbers</button>
       <button class="ill-btn" id="restart">Home</button>
     </div>
@@ -97,6 +109,7 @@
       </div>
     </div>
     <aside class="ill-side" id="side" aria-label="Working"><ol class="ill-work" id="work" aria-live="polite"></ol><div class="wm-box" aria-hidden="true"><ol class="ill-work" id="workm"></ol></div></aside>
+    <div class="ill-pop" id="yours" hidden><div class="card"><button class="x" aria-label="Close" type="button">×</button><h2>Your numbers</h2><form id="yform" novalidate></form></div></div>
     <div class="ill-pop" id="rule" hidden><div class="card"><button class="x" aria-label="Close">×</button><h2>The rule</h2><div id="ruletext"></div></div></div>
   </div>
 
@@ -134,9 +147,9 @@ const caps = () => A().steps.map(s => () => typeof s[1] === 'function' ? s[1](P,
 const tEnd = () => A().T(P), tM = () => A().tOf(P, m0);
 const free = () => A().free ? A().free() : has('play') && !(has('freeze') && !has('run'));        // may the student move the time?
 const frozen = () => has('freeze') && !playing && Math.abs(t - tM()) < 1e-9;
-function put(v) { t = clamp(v, 0, tEnd()); upd(t); $('time').value = t; $('clock').innerHTML = A().clock ? A().clock(t) : `<i>t</i> = ${M(t.toFixed(A().td ?? 1))} ${A().ut || 's'}`; }
+function put(v) { t = clamp(v, 0, tEnd()); upd(t); if (!$('time')) return; $('time').value = t; $('clock').innerHTML = A().clock ? A().clock(t) : `<i>t</i> = ${M(t.toFixed(A().td ?? 1))} ${A().ut || 's'}`; }
 function stop() { playing = false; cancelAnimationFrame(raf); btn(); }
-function btn() { const s = playing && !tween ? '❚❚ Pause' : '▶ Play'; if ($('play').textContent !== s) $('play').textContent = s; }
+function btn() { if (!$('play')) return; const s = playing && !tween ? '❚❚ Pause' : '▶ Play'; if ($('play').textContent !== s) $('play').textContent = s; }
 function play(to = tEnd(), secs = null, done = null) {
   cancelAnimationFrame(raf); const from = t, dur = (secs ?? (to - from) / (A().speed ? A().speed(P) : 1)) * 1000; let t0 = null;
   if (still.matches || Math.abs(to - from) < 1e-12) { playing = false; btn(); put(to); if (done) done(); return; }
@@ -146,9 +159,8 @@ function play(to = tEnd(), secs = null, done = null) {
     put(from + (to - from) * e); raf = requestAnimationFrame(f); };
   raf = requestAnimationFrame(f);
 }
-$('play').onclick = () => { if (playing) { stop(); put(t); return; } if (t >= tEnd() - 1e-9) put(0); play(); };
-$('time').oninput = e => { stop(); put(+e.target.value); };
-$('time').onchange = e => e.target.blur();
+if ($('play')) $('play').onclick = () => { if (playing) { stop(); put(t); return; } if (t >= tEnd() - 1e-9) put(0); play(); };
+if ($('time')) { $('time').oninput = e => { stop(); put(+e.target.value); }; $('time').onchange = e => e.target.blur(); }
 if ($('marks')) $('marks').onclick = () => { marksOn = !marksOn; $('marks').setAttribute('aria-pressed', marksOn); put(t); };
 
 /* ---------- picture helpers ---------- */
@@ -179,7 +191,7 @@ function fitWork() {
   const key = h + '|' + side.clientWidth + 'x' + side.clientHeight; if (key === fitKey) return; fitKey = key;
   mm.innerHTML = h; let wf = 1; side.style.setProperty('--wf', wf);
   const room = side.clientHeight - 30, wide = () => [...mm.querySelectorAll('li')].some(li => li.scrollWidth > li.clientWidth + 1);
-  while ((mm.offsetHeight > room || wide()) && wf > .62) { wf -= .02; side.style.setProperty('--wf', wf.toFixed(2)); }
+  while ((mm.offsetHeight > room || wide()) && wf > .56) { wf -= .02; side.style.setProperty('--wf', wf.toFixed(2)); }
 }
 function work() { fitWork(); const h = workHtml(); if ($('work').innerHTML !== h) $('work').innerHTML = h; shownTo = cur(); }
 
@@ -209,22 +221,33 @@ const PM = () => { const f = (A().pms || {})[A().steps[cur()][0]]; return f ? f(
 function pmRender() { const q = PM(); $('pm').classList.toggle('off', !q); if (!q) return; $('pmv').innerHTML = q.html; $('pmm').disabled = q.i <= 0; $('pmp').disabled = q.i >= q.n - 1; }
 $('pmm').onclick = () => { const q = PM(); if (q) { stop(); q.set(q.i - 1); } };
 $('pmp').onclick = () => { const q = PM(); if (q) { stop(); q.set(q.i + 1); } };
+/* the menu(s) in the top bar; a page with two menus replaces this */
+let MENU = { fill() { $('act').innerHTML = ACTS.map((a, i) => `<option value="${i}">${a.menu}</option>`).join(''); $('act').onchange = e => setAct(+e.target.value); }, sync(i) { $('act').value = i; } };
 let refit = () => {}, again = false;
 function rebuild() { build(L.k, L.scale); render(false, false); }
 
 /* ---------- menu, New numbers, Home, The rule, start ---------- */
 function setSet(i) { SI = i; P = Object.assign({}, A().sets[i]); m0 = P.m; }
 function card() { $('ruletext').innerHTML = A().card; }
-function setAct(i) { stop(); AI = i; $('act').value = i; setSet(0); marksOn = false; shownTo = -1; card(); build(L.k, L.scale); Illus.current.setSteps(caps(), 0); refit(); }
+/* "Your numbers" (Minh 16/12/2026): A().yours = { fields: [{ key, label, get(P), opts?: [[value, text]] }], apply(values) → a new set, or a message }.
+   The button shows only where the activity has it; Go starts the activity again from step 1 with those numbers (the scale is worked out once, so nothing moves inside the activity). */
+function yoursBtn() { $('yourb').classList.toggle('off', !A().yours); $('yours').hidden = true; }
+function yoursForm() { const y = A().yours; if (!y) return; const v = x => +(+x).toFixed(4);
+  $('yform').innerHTML = y.fields.map(f => `<label class="yf"><span>${f.label}</span>${f.opts ? `<select name="${f.key}" class="ill-select">${f.opts.map(o => `<option value="${o[0]}"${o[0] == f.get(P) ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>` : `<input name="${f.key}" type="number" inputmode="decimal" step="any" value="${v(f.get(P))}">`}</label>`).join('') + '<p class="yerr" id="yerr" aria-live="polite"></p><button class="ill-btn next" type="submit">Go →</button>'; }
+function yoursGo(e) { e.preventDefault(); const y = A().yours, vals = {};
+  for (const f of y.fields) { const x = parseFloat($('yform').elements[f.key].value); if (!isFinite(x)) { $('yerr').textContent = 'Type a number in every box.'; return; } vals[f.key] = x; }
+  const r = y.apply(vals); if (typeof r === 'string') { $('yerr').textContent = r; return; }
+  stop(); $('yours').hidden = true; P = r; m0 = P.m || 0; marksOn = false; shownTo = -1; fitKey = ''; build(L.k, L.scale); Illus.current.go(0); render(false, true); }
+function setAct(i) { stop(); AI = i; MENU.sync(i); setSet(0); marksOn = false; shownTo = -1; card(); yoursBtn(); build(L.k, L.scale); Illus.current.setSteps(caps(), 0); refit(); }
 function boot() {
-  $('act').innerHTML = ACTS.map((a, i) => `<option value="${i}">${a.menu}</option>`).join('');
-  $('act').onchange = e => setAct(+e.target.value);
+  MENU.fill();
   $('newb').onclick = () => { stop(); let i; do i = Math.floor(Math.random() * A().sets.length); while (i === SI && A().sets.length > 1); setSet(i); build(L.k, L.scale); render(false, true); };
   $('restart').onclick = () => { stop(); $('rule').hidden = true; setSet(0); marksOn = false; shownTo = -1; build(L.k, L.scale); Illus.current.go(0); };
   Illus.pop($('ruleb'), $('rule'));
+  $('yourb').addEventListener('click', yoursForm); Illus.pop($('yourb'), $('yours')); $('yform').onsubmit = yoursGo;
   const Q = new URLSearchParams(location.hash.slice(1));                 // e.g. #act=2&set=1&step=8 (checks, handy links)
   if (Q.has('act')) AI = clamp(+Q.get('act') - 1, 0, ACTS.length - 1);
-  $('act').value = AI; setSet(Q.has('set') ? clamp(+Q.get('set') - 1, 0, A().sets.length - 1) : 0); card();
+  MENU.sync(AI); setSet(Q.has('set') ? clamp(+Q.get('set') - 1, 0, A().sets.length - 1) : 0); card(); yoursBtn();
   refit = Illus.fitSvg(svg, { minPx: 14.3, onFit: ({ k, scale }) => { build(k, scale); if (Illus.current) render(false, false);
     if (!again) for (let i = 0; i < 5 && Math.abs(svg.getBoundingClientRect().width / 1000 - svg.dataset.scale) > .001; i++) { again = true; refit(); again = false; } } });
   Illus.stepper({ steps: caps(), start: Q.has('step') ? clamp(+Q.get('step'), 0, A().steps.length - 1) : 0, onStep: (s, p) => render(s > p, true) });
@@ -264,43 +287,59 @@ const PERIODIC = {
     put(A().tf(P)); }
 };
 const listOf = (key, list, html) => p => { const l = list(p), i = Math.max(0, l.findIndex(v => Math.abs(v - p[key]) < 1e-9)); return { html: html(p), i, n: l.length, set: j => { P[key] = l[clamp(j, 0, l.length - 1)]; fixQ(); build(L.k, L.scale); render(false, true); } }; };
-function fixQ() { if (!(P.q > P.d - P.a + 1e-9 && P.q < P.d + P.a - 1e-9)) P.q = +(P.d + P.a / 2).toFixed(1); P.sol = solve(P); }
+function fixQ(p = P) { if (!(p.q > p.d - p.a + 1e-9 && p.q < p.d + p.a - 1e-9)) p.q = +(p.d + p.a / 2).toFixed(2); p.sol = solve(p); }
 
+const NICE = [.25, .5, 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 25, 30, 50, 60, 100, 120, 200, 250, 500, 1000];
+const niceStep = (span, n) => NICE.find(v => span / v <= n) || 1000;
+/* the axes for one set: fixed numbers of the activity, or worked out from the set (o.auto, or a set typed in with "Your numbers") */
+function scaleOf(o, p) {
+  if (!o.auto && !p.yours) return { hmax: o.hmax, ticks: o.ticks, tticks: o.tticks, tticksPh: o.tticksPh };
+  const top = p.d + p.a, hs = niceStep(1.15 * top, 7), hmax = Math.ceil(1.12 * top / hs) * hs, ticks = [], tticks = [], tph = [];
+  for (let v = 0; v <= hmax + 1e-9; v += hs) ticks.push(+v.toFixed(4));
+  const ts = niceStep(p.tmax, 8), tp = niceStep(p.tmax, 4); for (let v = 0; v <= p.tmax + 1e-9; v += ts) tticks.push(+v.toFixed(4)); for (let v = 0; v <= p.tmax + 1e-9; v += tp) tph.push(+v.toFixed(4));
+  return { hmax, ticks, tticks, tticksPh: tph };
+}
+const withCur = (l, v) => [...new Set([...l, v])].sort((x, y) => x - y);
 function model(o) {
   const a = Object.assign({}, PERIODIC, o), U = o.u, TU = o.ut, rt = o.shift ? v => M(String(Math.round(v))) : r2;
-  a.sets = o.sets.map(s => { const p = Object.assign({ m: 0, tmax: o.tmax }, s); p.sol = solve(p); return p; });
+  a.sets = o.sets.map(s => { const p = Object.assign({ m: 0, tmax: o.auto ? 2 * s.T : o.tmax }, s); p.sol = solve(p); return p; });
   const nd = o.first.length;                                    // dots shown one by one; the others come together in "rest"
   a.dots = p => o.times(p);
-  a.steps = [...o.scene, ['axes', o.capAxes], ...o.first.map((c, i) => ['p' + i, c]), ['rest', o.capRest], ['curve', 'The curve through the dots'], ['play', o.capPlay],
+  a.steps = [...o.stmt.map(q => [q[0], q[1]]), ...o.first.map((c, i) => ['p' + i, c]), ['rest', o.capRest], ['curve', 'The curve through the dots'], ['play', o.capPlay],
     ['qa', 'a = ?'], ['a', o.capA], ['qd', 'd = ?'], ['d', o.capD], ['qT', 'T = ?'], ['T', o.capT], ['b', 'b: the angle per ' + o.tu1], ...(o.shift ? [['shift', p => `The top is at day ${N(p.tp)}`]] : []), ['eq', 'The equation'],
     ...(o.tries ? [['tryA', 'Change a (the radius)'], ['tryD', 'Change d (the centre)'], ['tryT', 'Change T (one turn)'], ['tryS', 'Change where it starts']] : []),
     ['q', p => o.capQ(p)], ['solve', 'First find the angle'], ['sol', 'Two times in one ' + o.cyc], ['tryq', 'Your turn: another height']];
   if (o.shift) a.steps[a.steps.length - 1][1] = 'Your turn: another day length';
   a.lines = p => { const D = a.dots(p), s = p.sol, sh = (t, i) => `<span>${r1(t)} <span class="arr">→</span> ${r1(hh(p, t))}</span>`;
     const ptsRows = [[`p0`, '']], rows = D.map((t, i) => [i < nd ? 'p' + i : 'rest', sh(t, i)]);
-    return [[`Dots: ${I('t')} (${TU}) → ${I('h')} (${U})`, [['p0', `<span class="pts">${rows.filter(q => has(q[0])).map(q => q[1].replace('<span>', `<span class="${cur() > shownTo && at(q[0]) === cur() ? 'in late' : ''}">`)).join('')}</span>`, 'keep']]],
+    return [['Question', o.stmt.map(q => [q[0], q[2](p), 'st'])],
+      [`Dots: ${I('t')} (${TU}) → ${I('h')} (${U})`, [['p0', `<span class="pts">${rows.filter(q => has(q[0])).map(q => q[1].replace('<span>', `<span class="${cur() > shownTo && at(q[0]) === cur() ? 'in late' : ''}">`)).join('')}</span>`, 'keep']]],
       ['Amplitude', [['qa', has('a') ? o.lineA(p) : `${I('a')} = ?`, 'dg']]], ['Midline', [['qd', has('d') ? o.lineD(p) : `${I('d')} = ?`, 'r2']]], ['Period', [['qT', has('T') ? `${I('T')} = ${o.lineT} = ${N(p.T)} ${TU}` : `${I('T')} = ?`]]],
       [`Angle per ${o.tu1}`, [['b', `${I('b')} = ${F(RAD ? '2π' : '360°', I('T'))} = ${F(RAD ? '2π' : '360°', N(p.T))} ${RAD ? (piStr(TAU / p.T).includes('π') ? '=' : '≈') : nice(360 / p.T) ? '=' : '≈'} ${bStr(p)}`]]],
       [o.why(p), [...(o.shift ? [['shift', `${I('t')} &nbsp;→&nbsp; ${I('t')} − ${N(p.tp)}`]] : []), ['eq', `${I('h')} = ${rhs(p)}`, 'r1 big']]],
       [`When is ${I('h')} = ${N(p.q)} ${U}?`, [['q', `${N(p.q)} = ${rhs(p)}`], ['solve', `${s.fn}(${arg(p)}) ${E(s.c)}`], ['sol', `${arg(p)} ${!RAD && s.ang.every(x => Math.abs(x * 1800 / Math.PI - Math.round(x * 1800 / Math.PI)) < 1e-7) ? '=' : '≈'} ${angS(s.ang[0])} or ${angS(s.ang[1])}`], ['sol', `${s.t.every(x => Math.abs(x * 100 - Math.round(x * 100)) < 1e-7) ? I('t') + ' =' : I('t') + ' ≈'} ${rt(s.t[0])} or ${rt(s.t[1])} ${TU}`, 'r1']]]]; };
-  const qst = p => { const st = o.qs(p), l = []; for (let v = Math.ceil((p.d - p.a) / st + 1e-9) * st; v < p.d + p.a - 1e-9; v += st) if (v > p.d - p.a + 1e-9) l.push(+v.toFixed(4)); if (!l.some(v => Math.abs(v - p.q) < 1e-9)) { l.push(p.q); l.sort((x, y) => x - y); } return l; };
+  const qst = p => { const st = (o.auto || p.yours) ? niceStep(p.a, 4) : o.qs(p), l = []; for (let v = Math.ceil((p.d - p.a) / st + 1e-9) * st; v < p.d + p.a - 1e-9; v += st) if (v > p.d - p.a + 1e-9) l.push(+v.toFixed(4)); if (!l.some(v => Math.abs(v - p.q) < 1e-9)) { l.push(p.q); l.sort((x, y) => x - y); } return l; };
+  if (o.yf) a.yours = { fields: [{ key: 'hi', label: o.yf[0], get: p => p.d + p.a }, { key: 'lo', label: o.yf[1], get: p => p.d - p.a }, { key: 'T', label: o.yf[2], get: p => p.T },
+      { key: 's', label: 'Starts', get: p => p.s, opts: o.yf[3] }, { key: 'q', label: o.yf[4], get: p => p.q }],
+    apply(v) { if (v.lo < 0) return 'The lowest point cannot be below 0.'; if (!(v.hi > v.lo)) return 'The highest point must be above the lowest point.'; if (!(v.T > 0)) return 'The time must be more than 0.';
+      const p = { a: (v.hi - v.lo) / 2, d: (v.hi + v.lo) / 2, T: v.T, s: v.s, q: v.q, m: 0, tmax: 2 * v.T, yours: true }; fixQ.call(null, p); return p; } };
   a.pms = { tryq: listOf('q', qst, p => `${I('h')} = ${N(p.q)} ${U}`) };
-  if (o.tries) Object.assign(a.pms, { tryA: listOf('a', p => [10, 15, 20, 25].filter(v => v < p.d), p => `${I('a')} = ${N(p.a)} m`), tryD: listOf('d', p => [15, 20, 22, 25, 30].filter(v => v > p.a), p => `${I('d')} = ${N(p.d)} m`),
-    tryT: listOf('T', () => [2, 3, 4, 5, 6, 8], p => `${I('T')} = ${N(p.T)} min`), tryS: listOf('s', () => [0, 1, 2, 3], p => ['start: bottom', 'start: middle ↑', 'start: top', 'start: middle ↓'][p.s]) });
+  if (o.tries) Object.assign(a.pms, { tryA: listOf('a', p => withCur([10, 15, 20, 25], p.a).filter(v => v <= p.d), p => `${I('a')} = ${N(p.a)} m`), tryD: listOf('d', p => withCur([15, 20, 22, 25, 28, 30, 35], p.d).filter(v => v >= p.a), p => `${I('d')} = ${N(p.d)} m`),
+    tryT: listOf('T', p => withCur([2, 3, 4, 5, 6, 8, 10, 12], p.T), p => `${I('T')} = ${N(p.T)} min`), tryS: listOf('s', () => [0, 1, 2, 3], p => ['start: bottom', 'start: middle ↑', 'start: top', 'start: middle ↓'][p.s]) });
   const from = (x, y) => has(x) && !has(y), step = id => A().steps[cur()][0] === id, end = o.tries ? 'tryA' : 'q';
-  a.vis = { back: () => true, scene0: () => true, axes: () => has('axes'), link: () => has('axes') && !(has('q') && !has('sol')), dots: () => has('p0') && !has('tryA') && !has('q'), curve1: () => has('curve') && !has('play'), curve: () => has('play'), now: () => has('p0') && !(has('q') && !has('sol')),
+  a.vis = { back: () => true, scene0: () => true, seat: () => has(o.seatAt || 'seat'), axes: () => has('axes'), link: () => has('axes') && !(has('q') && !has('sol')), dots: () => has('p0') && !has('tryA') && !has('q'), curve1: () => has('curve') && !has('play'), curve: () => has('play'), now: () => has('p0') && !(has('q') && !has('sol')),
     a: () => from('a', end) || step('tryA'), d: () => from('d', end) || step('tryD'), mid: () => has('d') && !has('q'), T: () => from('T', end) || step('tryT'), q: () => has('q'), sol: () => has('sol') };
   a.build = G => {
-    const k = L.k, p = P, ph = L.phone, top = (ph ? 248 : 72 + 22 * k), bot = 22 * k + 16 + 53 * k, nw = wid(o.ticks[o.ticks.length - 1] + '', 'sm'), lt = wid(o.tticks[o.tticks.length - 1] + '', 'sm') / 2, tx = Math.max(10 + (o.shift ? 4 : lt) + 5 * k, 8 + 13 * k), mr = ph ? 80 + tx : 14 + tx + Math.max(wid(`t (${TU})`, 'sm'), wid(`${o.qw} ${U}`, 'sm'));
-    const S = Math.min((L.H - top - bot) / o.hmax, o.sw / (o.hmax / 2)), sw = o.round ? 25 * S : 196, x0 = 16, cx = x0 + sw, tg = 6 + 10 * k, ax = cx + sw + 12 + 12 * k + nw + tg, ex = 1000 - mr, g0 = L.H - bot - Math.max(0, (L.H - top - bot - o.hmax * S) / 2), Sx = (ex - ax) / p.tmax;
+    const p = P, SC = scaleOf(o, p), k = L.k, ph = L.phone, top = (ph ? 248 : 72 + 22 * k), bot = 22 * k + 16 + 53 * k, nw = wid(SC.ticks[SC.ticks.length - 1] + '', 'sm'), lt = wid(SC.tticks[SC.tticks.length - 1] + '', 'sm') / 2, tx = Math.max(10 + (o.shift ? 4 : lt) + 5 * k, 8 + 13 * k), mr = ph ? Math.max(80 + tx, 30 + 13 * k + wid(o.qw, 'sm')) : 14 + tx + Math.max(wid(`t (${TU})`, 'sm'), wid(`${o.qw} ${U}`, 'sm'));
+    const S = Math.min((L.H - top - bot) / SC.hmax, o.sw / (SC.hmax / 2)), sw = o.round ? p.a * S : 196, x0 = 16, cx = x0 + sw, tg = 6 + 10 * k, ax = cx + sw + 12 + 12 * k + nw + tg, ex = 1000 - mr, g0 = L.H - bot - Math.max(0, (L.H - top - bot - SC.hmax * S) / 2), Sx = (ex - ax) / p.tmax;
     const X = t => ax + t * Sx, Y = h => g0 - h * S, gap = ax - tg - nw - 8; L.read = { S, Sx, ax, g0, cx };
     const C = { k, p, S, sw, cx, x0, g0, Y, ph, gap };
     G.back = grp(); el('line', { x1: x0, y1: g0, x2: gap, y2: g0, class: 's-axis' }, G.back);
-    G.axes = grp(); for (const v of o.ticks) { if (v) el('line', { x1: ax, y1: Y(v), x2: ex, y2: Y(v), class: 'grid' }, G.axes); lab(G.axes, ax - tg, Y(v), N(v), 'sm t-muted end'); }
+    G.axes = grp(); for (const v of SC.ticks) { if (v) el('line', { x1: ax, y1: Y(v), x2: ex, y2: Y(v), class: 'grid' }, G.axes); lab(G.axes, ax - tg, Y(v), N(v), 'sm t-muted end'); }
     el('line', { x1: ax, y1: g0, x2: ex, y2: g0, class: 's-axis' }, G.axes);
-    el('line', { x1: ax, y1: g0, x2: ax, y2: Y(o.hmax) - 8, class: 's-axis' }, G.axes);
-    for (const v of (ph && o.tticksPh) || o.tticks) { if (v) el('line', { x1: X(v), y1: g0, x2: X(v), y2: g0 + 7 * k, class: 's-axis' }, G.axes); if (v) lab(G.axes, X(v), g0 + 20 * k, N(v), 'sm t-muted'); }
-    lab(G.axes, ax, Y(o.hmax) - 10 - 22 * k, ph ? 'h' : o.axh || `h (${U})`, 'sm t-given'); lab(G.axes, ex + tx, g0, ph ? 't' : `t (${TU})`, 'sm t-given start');
+    el('line', { x1: ax, y1: g0, x2: ax, y2: Y(SC.hmax) - 8, class: 's-axis' }, G.axes);
+    for (const v of (ph && SC.tticksPh) || SC.tticks) { if (v) el('line', { x1: X(v), y1: g0, x2: X(v), y2: g0 + 7 * k, class: 's-axis' }, G.axes); if (v) lab(G.axes, X(v), g0 + 20 * k, N(v), 'sm t-muted'); }
+    lab(G.axes, ax, Y(SC.hmax) - 10 - 22 * k, ph ? 'h' : o.axh || `h (${U})`, 'sm t-given'); lab(G.axes, ex + tx, g0, ph ? 't' : `t (${TU})`, 'sm t-given start');
     const us = o.drawScene(G, C);
     const path = (a0, b0) => { const n = Math.max(60, Math.round((b0 - a0) / p.T * 72)), r = []; for (let i = 0; i <= n; i++) { const t = a0 + (b0 - a0) * i / n; r.push(`${X(t).toFixed(2)},${Y(hh(p, t)).toFixed(2)}`); } return 'M' + r.join('L'); };
     const D = a.dots(p), dl = D[D.length - 1];
@@ -335,9 +374,14 @@ const barNames = (aS, dS) => (G, C, xb) => { const p = C.p; lab(G.a, xb + 14 * C
 const half = { lineA: p => `${I('a')} = ${F('max − min', 2)} = ${F(`${N(p.d + p.a)} − ${N(p.d - p.a)}`, 2)} = ${N(p.a)}`, lineD: p => `${I('d')} = ${F('max + min', 2)} = ${F(`${N(p.d + p.a)} + ${N(p.d - p.a)}`, 2)} = ${N(p.d)}`, capA: 'a: half of top − bottom', capD: 'd: the middle height' };
 const CARD = x => `<div class="ill-formula">${I('h')} = ${I('d')} + ${I('a')} cos(${I('b')}${I('t')})</div><div class="ill-formula">${I('b')} = ${F('360°', I('T'))} &nbsp;or&nbsp; ${F('2π', I('T'))}</div><p><b>a</b> = half of top − bottom · <b>d</b> = the middle height · <b>T</b> = time for one ${x}.<br>Starts at the top: <b>+cos</b> · bottom: <b>−cos</b> · middle going up: <b>+sin</b> · middle going down: <b>−sin</b>.</p>`;
 
-const wheel = model({ id: 'wheel', menu: '1 · Ferris wheel', u: 'm', ut: 'min', tu1: 'minute', cyc: 'turn', round: true, tries: true, hmax: 55, sw: 225, tmax: 8, qw: '30.5', ticks: [0, 10, 20, 30, 40, 50], tticks: [0, 1, 2, 3, 4, 5, 6, 7, 8], qs: () => 5,
-  sets: [{ a: 20, d: 25, T: 4, s: 0, q: 30 }, { a: 20, d: 25, T: 6, s: 0, q: 35 }, { a: 15, d: 20, T: 5, s: 0, q: 25 }, { a: 25, d: 30, T: 8, s: 0, q: 40 }, { a: 15, d: 22, T: 3, s: 0, q: 22 }],
-  scene: [['wheel', 'A big wheel'], ['seat', 'One seat, at the bottom']], capAxes: 'Its height h over time t', first: ['Start: the first dot', '1/8 of a turn, next dot', '2/8 of a turn, next dot', '3/8 of a turn, next dot', 'Half a turn: the top'], capRest: 'The rest of the turn',
+const wheel = model({ id: 'wheel', menu: '1 · Ferris wheel', u: 'm', ut: 'min', tu1: 'minute', cyc: 'turn', round: true, tries: true, auto: true, sw: 225, qw: '30.5', qs: () => 5, yf: ['Highest point (m)', 'Lowest point (m)', 'One turn (minutes)', [[0, 'at the bottom'], [1, 'middle, going up'], [2, 'at the top'], [3, 'middle, going down']], 'Height to find (m)'],
+  sets: [{ a: 25, d: 28, T: 12, s: 0, q: 40 }, { a: 20, d: 25, T: 4, s: 0, q: 30 }, { a: 20, d: 25, T: 6, s: 0, q: 35 }, { a: 15, d: 20, T: 5, s: 0, q: 25 }, { a: 25, d: 30, T: 8, s: 0, q: 40 }, { a: 15, d: 22, T: 3, s: 0, q: 22 }],
+  stmt: [['wheel', 'Read the question', p => `A Ferris wheel has a diameter of <b>${N(2 * p.a)} m</b>. Its lowest point is <b>${N(p.d - p.a)} m</b> above the ground.`],
+    ['seat', 'Where the chair starts', p => `A passenger gets into a chair ${['at the lowest point', 'level with the centre, going up,', 'at the highest point', 'level with the centre, going down,'][p.s]} when the wheel starts to turn.`],
+    ['rev', 'How long one turn takes', p => `The wheel completes one revolution every <b>${N(p.T)} minutes</b>.`],
+    ['axes', 'The height h and the time t', p => `The chair is <i>h</i> metres above the ground <i>t</i> minutes after the start, where <i>h</i>(<i>t</i>) = <i>d</i> ${['−', '+', '+', '−'][p.s]} <i>a</i> ${p.s % 2 ? 'sin' : 'cos'}(<i>bt</i>).`],
+    ['qa0', '(a)', () => '(a) Find the values of <i>a</i>, <i>b</i> and <i>d</i>.'],
+    ['qb0', '(b)', p => `(b) Find the times during the first revolution when the chair is <b>${N(p.q)} m</b> above the ground.`]], first: ['Start: the first dot', '1/8 of a turn, next dot', '2/8 of a turn, next dot', '3/8 of a turn, next dot', 'Half a turn: the top'], capRest: 'The rest of the turn',
   times: p => Array.from({ length: 9 }, (_, i) => p.T * i / 8), capPlay: 'Let it turn on', capA: 'a = the radius', capD: 'd = the height of the centre', capT: 'T = one full turn', lineA: p => `${I('a')} = radius = ${N(p.a)} m`, lineD: p => `${I('d')} = centre height = ${N(p.d)} m`, lineT: 'one turn',
   why: p => ['Starts at the bottom: −cos', 'Starts in the middle, going up: +sin', 'Starts at the top: +cos', 'Starts in the middle, going down: −sin'][p.s], capQ: p => `When is the seat ${N(p.q)} m high?`, card: CARD('turn'),
   midFrom: C => C.cx, bar: C => C.cx,
@@ -351,18 +395,24 @@ const wheel = model({ id: 'wheel', menu: '1 · Ferris wheel', u: 'm', ut: 'min',
 });
 wheel.tf = p => (topAt(p) + p.T - p.T / 8) % p.T;                         // arm at the upper right: the a and d letters stay clear
 
-const tides = model(Object.assign({ id: 'tides', menu: '2 · Tides in a harbour', u: 'm', ut: 'h', tu1: 'hour', cyc: 'tide', hmax: 8, sw: 999, tmax: 24, qw: '3.25', ticks: [0, 2, 4, 6, 8], tticks: [0, 4, 8, 12, 16, 20, 24], qs: () => .5,
-  sets: [{ a: 2, d: 4, T: 12.4, s: 2, q: 3 }, { a: 1.5, d: 3.5, T: 12.4, s: 2, q: 3 }, { a: 2.5, d: 4.5, T: 12.4, s: 0, q: 4 }, { a: 1, d: 3, T: 12.4, s: 0, q: 3.5 }, { a: 1.5, d: 2.5, T: 24, s: 2, q: 2 }],
-  scene: [['har', 'A harbour: the water goes up, down']], capAxes: 'Water height h over time t', first: ['Start: the first dot', 'A quarter later, next dot', 'Another quarter, next dot'], capRest: 'Until the same tide again', times: p => [0, 1, 2, 3, 4].map(i => p.T * i / 4),
+const tides = model(Object.assign({ id: 'tides', menu: '2 · Tides in a harbour', u: 'm', ut: 'h', tu1: 'hour', cyc: 'tide', yf: ['High tide (m)', 'Low tide (m)', 'High to high (hours)', [[2, 'at high tide'], [0, 'at low tide']], 'Depth to find (m)'], hmax: 8, sw: 999, tmax: 24, qw: '3.25', ticks: [0, 2, 4, 6, 8], tticks: [0, 4, 8, 12, 16, 20, 24], tticksPh: [0, 8, 16, 24], qs: () => .5,
+  sets: [{ a: 2.3, d: 4.5, T: 12, s: 2, q: 5 }, { a: 2, d: 4, T: 12.4, s: 2, q: 3 }, { a: 1.5, d: 3.5, T: 12.4, s: 2, q: 3 }, { a: 2.5, d: 4.5, T: 12.4, s: 0, q: 4 }, { a: 1, d: 3, T: 12.4, s: 0, q: 3.5 }, { a: 1.5, d: 2.5, T: 24, s: 2, q: 2 }],
+  stmt: [['har', 'Read the question', p => `The height of the water in a harbour goes up and down between <b>${N(+(p.d - p.a).toFixed(2))} m</b> and <b>${N(+(p.d + p.a).toFixed(2))} m</b>.`],
+    ['ht', 'When the high tides come', p => `There is a ${p.s === 2 ? 'high' : 'low'} tide at midnight, and the next ${p.s === 2 ? 'high' : 'low'} tide is <b>${N(p.T)} hours</b> later.`],
+    ['axes', 'The height h and the time t', p => `The water is <i>h</i> metres deep <i>t</i> hours after midnight, where <i>h</i>(<i>t</i>) = <i>d</i> ${p.s === 2 ? '+' : '−'} <i>a</i> cos(<i>bt</i>).`],
+    ['qa0', '(a)', () => '(a) Find the values of <i>a</i>, <i>b</i> and <i>d</i>.'], ['qb0', '(b)', p => `(b) Find the times during the first ${N(p.T)} hours when the water is <b>${N(p.q)} m</b> deep.`]], first: ['Start: the first dot', 'A quarter later, next dot', 'Another quarter, next dot'], capRest: 'Until the same tide again', times: p => [0, 1, 2, 3, 4].map(i => p.T * i / 4),
   capPlay: 'One whole day', capT: 'T = from top to top', lineT: 'one tide', why: p => p.s === 2 ? 'Starts at high tide: +cos' : 'Starts at low tide: −cos', capQ: p => `When is the water ${N(p.q)} m high?`, card: CARD('tide'),
   midFrom: C => C.cx + .28 * C.sw, bar: C => C.cx + .28 * C.sw, names: barNames(p => `a = ${N(p.a)} m`, p => `d = ${N(p.d)} m`), seat: r => (r.g0 - +G.scene0.querySelector('rect').getAttribute('y')) / r.S, speed: () => 2.6,
   drawScene(G, C) { const { k, sw, x0, g0, Y } = C, w = sw * 1.02; G.scene0 = grp(); const wt = el('rect', { x: x0, width: w, class: 'water' }, G.scene0), sl = el('line', { x1: x0, x2: x0 + w, class: 's-water s-thin' }, G.scene0); el('path', { d: `M${x0 + w},${g0} V${Y(7.4)} h${18}`, class: 's-given', 'stroke-linejoin': 'round' }, G.scene0);
     const boat = el('g', {}, G.scene0), bx = x0 + w * .46; el('path', { d: `M${bx - 52},-12 h104 l-18,26 h-68 Z`, class: 'hull' }, boat); el('path', { d: `M${bx},-12 v-62 M${bx + 5},-70 l34,44 h-34 Z`, class: 's-axis rnd' }, boat);
     return (t, h, y) => { set(wt, { y, height: g0 - y }); set(sl, { y1: y, y2: y }); boat.setAttribute('transform', `translate(0 ${y})`); return x0 + w + 2; }; } }, half));
 
-const spring = model(Object.assign({ id: 'spring', menu: '3 · Weight on a spring', u: 'cm', ut: 's', tu1: 'second', cyc: 'bounce', hmax: 60, sw: 999, tmax: 4, qw: '32.5', ticks: [0, 10, 20, 30, 40, 50, 60], tticks: [0, .5, 1, 1.5, 2, 2.5, 3, 3.5, 4], tticksPh: [0, 1, 2, 3, 4], qs: () => 2.5,
+const spring = model(Object.assign({ id: 'spring', menu: '3 · Weight on a spring', u: 'cm', ut: 's', tu1: 'second', cyc: 'bounce', yf: ['Highest (cm)', 'Lowest (cm)', 'One bounce (s)', [[2, 'at the top'], [0, 'at the bottom']], 'Height to find (cm)'], hmax: 60, sw: 999, tmax: 4, qw: '32.5', ticks: [0, 10, 20, 30, 40, 50, 60], tticks: [0, .5, 1, 1.5, 2, 2.5, 3, 3.5, 4], tticksPh: [0, 1, 2, 3, 4], qs: () => 2.5,
   sets: [{ a: 10, d: 30, T: 2, s: 2, q: 35 }, { a: 8, d: 25, T: 1.6, s: 2, q: 29 }, { a: 12, d: 30, T: 3, s: 0, q: 36 }, { a: 10, d: 25, T: 2.5, s: 2, q: 20 }, { a: 15, d: 30, T: 4, s: 0, q: 37.5 }],
-  scene: [['sp', 'A weight on a spring']], capAxes: 'Its height h over time t', first: ['Let go: the first dot', 'A quarter later, next dot', 'Another quarter, next dot'], capRest: 'Back where it started', times: p => [0, 1, 2, 3, 4].map(i => p.T * i / 4),
+  stmt: [['sp', 'Read the question', p => `A weight hangs on a spring. It moves up and down between <b>${N(+(p.d - p.a).toFixed(2))} cm</b> and <b>${N(+(p.d + p.a).toFixed(2))} cm</b> above the floor.`],
+    ['ht', 'Where it starts', p => `It is let go at its ${p.s === 2 ? 'highest' : 'lowest'} point and takes <b>${N(p.T)} seconds</b> to come back to it.`],
+    ['axes', 'The height h and the time t', p => `The weight is <i>h</i> cm above the floor <i>t</i> seconds after it is let go, where <i>h</i>(<i>t</i>) = <i>d</i> ${p.s === 2 ? '+' : '−'} <i>a</i> cos(<i>bt</i>).`],
+    ['qa0', '(a)', () => '(a) Find the values of <i>a</i>, <i>b</i> and <i>d</i>.'], ['qb0', '(b)', p => `(b) Find the first two times when the weight is <b>${N(p.q)} cm</b> above the floor.`]], first: ['Let go: the first dot', 'A quarter later, next dot', 'Another quarter, next dot'], capRest: 'Back where it started', times: p => [0, 1, 2, 3, 4].map(i => p.T * i / 4),
   capPlay: 'It bounces on', capT: 'T = one full bounce', lineT: 'one bounce', why: p => p.s === 2 ? 'Starts at the top: +cos' : 'Starts at the bottom: −cos', capQ: p => `When is it ${N(p.q)} cm high?`, card: CARD('bounce'),
   midFrom: C => C.cx + .12 * C.sw, bar: C => C.cx + .12 * C.sw, names: barNames(p => `a = ${N(p.a)} cm`, p => `d = ${N(p.d)} cm`), seat: r => (r.g0 - (+G.scene0.querySelector('.mass').getAttribute('y') + +G.scene0.querySelector('.mass').getAttribute('height') / 2)) / r.S, speed: () => 1,
   drawScene(G, C) { const { k, sw, x0, Y } = C, mx = x0 + sw * .55, top = Y(58), mh = 44, mw = 70; G.scene0 = grp(); el('path', { d: `M${mx - 80},${top} h160`, class: 's-given' }, G.scene0); const sp = el('path', { class: 's-spring' }, G.scene0), ms = el('rect', { x: mx - mw / 2, width: mw, height: mh, rx: 8, class: 'mass' }, G.scene0);
@@ -370,7 +420,10 @@ const spring = model(Object.assign({ id: 'spring', menu: '3 · Weight on a sprin
 
 const daylight = model(Object.assign({ id: 'day', menu: '4 · Hours of daylight', td: 0, axh: 'h (hours)', u: 'h', ut: 'days', tu1: 'day', cyc: 'year', shift: true, hmax: 24, sw: 999, tmax: 730, qw: '14.5', ticks: [0, 6, 12, 18, 24], tticks: [0, 100, 200, 300, 400, 500, 600, 700], tticksPh: [0, 200, 400, 600], qs: p => p.a < 2 ? .5 : 1,
   sets: [{ city: 'London', a: 4.4, d: 12.2, T: 365, tp: 172, q: 14 }, { city: 'Hanoi', a: 1.25, d: 12.15, T: 365, tp: 172, q: 13 }, { city: 'Paris', a: 4, d: 12.2, T: 365, tp: 172, q: 15 }, { city: 'Helsinki', a: 6.5, d: 12.4, T: 365, tp: 172, q: 16 }, { city: 'Sydney', a: 2.25, d: 12.15, T: 365, tp: 355, q: 13 }],
-  scene: [['col', p => `${p.city}: one day, 24 hours`]], capAxes: 'Hours of light h, day t', first: [p => `Day ${N(dayPts(p)[0])}: the first dot`, p => `Day ${N(dayPts(p)[1])}: next dot`, p => `Day ${N(dayPts(p)[2])}: next dot`], capRest: 'One year later, the same', times: p => dayPts(p),
+  stmt: [['col', 'Read the question', p => `In ${p.city}, the longest day of the year (day <b>${p.tp}</b>) has <b>${N(+(p.d + p.a).toFixed(2))} hours</b> of daylight and the shortest day has <b>${N(+(p.d - p.a).toFixed(2))} hours</b>.`],
+    ['ht', 'One year', () => 'The pattern repeats every <b>365 days</b>.'],
+    ['axes', 'The hours h and the day t', () => 'Day <i>t</i> of the year has <i>h</i> hours of daylight, where <i>h</i>(<i>t</i>) = <i>a</i> cos(<i>b</i>(<i>t</i> − <i>c</i>)) + <i>d</i>.'],
+    ['qa0', '(a)', () => '(a) Find the values of <i>a</i>, <i>b</i>, <i>c</i> and <i>d</i>.'], ['qb0', '(b)', p => `(b) Find the days of the year with <b>${N(p.q)} hours</b> of daylight.`]], first: [p => `Day ${N(dayPts(p)[0])}: the first dot`, p => `Day ${N(dayPts(p)[1])}: next dot`, p => `Day ${N(dayPts(p)[2])}: next dot`], capRest: 'One year later, the same', times: p => dayPts(p),
   capPlay: 'Two years', capT: 'T = one year', lineT: 'one year', why: p => `Top at day ${N(p.tp)}: cos, moved right`, capQ: p => `Which days have ${N(p.q)} h?`, midFrom: C => C.cx + .1 * C.sw, bar: C => C.cx + .1 * C.sw, names: barNames(p => `a = ${N(p.a)} h`, p => `d = ${N(p.d)} h`),
   card: `<div class="ill-formula">${I('h')} = ${I('d')} + ${I('a')} cos(${I('b')}(${I('t')} − ${I('c')}))</div><div class="ill-formula">${I('b')} = ${F('360°', 365)} &nbsp;or&nbsp; ${F('2π', 365)}</div><p><b>c</b> = the day with the most light (the top of the curve). cos starts at its top, so we move it right by c.</p>`,
   seat: r => (r.g0 - +G.scene0.querySelector('.sunbar').getAttribute('y')) / r.S, speed: () => 85,
