@@ -502,7 +502,12 @@ function drawRest() {
     $('rt_btns').innerHTML = left ? '<button class="btn ghost" data-act="r+15">+15 giây</button><button class="btn" data-act="rskip">Bỏ qua</button>'
       : '<button class="btn ghost" data-act="rskip" style="border-color:#fff;background:transparent;color:#fff">Vào set</button>';
   }
-  if (left === 0 && !RT.rang) { RT.rang = true; ov.classList.add('end'); beep(3); setTimeout(() => speak('Hết giờ nghỉ. ' + RT.title), 900); }
+  if (left === 0 && !RT.rang) {
+    RT.rang = true; ov.classList.add('end'); beep(3);
+    const r0 = RT, nm = RT.title;
+    setTimeout(() => speak('Vào set. ' + nm), 700);
+    setTimeout(() => { if (RT === r0) endRest(); }, 1600);
+  }
 }
 /* ---------------- Đồng hồ cho bài tính giây ---------------- */
 let TM = null;
