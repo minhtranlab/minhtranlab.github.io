@@ -348,9 +348,10 @@ async function openCal() {
 function dayStatus(d) {
   const past = d.ngay < CAL.today, today = d.ngay === CAL.today;
   const hasLog = Object.keys(d.logs).length > 0 || d.cardio.length > 0;
-  if (!d.buoi.length) return hasLog ? ['ok', '✓'] : ['fut', ''];
-  const done = d.buoi.every(b => b.trang_thai === 'xong');
-  const any = d.buoi.some(b => b.trang_thai === 'xong' || b.co_log);
+  const bs = d.buoi.filter(b => b.loai !== 'nghi');
+  if (!bs.length) return hasLog ? ['ok', '✓'] : ['fut', d.buoi.length ? '–' : ''];
+  const done = bs.every(b => b.trang_thai === 'xong');
+  const any = bs.some(b => b.trang_thai === 'xong' || b.co_log);
   if (done) return ['ok', '✓'];
   if (past) return any ? ['half', '½'] : ['miss', '✗'];
   if (today) return any ? ['half', '½'] : ['fut', '•'];
@@ -380,7 +381,7 @@ function openDay(dd) {
   const d = CAL.days[dd] || {ngay: dd, buoi: [], logs: {}, cardio: []};
   const used = {};
   let html = d.buoi.map(b => {
-    const st = b.trang_thai === 'xong' ? ' ✓' : (dd < CAL.today && !b.co_log ? ' · bỏ lỡ' : '');
+    const st = b.trang_thai === 'xong' ? ' ✓' : (b.loai !== 'nghi' && dd < CAL.today && !b.co_log ? ' · bỏ lỡ' : '');
     if (b.items.length) return `<div class="lbl">${LOAI[b.loai]}${st}</div>` + b.items.map(it => { used[it.ex_id] = 1; const L = d.logs[it.ex_id] || [];
       return `<div class="hs"><b>${esc(ex(it.ex_id).ten)}</b><div>${L.length ? L.map(x => setLine(Object.assign({cam_nhan: x.c}, x))).join(' · ') : `<span style="color:var(--mut);font-weight:600">${it.so_set} × ${it.rep_min}–${it.rep_max}</span>`}</div></div>`; }).join('');
     return `<div class="lbl">${LOAI[b.loai]}${st}</div><p>${esc(b.ghi_chu_hlv)}</p>`;
